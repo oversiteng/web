@@ -36,6 +36,7 @@ No raw secrets, passwords, private keys, or API key strings are included anywher
 | [`03-ADMIN-FLOW-AUDIT.md`](./03-ADMIN-FLOW-AUDIT.md) | Complete step-by-step R2 trace for Admin auth/RBAC, KYC moderation, task assignment, chat moderation, payout/finance, and PDF report generation. |
 | [`04-AGENT-FLOW-AUDIT.md`](./04-AGENT-FLOW-AUDIT.md) | Complete step-by-step R3 trace for Agent verification, task queue/execution, feedbacks/reports, milestone/final submission, and pay withdrawal. |
 | [`05-ARCHITECTURE-GAPS-AND-REMEDIATION-PLAN.md`](./05-ARCHITECTURE-GAPS-AND-REMEDIATION-PLAN.md) | Consolidated architectural gaps, `MISSING` / `STUB` / `UNVERIFIED` register, and prioritized `P0`–`P3` remediation & implementation plan. |
+| [`06-INFRASTRUCTURE-EVOLUTION-AND-ACTION-BLUEPRINT.md`](./06-INFRASTRUCTURE-EVOLUTION-AND-ACTION-BLUEPRINT.md) | Post-audit architecture deliberations, AWS billing analysis, and phased action blueprint (NOW, THEN, LATER). |
 
 *(Existing repository docs at [`docs/SUBSCRIPTION_PLANS_AND_FEATURES.md`](../SUBSCRIPTION_PLANS_AND_FEATURES.md) and [`docs/api_documentation.md`](../api_documentation.md) were audited as reference specifications and left untouched.)*
 

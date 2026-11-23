@@ -53,14 +53,12 @@ export const POST = withAuth<{ id: string }>(
       if (category === "SITE_SUMMARY" && entry) {
         const newItem = {
           id: `ss-${Date.now()}`,
-          agentName: entry.agentName || "Tunde C.",
-          photoCountLabel: entry.photoCountLabel || "12 photos geo-tagged",
-          summary:
-            entry.summary ||
-            "Physical site inspection completed. Perimeter fence intact and soil condition stable.",
-          occupancy: entry.occupancy || "Vacant",
-          fence: entry.fence || "Intact",
-          setback: entry.setback || "3.5m OK",
+          agentName: entry.agentName || "Oversite Field Operative",
+          photoCountLabel: entry.photoCountLabel || "Geo-tagged evidence attached",
+          summary: entry.summary || "Field site inspection update recorded.",
+          occupancy: entry.occupancy || "",
+          fence: entry.fence || "",
+          setback: entry.setback || "",
           timeAgo: "Just now",
           createdAt: nowIso,
         };
@@ -72,11 +70,9 @@ export const POST = withAuth<{ id: string }>(
           id: `wos-${Date.now()}`,
           headline: entry.headline || "Community & Neighbor Inquiries",
           badge: entry.badge || "Intel Verified",
-          summary:
-            entry.summary ||
-            "Community & neighbor inquiries completed. No communal claims or encroachment threats reported.",
-          confidenceScore: entry.confidenceScore || "98%",
-          sourcesChecked: Number(entry.sourcesChecked || 3),
+          summary: entry.summary || "Community & neighbor inquiries recorded.",
+          confidenceScore: entry.confidenceScore || "",
+          sourcesChecked: Number(entry.sourcesChecked || 0),
           createdAt: nowIso,
         };
         timeline.wordOnStreet = [newItem, ...(timeline.wordOnStreet || [])];
@@ -85,14 +81,10 @@ export const POST = withAuth<{ id: string }>(
       } else if (category === "EXPERT_REVIEW" && entry) {
         const newItem = {
           id: `er-${Date.now()}`,
-          headline: entry.headline || "Unified Recommendation",
-          rating: entry.rating || "9.6 / 10",
-          summary:
-            entry.summary ||
-            "Site survey beacon coordinates match the approved state cadastral layout.",
-          reviewer:
-            entry.reviewer ||
-            "Engr. Babatunde A. (COREN, Lead Civil Reviewer)",
+          headline: entry.headline || "Technical Review",
+          rating: entry.rating || "",
+          summary: entry.summary || "Technical review recorded.",
+          reviewer: entry.reviewer || "Oversite Technical Review Desk",
           createdAt: nowIso,
         };
         timeline.expertReviews = [newItem, ...(timeline.expertReviews || [])];

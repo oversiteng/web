@@ -8,9 +8,19 @@ export type RealtimeEvent = {
   payload: unknown;
 };
 
-// Global memory emitter for dev & non-Redis fallback
-const localEmitter = new EventEmitter();
-localEmitter.setMaxListeners(200);
+// Shared process-wide memory emitter attached to globalThis so all Next.js route bundles
+// (e.g., /messages, /stream, /moderate, /milestones) share the same event bus in dev/non-Redis mode.
+const globalForRealtime = globalThis as unknown as {
+  __oversiteRealtimeEmitter?: EventEmitter;
+};
+
+if (!globalForRealtime.__oversiteRealtimeEmitter) {
+  const emitter = new EventEmitter();
+  emitter.setMaxListeners(500);
+  globalForRealtime.__oversiteRealtimeEmitter = emitter;
+}
+
+const localEmitter = globalForRealtime.__oversiteRealtimeEmitter;
 
 export class RedisSocketBridge {
   private readonly subscriber: Redis | null;

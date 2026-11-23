@@ -19,7 +19,7 @@ This document provides complete, production-grade specifications for every avail
 10. [Module 9: Payments, Wallets & Banking](#module-9-payments-wallets--banking)
 11. [Module 10: Monitored Properties Registry](#module-10-monitored-properties-registry)
 12. [Module 11: Legal Counsel Directory & Consultations](#module-11-legal-counsel-directory--consultations)
-13. [Module 12: Mission Control / Admin Console](#module-12-mission-control--admin-console)
+13. [Module 12: Task Control / Admin Console](#module-12-task-control--admin-console)
 14. [Module 13: Dashboard Metrics, Activities & Support](#module-13-dashboard-metrics-activities--support)
 
 ---
@@ -78,7 +78,7 @@ Content-Type: application/json
 ### 4. Platform User Roles
 * `USER` — End-clients booking inspections, property oversite, project watch, or diligence tasks.
 * `AGENT` — Vetted, accredited operatives in the field executing inspections and submitting reports.
-* `ADMIN` — Oversite Mission Control supervisors scrutinizing tasks, issuing quotes, and moderating communication.
+* `ADMIN` — Oversite Task Control supervisors scrutinizing tasks, issuing quotes, and moderating communication.
 * `SUPER_ADMIN` — System executives with complete administrative governance.
 
 ### 5. Platform Trust & Financial Guarantee
@@ -647,7 +647,7 @@ Oversite directly employs and vets her operatives. Client funds for booked servi
     "documentType": "BAR_CERTIFICATE",
     "status": "UNDER_REVIEW"
   },
-  "message": "Accreditation document uploaded for Mission Control verification"
+  "message": "Accreditation document uploaded for Task Control verification"
 }
 ```
 
@@ -715,7 +715,7 @@ Oversite directly employs and vets her operatives. Client funds for booked servi
     "priceNgn": 25000.00,
     "createdAt": "2026-10-27T16:00:00.000Z"
   },
-  "message": "Task created successfully and submitted to Mission Control for operative assignment"
+  "message": "Task created successfully and submitted to Task Control for operative assignment"
 }
 ```
 
@@ -752,7 +752,7 @@ Oversite directly employs and vets her operatives. Client funds for booked servi
     "estimatedPriceNgn": 35000.00,
     "slaHours": 48
   },
-  "message": "Property Oversite inspection booking submitted. Mission Control is reviewing pricing."
+  "message": "Property Oversite inspection booking submitted. Task Control is reviewing pricing."
 }
 ```
 
@@ -848,7 +848,7 @@ Oversite directly employs and vets her operatives. Client funds for booked servi
     "status": "UNDER_REVIEW",
     "confidentialWatermark": "CONFIDENTIAL-OVS-881"
   },
-  "message": "Due diligence investigation commissioned."
+  "message": "Due diligence investigation comtasked."
 }
 ```
 
@@ -1060,7 +1060,7 @@ Oversite directly employs and vets her operatives. Client funds for booked servi
     "taskId": "de9cb8a7-5c36-49f8-a2d0-9d5174e09124",
     "quoteStatus": "COUNTER_OFFERED",
     "counterPriceNgn": 28000.00,
-    "message": "Counter-offer submitted to Mission Control for appraisal review."
+    "message": "Counter-offer submitted to Task Control for appraisal review."
   }
 }
 ```
@@ -1235,7 +1235,7 @@ Oversite directly employs and vets her operatives. Client funds for booked servi
     "watermarkCode": "OVS-REP-A1B2C3D4",
     "mediaUploaded": 1
   },
-  "message": "Operative report synced successfully. Mission Control review queued."
+  "message": "Operative report synced successfully. Task Control review queued."
 }
 ```
 
@@ -1266,7 +1266,7 @@ Oversite directly employs and vets her operatives. Client funds for booked servi
     "reportId": "report-uuid-9911",
     "status": "SUBMITTED"
   },
-  "message": "Field report submitted for Mission Control inspection."
+  "message": "Field report submitted for Task Control inspection."
 }
 ```
 
@@ -1328,7 +1328,7 @@ Oversite directly employs and vets her operatives. Client funds for booked servi
     "status": "DISPUTED",
     "reportStatus": "REJECTED",
     "fundsProtected": true,
-    "message": "Deliverable rejected. Mission Control has been alerted to review operative execution."
+    "message": "Deliverable rejected. Task Control has been alerted to review operative execution."
   }
 }
 ```
@@ -1337,7 +1337,7 @@ Oversite directly employs and vets her operatives. Client funds for booked servi
 
 ## Module 7: Hub-and-Spoke Chat API (Admin-Moderated)
 
-All communications between Clients and Field Operatives are intercepted and routed through **Oversite Mission Control** to scrutinize and refine messaging for operative clarity and customer trust.
+All communications between Clients and Field Operatives are intercepted and routed through **Oversite Task Control** to scrutinize and refine messaging for operative clarity and customer trust.
 
 ### 7.1 List Conversation Threads
 * **Endpoint:** `GET /api/v1/chats` (also aliased at `GET /api/v1/chat`)
@@ -1387,7 +1387,7 @@ All communications between Clients and Field Operatives are intercepted and rout
       "taskId": "de9cb8a7-5c36-49f8-a2d0-9d5174e09124",
       "senderId": "admin-uuid",
       "senderRole": "ADMIN",
-      "content": "Mission Control has dispatched directive to operative on site.",
+      "content": "Task Control has dispatched directive to operative on site.",
       "moderationStatus": "APPROVED_AS_IS",
       "createdAt": "2026-10-27T11:20:00.000Z"
     }
@@ -1420,7 +1420,7 @@ All communications between Clients and Field Operatives are intercepted and rout
     "moderationStatus": "PENDING_REVIEW",
     "createdAt": "2026-10-27T12:00:00.000Z"
   },
-  "message": "Message sent to Mission Control for dispatch."
+  "message": "Message sent to Task Control for dispatch."
 }
 ```
 
@@ -1934,7 +1934,7 @@ All communications between Clients and Field Operatives are intercepted and rout
 
 ---
 
-## Module 12: Mission Control / Admin Console
+## Module 12: Task Control / Admin Console
 
 *Access to all endpoints in this section is restricted strictly to users with role `ADMIN` or `SUPER_ADMIN`.*
 
@@ -2569,8 +2569,8 @@ GET /api/v1/geo?address=Plot+14+Idejo+Street+Victoria+Island+Lagos&compareLat=6.
 ```json
 {
   "toAddress": "stakeholder@corporaterealty.ng",
-  "subject": "Oversite Mission Completed - Milestone 2 Approved",
-  "htmlBody": "<p>Your project inspection audit has been completed and verified by Mission Control.</p>"
+  "subject": "Oversite Task Completed - Milestone 2 Approved",
+  "htmlBody": "<p>Your project inspection audit has been completed and verified by Task Control.</p>"
 }
 ```
 
@@ -2618,7 +2618,7 @@ GET /api/v1/geo?address=Plot+14+Idejo+Street+Victoria+Island+Lagos&compareLat=6.
 
 ## Additional Core Operational & Field Logistics Endpoints
 
-### A.1 Real-Time Mission Telemetry Stream
+### A.1 Real-Time Task Telemetry Stream
 * **Endpoint:** `POST /api/v1/tasks/:id/location`
 * **Access Level:** `AGENT` (Assigned Operative), `ADMIN`, `SUPER_ADMIN`
 * **Headers:** `Authorization: Bearer <token>`, `Content-Type: application/json`
@@ -2652,7 +2652,7 @@ GET /api/v1/geo?address=Plot+14+Idejo+Street+Victoria+Island+Lagos&compareLat=6.
 
 ---
 
-### A.2 Operative Self-Accept Mission Claim
+### A.2 Operative Self-Accept Task Claim
 * **Endpoint:** `POST /api/v1/tasks/:id/accept`
 * **Access Level:** `AGENT`, `ADMIN`, `SUPER_ADMIN`
 * **Headers:** `Authorization: Bearer <token>`
@@ -2667,7 +2667,7 @@ GET /api/v1/geo?address=Plot+14+Idejo+Street+Victoria+Island+Lagos&compareLat=6.
     "status": "AGENT_EN_ROUTE",
     "updatedAt": "2026-11-05T12:06:00.000Z"
   },
-  "message": "Mission accepted. Status set to AGENT_EN_ROUTE."
+  "message": "Task accepted. Status set to AGENT_EN_ROUTE."
 }
 ```
 
@@ -2702,13 +2702,13 @@ GET /api/v1/geo?address=Plot+14+Idejo+Street+Victoria+Island+Lagos&compareLat=6.
     "action": "ACCEPT",
     "newStatus": "AGENT_EN_ROUTE"
   },
-  "message": "Mission accepted."
+  "message": "Task accepted."
 }
 ```
 
 ---
 
-### A.4 Client Mission Flagging & Arbitration Request
+### A.4 Client Task Flagging & Arbitration Request
 * **Endpoint:** `POST /api/v1/tasks/:id/flag`
 * **Access Level:** `USER` (Task Owner), `ADMIN`, `SUPER_ADMIN`
 * **Headers:** `Authorization: Bearer <token>`, `Content-Type: application/json`
@@ -2731,7 +2731,7 @@ GET /api/v1/geo?address=Plot+14+Idejo+Street+Victoria+Island+Lagos&compareLat=6.
     "flaggedAt": "2026-11-05T12:10:00.000Z",
     "reason": "Field operative has not arrived within the agreed delivery window and is unresponsive."
   },
-  "message": "Mission successfully flagged. Secured payment is paused pending administrative arbitration."
+  "message": "Task successfully flagged. Secured payment is paused pending administrative arbitration."
 }
 ```
 
@@ -2772,7 +2772,7 @@ GET /api/v1/geo?address=Plot+14+Idejo+Street+Victoria+Island+Lagos&compareLat=6.
 
 ### A.6 Fetch Confidential Due Diligence Dossier
 * **Endpoint:** `GET /api/v1/diligence/:id/dossier`
-* **Access Level:** `USER` (Commissioning Client), `ADMIN`, `SUPER_ADMIN`
+* **Access Level:** `USER` (Comtasking Client), `ADMIN`, `SUPER_ADMIN`
 * **Headers:** `Authorization: Bearer <token>`
 
 #### Success Response (200 OK)
@@ -2897,7 +2897,7 @@ GET /api/v1/geo?address=Plot+14+Idejo+Street+Victoria+Island+Lagos&compareLat=6.
 
 ---
 
-### A.10 Mission Control Manual Operative Assignment
+### A.10 Task Control Manual Operative Assignment
 * **Endpoint:** `POST /api/v1/admin/tasks/:id/assign` (also aliased at `POST /api/v1/tasks/:id/assign`)
 * **Access Level:** `ADMIN`, `SUPER_ADMIN`
 * **Headers:** `Authorization: Bearer <token>`, `Content-Type: application/json`

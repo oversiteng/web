@@ -9,24 +9,29 @@ import { eq, asc, and } from "drizzle-orm";
 export function extractMilestoneMeta(rawChecklist: unknown): {
   items: string[];
   mediaUrls: string[];
+  structuredData: Record<string, string>;
   agentNote?: string;
   pendingApproval?: boolean;
   pdfGenerated?: boolean;
 } {
   if (Array.isArray(rawChecklist)) {
-    return { items: rawChecklist.map(String), mediaUrls: [] };
+    return { items: rawChecklist.map(String), mediaUrls: [], structuredData: {} };
   }
   if (rawChecklist && typeof rawChecklist === "object") {
     const obj = rawChecklist as Record<string, any>;
     return {
       items: Array.isArray(obj.items) ? obj.items.map(String) : [],
       mediaUrls: Array.isArray(obj.mediaUrls) ? obj.mediaUrls.map(String) : [],
+      structuredData:
+        obj.structuredData && typeof obj.structuredData === "object"
+          ? (obj.structuredData as Record<string, string>)
+          : {},
       agentNote: typeof obj.agentNote === "string" ? obj.agentNote : undefined,
       pendingApproval: Boolean(obj.pendingApproval),
       pdfGenerated: Boolean(obj.pdfGenerated),
     };
   }
-  return { items: [], mediaUrls: [] };
+  return { items: [], mediaUrls: [], structuredData: {} };
 }
 
 // GET /api/v1/tasks/:id/milestones — Retrieve task operational milestones with media thumbnails
@@ -80,6 +85,7 @@ export const GET = withAuth<{ id: string }>(
           deliverableType: m.deliverableType,
           checklist: meta.items,
           mediaUrls: meta.mediaUrls,
+          structuredData: meta.structuredData,
           agentNote: meta.agentNote,
           pendingApproval: meta.pendingApproval,
           pdfGenerated: meta.pdfGenerated,
@@ -209,6 +215,7 @@ export const PATCH = withAuth<{ id: string }>(
         description,
         note,
         mediaUrls,
+        structuredData,
         feedbackType = "SUBMISSION", // "REPORT" | "SUBMISSION" | "FINAL_SUBMISSION"
         completionPct,
       } = body;
@@ -274,9 +281,22 @@ export const PATCH = withAuth<{ id: string }>(
               ? 75
               : 0;
 
+      const mergedStructuredData: Record<string, string> = {
+        ...prevMeta.structuredData,
+        ...(structuredData && typeof structuredData === "object"
+          ? Object.fromEntries(
+              Object.entries(structuredData as Record<string, unknown>).map(([k, v]) => [
+                k,
+                String(v ?? ""),
+              ])
+            )
+          : {}),
+      };
+
       const nextChecklist = {
         items: prevMeta.items,
         mediaUrls: mergedMedia,
+        structuredData: mergedStructuredData,
         agentNote: feedbackNote || prevMeta.agentNote,
         pendingApproval: !isAdmin && requestedStatus === "COMPLETED",
         pdfGenerated: prevMeta.pdfGenerated || false,
@@ -287,7 +307,9 @@ export const PATCH = withAuth<{ id: string }>(
         .set({
           status: effectiveStatus as any,
           completionPct: pct,
-          ...(feedbackNote ? { description: feedbackNote } : {}),
+          ...(isAdmin && typeof description === "string" && description.trim()
+            ? { description: description.trim() }
+            : {}),
           checklist: nextChecklist,
           updatedAt: new Date(),
         })

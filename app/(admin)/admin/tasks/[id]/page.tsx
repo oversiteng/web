@@ -84,15 +84,25 @@ export default function AdminTaskDetailPage() {
   const [bpBrief, setBpBrief] = useState("");
   const [bpChecklist, setBpChecklist] = useState<string[]>([]);
   const [bpInputs, setBpInputs] = useState<
-    Array<{ field: string; label: string; type: string; required: boolean }>
+    Array<{
+      field: string;
+      label: string;
+      type: string;
+      required: boolean;
+      options?: string[];
+      placeholder?: string;
+      milestoneIndex?: number;
+    }>
   >([]);
   const [bpEvidenceSlots, setBpEvidenceSlots] = useState<
-    Array<{ key: string; label: string; required: boolean }>
+    Array<{ key: string; label: string; required: boolean; milestoneIndex?: number }>
   >([]);
   const [newChecklistItem, setNewChecklistItem] = useState("");
   const [newInputLabel, setNewInputLabel] = useState("");
   const [newInputType, setNewInputType] = useState<"text" | "number" | "textarea" | "select" | "media">("text");
+  const [newInputMilestoneIdx, setNewInputMilestoneIdx] = useState<string>("0");
   const [newSlotLabel, setNewSlotLabel] = useState("");
+  const [newSlotMilestoneIdx, setNewSlotMilestoneIdx] = useState<string>("0");
   const [isSavingStructure, setIsSavingStructure] = useState(false);
 
   const showToast = (msg: string) => {
@@ -100,7 +110,7 @@ export default function AdminTaskDetailPage() {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  async function loadMissionData() {
+  async function loadTaskData() {
     if (!taskId) return;
     setIsLoading(true);
     try {
@@ -142,7 +152,7 @@ export default function AdminTaskDetailPage() {
   }
 
   useEffect(() => {
-    loadMissionData();
+    loadTaskData();
   }, [taskId]);
 
   const isSubTask = Boolean(
@@ -177,7 +187,7 @@ export default function AdminTaskDetailPage() {
       const json = await res.json();
       if (json.success) {
         showToast(isSubTask ? "Agent Task Pay & SLA saved" : "Client Fee, Agent Pay & SLA saved");
-        loadMissionData();
+        loadTaskData();
       } else {
         showToast(json.error?.message || "Failed to save changes");
       }
@@ -225,7 +235,7 @@ export default function AdminTaskDetailPage() {
         showToast(
           `Operative invited (${Number(acceptanceWindowInput) || 2}h acceptance window)`
         );
-        loadMissionData();
+        loadTaskData();
       } else {
         showToast(json.error?.message || "Failed to assign operative");
       }
@@ -255,7 +265,7 @@ export default function AdminTaskDetailPage() {
         setNewMilestoneTitle("");
         setNewMilestoneDesc("");
         showToast("Milestone added");
-        loadMissionData();
+        loadTaskData();
       } else {
         showToast(json.error?.message || "Failed to add milestone");
       }
@@ -286,7 +296,7 @@ export default function AdminTaskDetailPage() {
       const json = await res.json();
       if (json.success) {
         showToast("Task structure & agent instructions saved");
-        loadMissionData();
+        loadTaskData();
       } else {
         showToast(json.error?.message || "Failed to save structure");
       }
@@ -414,13 +424,30 @@ export default function AdminTaskDetailPage() {
 
       {/* Task Header Card */}
       <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 space-y-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="px-2 py-0.5 rounded text-[10.5px] font-semibold bg-[var(--bg-secondary)] text-[var(--text-heading)]">
-            {String(task.moduleType || "").replace(/_/g, " ")}
-          </span>
-          {isSubTask && (
-            <span className="px-2 py-0.5 rounded text-[10.5px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-              Subscription Included
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-2 py-0.5 rounded text-[10.5px] font-semibold bg-[var(--bg-secondary)] text-[var(--text-heading)]">
+              {String(task.moduleType || "").replace(/_/g, " ")}
+            </span>
+            {isSubTask && (
+              <span className="px-2 py-0.5 rounded text-[10.5px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                Subscription Included
+              </span>
+            )}
+          </div>
+          {task.formData?.liveLocation?.active && (
+            <span className="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[11px] font-bold inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+              <span>
+                Live Operative
+                {typeof task.formData.liveLocation.distanceMeters === "number"
+                  ? ` · ${
+                      task.formData.liveLocation.distanceMeters < 1000
+                        ? `${task.formData.liveLocation.distanceMeters}m from site`
+                        : `${(task.formData.liveLocation.distanceMeters / 1000).toFixed(1)}km from site`
+                    }`
+                  : ""}
+              </span>
             </span>
           )}
         </div>
@@ -1080,29 +1107,73 @@ export default function AdminTaskDetailPage() {
 
           {/* Required Agent Field Inputs Builder */}
           <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 space-y-3">
-            <h3 className="text-sm font-semibold text-[var(--text-heading)]">
-              Required Agent Input Fields ({bpInputs.length})
-            </h3>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <h3 className="text-sm font-semibold text-[var(--text-heading)]">
+                Required Agent Input Fields ({bpInputs.length})
+              </h3>
+              {bpUsesMilestones && Array.isArray(task.milestones) && task.milestones.length > 0 && (
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  Assign each input field to a specific milestone stage
+                </span>
+              )}
+            </div>
             {bpInputs.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {bpInputs.map((inp, idx) => (
-                  <div
-                    key={idx}
-                    className="p-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-semibold text-[var(--text-heading)] truncate">{inp.label}</p>
-                      <p className="text-[10.5px] uppercase text-[var(--text-muted)]">{inp.type}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setBpInputs((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-xs text-red-500 hover:underline cursor-pointer shrink-0"
+              <div className="grid grid-cols-1 gap-2">
+                {bpInputs.map((inp, idx) => {
+                  const milestoneOptions = Array.isArray(task.milestones)
+                    ? task.milestones.map((m: any, mIdx: number) => ({
+                        value: String(mIdx),
+                        label: `Stage ${mIdx + 1}: ${m.title}`,
+                      }))
+                    : [];
+                  const inferredIdx = (() => {
+                    if (typeof inp.milestoneIndex === "number") return String(inp.milestoneIndex);
+                    const match = String(inp.label || "").match(/^(\d+)\.\s*/);
+                    if (match) {
+                      const n = parseInt(match[1], 10) - 1;
+                      if (n >= 0 && n < milestoneOptions.length) return String(n);
+                    }
+                    return "0";
+                  })();
+
+                  return (
+                    <div
+                      key={idx}
+                      className="p-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     >
-                      Remove
-                    </button>
-                  </div>
-                ))}
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-[var(--text-heading)] truncate">{inp.label}</p>
+                        <p className="text-[10.5px] uppercase text-[var(--text-muted)]">{inp.type}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {bpUsesMilestones && milestoneOptions.length > 0 && (
+                          <div className="w-52">
+                            <ResponsiveSelect
+                              modalTitle={`Assign "${inp.label}" to Milestone`}
+                              value={inferredIdx}
+                              onChange={(val) => {
+                                const parsed = parseInt(val, 10);
+                                setBpInputs((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, milestoneIndex: parsed } : item
+                                  )
+                                );
+                              }}
+                              options={milestoneOptions}
+                            />
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setBpInputs((prev) => prev.filter((_, i) => i !== idx))}
+                          className="text-xs text-red-500 hover:underline cursor-pointer shrink-0 px-1"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -1113,9 +1184,9 @@ export default function AdminTaskDetailPage() {
                 placeholder="e.g. Court Suit Number, Caretaker Name..."
                 className="flex-1 h-9 px-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)]"
               />
-              <div className="w-44">
+              <div className="w-full sm:w-40">
                 <ResponsiveSelect
-                  label="Input Field Type"
+                  modalTitle="Input Field Type"
                   value={newInputType}
                   onChange={(val) => setNewInputType(val as any)}
                   options={[
@@ -1127,6 +1198,19 @@ export default function AdminTaskDetailPage() {
                   ]}
                 />
               </div>
+              {bpUsesMilestones && Array.isArray(task.milestones) && task.milestones.length > 0 && (
+                <div className="w-full sm:w-48">
+                  <ResponsiveSelect
+                    modalTitle="Assign to Milestone"
+                    value={newInputMilestoneIdx}
+                    onChange={setNewInputMilestoneIdx}
+                    options={task.milestones.map((m: any, mIdx: number) => ({
+                      value: String(mIdx),
+                      label: `Stage ${mIdx + 1}: ${m.title}`,
+                    }))}
+                  />
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -1137,11 +1221,19 @@ export default function AdminTaskDetailPage() {
                     .replace(/[^a-z0-9]+/g, "_");
                   setBpInputs((prev) => [
                     ...prev,
-                    { field: fieldKey, label: newInputLabel.trim(), type: newInputType, required: true },
+                    {
+                      field: fieldKey,
+                      label: newInputLabel.trim(),
+                      type: newInputType,
+                      required: true,
+                      ...(bpUsesMilestones && Array.isArray(task.milestones) && task.milestones.length > 0
+                        ? { milestoneIndex: parseInt(newInputMilestoneIdx, 10) || 0 }
+                        : {}),
+                    },
                   ]);
                   setNewInputLabel("");
                 }}
-                className="px-3 h-9 rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] hover:border-[var(--primary)] text-xs font-semibold text-[var(--text-heading)] cursor-pointer"
+                className="px-3 h-9 rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] hover:border-[var(--primary)] text-xs font-semibold text-[var(--text-heading)] cursor-pointer shrink-0"
               >
                 Add Field
               </button>
@@ -1150,29 +1242,70 @@ export default function AdminTaskDetailPage() {
 
           {/* Required Evidence Photo/Doc Slots Builder */}
           <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 space-y-3">
-            <h3 className="text-sm font-semibold text-[var(--text-heading)]">
-              Required Evidence Photo / Document Slots ({bpEvidenceSlots.length})
-            </h3>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <h3 className="text-sm font-semibold text-[var(--text-heading)]">
+                Required Evidence Photo / Document Slots ({bpEvidenceSlots.length})
+              </h3>
+              {bpUsesMilestones && Array.isArray(task.milestones) && task.milestones.length > 0 && (
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  Assign each required photo slot to a milestone stage
+                </span>
+              )}
+            </div>
             {bpEvidenceSlots.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {bpEvidenceSlots.map((slot, idx) => (
-                  <span
-                    key={idx}
-                    className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)]"
-                  >
-                    <span>{slot.label}</span>
-                    <button
-                      type="button"
-                      onClick={() => setBpEvidenceSlots((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-red-500 font-bold cursor-pointer"
+              <div className="space-y-2">
+                {bpEvidenceSlots.map((slot, idx) => {
+                  const milestoneOptions = Array.isArray(task.milestones)
+                    ? task.milestones.map((m: any, mIdx: number) => ({
+                        value: String(mIdx),
+                        label: `Stage ${mIdx + 1}: ${m.title}`,
+                      }))
+                    : [];
+                  const currentSlotStage =
+                    typeof slot.milestoneIndex === "number"
+                      ? String(slot.milestoneIndex)
+                      : `${slot.key} ${slot.label}`.toLowerCase().match(/landmark|vicinity|policy/)
+                        ? String(Math.max(0, milestoneOptions.length - 1))
+                        : "0";
+
+                  return (
+                    <div
+                      key={idx}
+                      className="p-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     >
-                      ×
-                    </button>
-                  </span>
-                ))}
+                      <span className="font-semibold text-[var(--text-heading)]">{slot.label}</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {bpUsesMilestones && milestoneOptions.length > 0 && (
+                          <div className="w-52">
+                            <ResponsiveSelect
+                              modalTitle={`Assign "${slot.label}" to Milestone`}
+                              value={currentSlotStage}
+                              onChange={(val) => {
+                                const parsed = parseInt(val, 10);
+                                setBpEvidenceSlots((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, milestoneIndex: parsed } : item
+                                  )
+                                );
+                              }}
+                              options={milestoneOptions}
+                            />
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setBpEvidenceSlots((prev) => prev.filter((_, i) => i !== idx))}
+                          className="text-xs text-red-500 hover:underline cursor-pointer px-1"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <input
                 type="text"
                 value={newSlotLabel}
@@ -1180,6 +1313,19 @@ export default function AdminTaskDetailPage() {
                 placeholder="e.g. Official Registry Stamp Photo..."
                 className="flex-1 h-9 px-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)]"
               />
+              {bpUsesMilestones && Array.isArray(task.milestones) && task.milestones.length > 0 && (
+                <div className="w-full sm:w-48">
+                  <ResponsiveSelect
+                    modalTitle="Assign Slot to Milestone"
+                    value={newSlotMilestoneIdx}
+                    onChange={setNewSlotMilestoneIdx}
+                    options={task.milestones.map((m: any, mIdx: number) => ({
+                      value: String(mIdx),
+                      label: `Stage ${mIdx + 1}: ${m.title}`,
+                    }))}
+                  />
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -1187,11 +1333,18 @@ export default function AdminTaskDetailPage() {
                   const key = newSlotLabel.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_");
                   setBpEvidenceSlots((prev) => [
                     ...prev,
-                    { key, label: newSlotLabel.trim(), required: true },
+                    {
+                      key,
+                      label: newSlotLabel.trim(),
+                      required: true,
+                      ...(bpUsesMilestones && Array.isArray(task.milestones) && task.milestones.length > 0
+                        ? { milestoneIndex: parseInt(newSlotMilestoneIdx, 10) || 0 }
+                        : {}),
+                    },
                   ]);
                   setNewSlotLabel("");
                 }}
-                className="px-3 h-9 rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] hover:border-[var(--primary)] text-xs font-semibold text-[var(--text-heading)] cursor-pointer"
+                className="px-3 h-9 rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] hover:border-[var(--primary)] text-xs font-semibold text-[var(--text-heading)] cursor-pointer shrink-0"
               >
                 Add Slot
               </button>

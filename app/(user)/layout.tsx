@@ -348,9 +348,23 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
         </aside>
 
         {/* Main Content Area (Centered Feed Column) */}
-        <div className="flex-1 flex flex-col min-h-screen min-w-0 md:border-r md:border-[var(--border-color)] max-w-full md:max-w-[600px] xl:max-w-[650px]">
+        <div
+          className={`flex-1 flex flex-col min-w-0 md:border-r md:border-[var(--border-color)] max-w-full md:max-w-[600px] xl:max-w-[650px] ${
+            (pathname?.includes("/tasks/") && pathname?.endsWith("/chat")) ||
+            pathname?.includes("/messages/")
+              ? "h-[calc(100dvh-76px)] md:h-dvh overflow-hidden"
+              : "min-h-screen"
+          }`}
+        >
           {/* Page Content Container */}
-          <main className="flex-1 w-full max-w-[650px] mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12">
+          <main
+            className={`flex-1 w-full max-w-[650px] mx-auto ${
+              (pathname?.includes("/tasks/") && pathname?.endsWith("/chat")) ||
+              pathname?.includes("/messages/")
+                ? "h-full overflow-hidden p-0"
+                : "px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12"
+            }`}
+          >
             <React.Suspense fallback={<DynamicLoadingState variant="generic" />}>
               {children}
             </React.Suspense>

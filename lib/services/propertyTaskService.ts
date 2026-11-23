@@ -42,6 +42,8 @@ export function parsePropertyDescriptionMeta(
 ): {
   description?: string;
   ownershipType: "OWNED" | "OTHER";
+  ownershipVerificationStatus: string;
+  reviewStatus: string;
   baselinePhotos: string[];
   proofOfOwnershipUrl?: string | null;
   intelTimeline: PropertyIntelTimeline;
@@ -54,6 +56,8 @@ export function parsePropertyDescriptionMeta(
     return {
       description: undefined,
       ownershipType: defaultOwnership,
+      ownershipVerificationStatus: "UNVERIFIED",
+      reviewStatus: "PENDING_ADMIN_REVIEW",
       baselinePhotos: [],
       proofOfOwnershipUrl: null,
       intelTimeline: defaults,
@@ -93,6 +97,14 @@ export function parsePropertyDescriptionMeta(
           description: parsed.landmarkDescription || undefined,
           ownershipType:
             parsed.ownershipType === "OTHER" ? "OTHER" : defaultOwnership,
+          ownershipVerificationStatus:
+            typeof parsed.ownershipVerificationStatus === "string"
+              ? parsed.ownershipVerificationStatus
+              : "UNVERIFIED",
+          reviewStatus:
+            typeof parsed.reviewStatus === "string"
+              ? parsed.reviewStatus
+              : "PENDING_ADMIN_REVIEW",
           baselinePhotos: Array.isArray(parsed.baselinePhotos)
             ? parsed.baselinePhotos.filter(Boolean)
             : [],
@@ -108,6 +120,8 @@ export function parsePropertyDescriptionMeta(
   return {
     description: rawDescription,
     ownershipType: defaultOwnership,
+    ownershipVerificationStatus: "UNVERIFIED",
+    reviewStatus: "PENDING_ADMIN_REVIEW",
     baselinePhotos: [],
     proofOfOwnershipUrl: null,
     intelTimeline: defaults,
@@ -398,6 +412,8 @@ export async function enrichPropertiesWithCurrentTasks(
       propertyType: p.propertyType || "Real Estate",
       description: meta.description,
       ownershipType: meta.ownershipType,
+      ownershipVerificationStatus: meta.ownershipVerificationStatus,
+      reviewStatus: meta.reviewStatus,
       baselinePhotos: meta.baselinePhotos,
       proofOfOwnershipUrl: meta.proofOfOwnershipUrl,
       intelTimeline: meta.intelTimeline,

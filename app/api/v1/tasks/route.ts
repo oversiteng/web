@@ -11,6 +11,7 @@ import {
   resolveTaskDualPricing,
   formatOperativeCode,
 } from "@/lib/services/pricing";
+import { resolveTaskExecutionBlueprint } from "@/lib/services/taskBlueprints";
 
 const clientUserAlias = alias(users, "client_user");
 
@@ -152,6 +153,15 @@ export const GET = withAuth(async (req: NextRequest, { user }) => {
     const mappedTasks: Task[] = dbTasks.map(({ task: t, agentName, clientName, clientEmail }) => {
       const dual = resolveTaskDualPricing(t);
       const operativeCode = t.agentId ? formatOperativeCode(t.agentId) : null;
+      const executionBlueprint = resolveTaskExecutionBlueprint({
+        moduleType: t.moduleType,
+        description: t.description,
+        formData: (t.formData as Record<string, any>) ?? null,
+      });
+      const normalizedAgentTargetHours =
+        t.moduleType === "PROPERTY_OVERSITE" && (!t.agentTargetHours || t.agentTargetHours <= 24)
+          ? 72
+          : t.agentTargetHours || 24;
 
       // Role-specific price & identity exposure:
       // - AGENT only ever sees `agentPayoutNgn` as `priceNgn`
@@ -169,6 +179,8 @@ export const GET = withAuth(async (req: NextRequest, { user }) => {
         moduleType: t.moduleType as TaskModule,
         status: t.status as TaskStatus,
         priority: t.priority ?? "normal",
+        agentTargetHours: normalizedAgentTargetHours,
+        executionBlueprint,
         formData: (t.formData as Record<string, unknown>) ?? null,
         pricingBreakdown: (t.pricingBreakdown as Record<string, any>) ?? null,
         locationLat: t.locationLat ? parseFloat(t.locationLat) : undefined,

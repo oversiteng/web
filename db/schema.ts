@@ -441,7 +441,7 @@ export const reportMedia = pgTable(
   ],
 );
 
-// Task Chats — hub-and-spoke in-app messaging with Mission Control moderation
+// Task Chats — hub-and-spoke in-app messaging with task Control moderation
 export const taskChats = pgTable(
   "task_chats",
   {

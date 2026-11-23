@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useTheme } from "next-themes";
-import { Maximize2, Minimize2, Navigation, Layers } from "lucide-react";
+import { Maximize2, Minimize2, Navigation, Layers, MapPin } from "lucide-react";
 
 export type OpenFreeMapStyle = "streets" | "dark" | "osm" | "liberty" | "bright" | "positron";
 
@@ -126,6 +126,16 @@ export interface OpenFreeMapProps {
   longitude?: number;
   zoom?: number;
   markers?: MapMarker[];
+  route?: {
+    from: { latitude: number; longitude: number };
+    to: { latitude: number; longitude: number };
+    color?: string;
+  } | null;
+  onRouteComputed?: (info: {
+    distanceMeters: number;
+    durationSeconds: number;
+    isRoadRoute: boolean;
+  }) => void;
   interactive?: boolean;
   styleMode?: OpenFreeMapStyle;
   autoThemeStyle?: boolean; // When true, uses dark style in dark mode, streets/voyager in light mode
@@ -141,6 +151,8 @@ export default function OpenFreeMapView({
   longitude = 3.4219,
   zoom = 13,
   markers = [],
+  route = null,
+  onRouteComputed,
   interactive = true,
   styleMode,
   autoThemeStyle = true,
@@ -267,6 +279,134 @@ export default function OpenFreeMapView({
       }
     });
   }, [markers, enablePicker, validLat, validLng]);
+
+  const routeCoordsCacheRef = useRef<{
+    key: string;
+    coords: Array<[number, number]>;
+  } | null>(null);
+
+  // Helper to render/update the real road-following red path from agent to property (OSRM + fallback)
+  const renderRoute = useCallback(
+    async (map: any, forceApply = false) => {
+      if (!map) return;
+      if (!forceApply && typeof map.isStyleLoaded === "function" && !map.isStyleLoaded()) {
+        map.once("idle", () => {
+          renderRoute(map, true);
+        });
+        return;
+      }
+      const sourceId = "oversite-route-line-source";
+      const layerId = "oversite-route-line-layer";
+
+      const applyLineData = (coords: Array<[number, number]>, isDashed: boolean) => {
+        if (!map) return;
+        const geojsonData = {
+          type: "Feature" as const,
+          properties: {},
+          geometry: {
+            type: "LineString" as const,
+            coordinates: coords,
+          },
+        };
+        const existingSource = map.getSource(sourceId);
+        if (existingSource) {
+          existingSource.setData(geojsonData);
+          if (!map.getLayer(layerId)) {
+            map.addLayer({
+              id: layerId,
+              type: "line",
+              source: sourceId,
+              layout: {
+                "line-join": "round",
+                "line-cap": "round",
+              },
+              paint: {
+                "line-color": route?.color || "#ef4444",
+                "line-width": 4,
+                "line-opacity": 0.92,
+                ...(isDashed ? { "line-dasharray": [2, 1.5] } : {}),
+              },
+            });
+          }
+        } else {
+          map.addSource(sourceId, {
+            type: "geojson",
+            data: geojsonData,
+          });
+          map.addLayer({
+            id: layerId,
+            type: "line",
+            source: sourceId,
+            layout: {
+              "line-join": "round",
+              "line-cap": "round",
+            },
+            paint: {
+              "line-color": route?.color || "#ef4444",
+              "line-width": 4,
+              "line-opacity": 0.92,
+              ...(isDashed ? { "line-dasharray": [2, 1.5] } : {}),
+            },
+          });
+        }
+      };
+
+      try {
+        if (!route) {
+          routeCoordsCacheRef.current = null;
+          if (map.getLayer(layerId)) map.removeLayer(layerId);
+          if (map.getSource(sourceId)) map.removeSource(sourceId);
+          return;
+        }
+
+        const routeKey = `${route.from.latitude.toFixed(4)},${route.from.longitude.toFixed(4)}->${route.to.latitude.toFixed(4)},${route.to.longitude.toFixed(4)}`;
+
+        if (routeCoordsCacheRef.current?.key === routeKey) {
+          applyLineData(routeCoordsCacheRef.current.coords, false);
+          return;
+        }
+
+        // Fetch real road-following route geometry from OSRM
+        try {
+          const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${route.from.longitude},${route.from.latitude};${route.to.longitude},${route.to.latitude}?overview=full&geometries=geojson`;
+          const res = await fetch(osrmUrl);
+          if (res.ok) {
+            const data = await res.json();
+            const firstRoute = data?.routes?.[0];
+            const roadCoords: Array<[number, number]> | undefined =
+              firstRoute?.geometry?.coordinates;
+            if (Array.isArray(roadCoords) && roadCoords.length >= 2) {
+              routeCoordsCacheRef.current = { key: routeKey, coords: roadCoords };
+              applyLineData(roadCoords, false);
+              if (
+                onRouteComputed &&
+                typeof firstRoute.distance === "number" &&
+                typeof firstRoute.duration === "number"
+              ) {
+                onRouteComputed({
+                  distanceMeters: Math.round(firstRoute.distance),
+                  durationSeconds: Math.round(firstRoute.duration),
+                  isRoadRoute: true,
+                });
+              }
+              return;
+            }
+          }
+        } catch {
+          // Graceful fallback to straight line if OSRM is unreachable
+        }
+
+        const fallbackCoords: Array<[number, number]> = [
+          [route.from.longitude, route.from.latitude],
+          [route.to.longitude, route.to.latitude],
+        ];
+        applyLineData(fallbackCoords, true);
+      } catch (err) {
+        console.warn("Route line render error:", err);
+      }
+    },
+    [route, onRouteComputed]
+  );
 
   // Helper for Draggable Interactive Pin in Picker Mode
   const setupPicker = useCallback((map: any, maplibre: any) => {
@@ -427,6 +567,7 @@ export default function OpenFreeMapView({
           setTimeout(() => map.resize(), 300);
 
           renderMarkers(map, maplibre);
+          renderRoute(map);
 
           if (enablePicker) {
             setupPicker(map, maplibre);
@@ -468,29 +609,51 @@ export default function OpenFreeMapView({
     };
   }, []); // Run on mount only
 
+  const renderMarkersRef = useRef(renderMarkers);
+  const renderRouteRef = useRef(renderRoute);
+  const setupPickerRef = useRef(setupPicker);
+  const enablePickerRef = useRef(enablePicker);
+  useEffect(() => {
+    renderMarkersRef.current = renderMarkers;
+    renderRouteRef.current = renderRoute;
+    setupPickerRef.current = setupPicker;
+    enablePickerRef.current = enablePicker;
+  }, [renderMarkers, renderRoute, setupPicker, enablePicker]);
+
+  const appliedStyleRef = useRef<OpenFreeMapStyle | null>(null);
+
   // Handle style changes dynamically without destroying the map instance
   useEffect(() => {
     if (!mapInstanceRef.current || !mapLoaded) return;
+    if (appliedStyleRef.current === null) {
+      appliedStyleRef.current = selectedStyle;
+      return;
+    }
+    if (appliedStyleRef.current === selectedStyle) return;
+    appliedStyleRef.current = selectedStyle;
 
     try {
+      const map = mapInstanceRef.current;
       const targetStyle = getStyleDefinition(selectedStyle);
-      mapInstanceRef.current.setStyle(targetStyle as any);
+      map.setStyle(targetStyle as any);
 
-      const onStyleLoad = () => {
+      const reapplyOverlays = () => {
         if (mapInstanceRef.current && maplibreRef.current) {
           mapInstanceRef.current.resize();
-          renderMarkers(mapInstanceRef.current, maplibreRef.current);
-          if (enablePicker) {
-            setupPicker(mapInstanceRef.current, maplibreRef.current);
+          renderMarkersRef.current(mapInstanceRef.current, maplibreRef.current);
+          renderRouteRef.current(mapInstanceRef.current, true);
+          if (enablePickerRef.current) {
+            setupPickerRef.current(mapInstanceRef.current, maplibreRef.current);
           }
         }
       };
 
-      mapInstanceRef.current.once("style.load", onStyleLoad);
+      map.once("style.load", reapplyOverlays);
+      map.once("idle", reapplyOverlays);
     } catch (err) {
       console.warn("Error changing map style:", err);
     }
-  }, [selectedStyle, mapLoaded, renderMarkers, setupPicker, enablePicker]);
+  }, [selectedStyle, mapLoaded]);
 
   // Track coordinates to avoid animating on initial load
   const prevCoordsRef = useRef<{ lat: number; lng: number; zoom: number } | null>(null);
@@ -522,23 +685,64 @@ export default function OpenFreeMapView({
     }
   }, [validLat, validLng, zoom, mapLoaded]);
 
-  // Keep marker updates separate from camera movement so marker re-renders never trigger camera jumping
+  // Keep marker & route line updates separate from camera movement
   useEffect(() => {
     if (mapInstanceRef.current && maplibreRef.current && mapLoaded) {
       renderMarkers(mapInstanceRef.current, maplibreRef.current);
+      renderRoute(mapInstanceRef.current);
     }
-  }, [renderMarkers, mapLoaded]);
+  }, [renderMarkers, renderRoute, mapLoaded]);
 
-  // Recenter to user's live GPS
+  // Fit bounds once when a live route first becomes active
+  const hasFitRouteRef = useRef(false);
+  useEffect(() => {
+    if (!route) {
+      hasFitRouteRef.current = false;
+      return;
+    }
+    if (!mapInstanceRef.current || !maplibreRef.current || !mapLoaded || hasFitRouteRef.current) {
+      return;
+    }
+    try {
+      const bounds = new maplibreRef.current.LngLatBounds();
+      bounds.extend([route.from.longitude, route.from.latitude]);
+      bounds.extend([route.to.longitude, route.to.latitude]);
+      mapInstanceRef.current.fitBounds(bounds, { padding: 56, maxZoom: 15, duration: 700 });
+      hasFitRouteRef.current = true;
+    } catch {
+      // ignore
+    }
+  }, [route, mapLoaded]);
+
+  // Recenter to property location
+  const handleRecenterProperty = () => {
+    if (!mapInstanceRef.current) return;
+    mapInstanceRef.current.flyTo({
+      center: [validLng, validLat],
+      zoom: 15,
+      speed: 1.4,
+    });
+  };
+
+  // Recenter to user's live GPS (uses active route origin immediately if present, else queries GPS)
   const handleRecenter = () => {
-    if (!navigator.geolocation || !mapInstanceRef.current) return;
+    if (!mapInstanceRef.current) return;
+    if (route?.from) {
+      mapInstanceRef.current.flyTo({
+        center: [route.from.longitude, route.from.latitude],
+        zoom: 15,
+        speed: 1.4,
+      });
+      return;
+    }
+    if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude: lat, longitude: lng } = pos.coords;
-        mapInstanceRef.current.flyTo({
+        mapInstanceRef.current?.flyTo({
           center: [lng, lat],
           zoom: 15,
-          speed: 1.2,
+          speed: 1.4,
         });
         if (enablePicker && pickerMarkerRef.current) {
           pickerMarkerRef.current.setLngLat([lng, lat]);
@@ -551,7 +755,7 @@ export default function OpenFreeMapView({
         }
       },
       (err) => console.warn("GPS error:", err),
-      { enableHighAccuracy: true }
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 30000 }
     );
   };
 
@@ -631,6 +835,16 @@ export default function OpenFreeMapView({
           </div>
 
           <div className="w-[1px] h-4 bg-[var(--border-color)]" />
+
+          {/* Recenter to Property Location button */}
+          <button
+            type="button"
+            onClick={handleRecenterProperty}
+            className="p-1.5 rounded-lg hover:bg-[var(--bg-secondary)] text-[var(--text-heading)] hover:text-[var(--primary)] transition-colors cursor-pointer"
+            title="Recenter to property location"
+          >
+            <MapPin className="w-4 h-4 text-[var(--primary)]" />
+          </button>
 
           {/* Current GPS button */}
           <button

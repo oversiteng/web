@@ -115,9 +115,9 @@ export default function AdminAnalyticsDashboard() {
 
   // Smooth trend points anchored to live analytics values
   const chartData = useMemo(() => {
-    const baseMissions = Math.max(4, analytics?.activeGroundTasks || 6);
+    const baseTasks = Math.max(4, analytics?.activeGroundTasks || 6);
     const baseAgents = Math.max(2, analytics?.verifiedAgentsCount || 4);
-    const base = chartTab === "TASKS" ? baseMissions : baseAgents;
+    const base = chartTab === "TASKS" ? baseTasks : baseAgents;
 
     const labels =
       chartRange === "12m"

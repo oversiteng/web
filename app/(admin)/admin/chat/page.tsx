@@ -90,8 +90,8 @@ export default function AdminInboxModerationPage() {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  const loadThreads = async () => {
-    setIsLoadingThreads(true);
+  const loadThreads = async (silent = false) => {
+    if (!silent) setIsLoadingThreads(true);
     try {
       const [tasksRes, pendingRes] = await Promise.all([
         fetch("/api/v1/tasks?limit=100", {
@@ -156,12 +156,12 @@ export default function AdminInboxModerationPage() {
     } catch (err) {
       console.error("Failed to load inbox threads:", err);
     } finally {
-      setIsLoadingThreads(false);
+      if (!silent) setIsLoadingThreads(false);
     }
   };
 
-  const loadMessages = async (taskId: string) => {
-    setIsLoadingMessages(true);
+  const loadMessages = async (taskId: string, silent = false) => {
+    if (!silent) setIsLoadingMessages(true);
     try {
       const res = await fetch(`/api/v1/chat/${taskId}/messages`, {
         credentials: "include",
@@ -169,26 +169,73 @@ export default function AdminInboxModerationPage() {
       });
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
-        setMessages(json.data);
-        setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }), 80);
-      } else {
+        setMessages((prev) => {
+          const next = json.data;
+          const hadNew =
+            next.length !== prev.length ||
+            next[next.length - 1]?.id !== prev[prev.length - 1]?.id;
+          if (!silent || hadNew) {
+            setTimeout(
+              () => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }),
+              80
+            );
+          }
+          return next;
+        });
+      } else if (!silent) {
         setMessages([]);
       }
     } catch {
-      setMessages([]);
+      if (!silent) setMessages([]);
     } finally {
-      setIsLoadingMessages(false);
+      if (!silent) setIsLoadingMessages(false);
     }
   };
 
   useEffect(() => {
-    loadThreads();
+    loadThreads(false);
+    const threadInterval = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        loadThreads(true);
+      }
+    }, 6000);
+    return () => clearInterval(threadInterval);
   }, []);
 
+  // Real-time SSE stream + silent fallback sync for the currently open thread
   useEffect(() => {
-    if (selectedTaskId) {
-      loadMessages(selectedTaskId);
+    if (!selectedTaskId) return;
+    loadMessages(selectedTaskId, false);
+
+    const token =
+      typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+    const streamUrl = `/api/v1/chat/${selectedTaskId}/stream${
+      token ? `?token=${encodeURIComponent(token)}` : ""
+    }`;
+
+    let es: EventSource | null = null;
+    try {
+      es = new EventSource(streamUrl);
+      const onRealtime = () => {
+        loadMessages(selectedTaskId, true);
+        loadThreads(true);
+      };
+      es.addEventListener("message", onRealtime);
+      es.addEventListener("message_moderated", onRealtime);
+    } catch {
+      // Fallback polling below handles delivery
     }
+
+    const msgInterval = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        loadMessages(selectedTaskId, true);
+      }
+    }, 3000);
+
+    return () => {
+      if (es) es.close();
+      clearInterval(msgInterval);
+    };
   }, [selectedTaskId]);
 
   const selectedThread = useMemo(
@@ -311,7 +358,7 @@ export default function AdminInboxModerationPage() {
               </div>
               <button
                 type="button"
-                onClick={loadThreads}
+                onClick={() => loadThreads(false)}
                 title="Refresh Inbox"
                 className="w-7 h-7 rounded-md border border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--primary)] cursor-pointer"
               >
@@ -495,145 +542,159 @@ export default function AdminInboxModerationPage() {
                           )}
                         </div>
 
-                        {/* Natural Fit-Content Chat Bubble */}
-                        <div
-                          className={`w-fit max-w-[70%] min-w-[140px] rounded-lg border px-3.5 py-2.5 space-y-2 text-xs ${
-                            isPending
-                              ? "bg-amber-500/[0.08] border-amber-500/40"
-                              : isRejected
-                              ? "bg-red-500/[0.06] border-red-500/30"
-                              : isAgent
-                              ? "bg-emerald-600/15 border-emerald-500/35"
-                              : !isClient
-                              ? "bg-[var(--primary)]/12 border-[var(--primary)]/35"
-                              : "bg-[var(--bg-card)] border-[var(--border-color)]"
-                          }`}
-                        >
-                          {(() => {
-                            const rawBody = msg.message || msg.rawMessage;
-                            const structured = parseStructuredChatMessage(rawBody);
-                            if (structured) {
-                              return (
+                        {/* Natural Fit-Content Chat Bubble — no outer box-in-box for structured cards */}
+                        {(() => {
+                          const rawBody = msg.message || msg.rawMessage;
+                          const structured = parseStructuredChatMessage(rawBody);
+                          const hasModerationOrReason = isPending || Boolean(msg.rejectionReason);
+
+                          if (structured && !hasModerationOrReason) {
+                            return (
+                              <div className="w-fit max-w-[75%]">
                                 <StructuredChatCard
                                   payload={structured}
                                   role="ADMIN"
                                   taskId={selectedThread?.taskId}
                                   fallbackTime={formatTimeAgo(msg.createdAt)}
                                 />
-                              );
-                            }
-                            return (
-                              <p className="text-[var(--text-heading)] leading-relaxed whitespace-pre-wrap">
-                                {rawBody}
-                              </p>
+                              </div>
                             );
-                          })()}
+                          }
 
-                          {msg.rejectionReason && (
-                            <p className="text-[11px] text-red-500">
-                              Reason: {msg.rejectionReason}
-                            </p>
-                          )}
+                          return (
+                            <div
+                              className={`w-fit max-w-[75%] min-w-[140px] rounded-xl px-3.5 py-2.5 space-y-2 text-[13px] ${
+                                isPending
+                                  ? "bg-amber-500/[0.08] border border-amber-500/35"
+                                  : isRejected
+                                  ? "bg-red-500/[0.06] border border-red-500/30"
+                                  : isAgent
+                                  ? "bg-emerald-600/12 border border-emerald-500/25"
+                                  : !isClient
+                                  ? "bg-[var(--primary)]/12 border border-[var(--primary)]/25"
+                                  : "bg-[var(--bg-card)] border border-[var(--border-color)]/70"
+                              }`}
+                            >
+                              {structured ? (
+                                <StructuredChatCard
+                                  payload={structured}
+                                  role="ADMIN"
+                                  taskId={selectedThread?.taskId}
+                                  fallbackTime={formatTimeAgo(msg.createdAt)}
+                                />
+                              ) : (
+                                <p className="text-[var(--text-heading)] leading-relaxed whitespace-pre-wrap">
+                                  {rawBody}
+                                </p>
+                              )}
 
-                        {/* Inline Moderation Controls for Pending Messages */}
-                        {isPending && (
-                          <div className="pt-2 border-t border-amber-500/25 space-y-2.5">
-                            {refiningId === msg.id ? (
-                              <div className="space-y-2">
-                                <textarea
-                                  rows={2}
-                                  value={refineText}
-                                  onChange={(e) => setRefineText(e.target.value)}
-                                  className="w-full p-2.5 rounded-md bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-heading)]"
-                                />
-                                <div className="flex items-center gap-2">
-                                  <button
-                                    type="button"
-                                    disabled={moderatingId === msg.id}
-                                    onClick={() =>
-                                      handleModerate(msg.id, "REFINE", {
-                                        refinedMessage: refineText,
-                                      })
-                                    }
-                                    className="px-3 h-7 rounded-md bg-[var(--primary)] text-white text-[11px] font-semibold cursor-pointer"
-                                  >
-                                    Save &amp; Deliver
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setRefiningId(null)}
-                                    className="px-2.5 h-7 rounded-md border border-[var(--border-color)] text-[11px] cursor-pointer"
-                                  >
-                                    Cancel
-                                  </button>
+                              {msg.rejectionReason && (
+                                <p className="text-[11px] text-red-500">
+                                  Reason: {msg.rejectionReason}
+                                </p>
+                              )}
+
+                              {/* Inline Moderation Controls for Pending Messages */}
+                              {isPending && (
+                                <div className="pt-2 border-t border-amber-500/25 space-y-2.5">
+                                  {refiningId === msg.id ? (
+                                    <div className="space-y-2">
+                                      <textarea
+                                        rows={2}
+                                        value={refineText}
+                                        onChange={(e) => setRefineText(e.target.value)}
+                                        className="w-full p-2.5 rounded-md bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-heading)]"
+                                      />
+                                      <div className="flex items-center gap-2">
+                                        <button
+                                          type="button"
+                                          disabled={moderatingId === msg.id}
+                                          onClick={() =>
+                                            handleModerate(msg.id, "REFINE", {
+                                              refinedMessage: refineText,
+                                            })
+                                          }
+                                          className="px-3 h-7 rounded-md bg-[var(--primary)] text-white text-[11px] font-semibold cursor-pointer"
+                                        >
+                                          Save &amp; Deliver
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setRefiningId(null)}
+                                          className="px-2.5 h-7 rounded-md border border-[var(--border-color)] text-[11px] cursor-pointer"
+                                        >
+                                          Cancel
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : rejectingId === msg.id ? (
+                                    <div className="space-y-2">
+                                      <input
+                                        type="text"
+                                        value={rejectReason}
+                                        onChange={(e) => setRejectReason(e.target.value)}
+                                        placeholder="Reason for rejection (sent to sender)..."
+                                        className="w-full h-8 px-2.5 rounded-md bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-heading)]"
+                                      />
+                                      <div className="flex items-center gap-2">
+                                        <button
+                                          type="button"
+                                          disabled={moderatingId === msg.id}
+                                          onClick={() =>
+                                            handleModerate(msg.id, "REJECT", {
+                                              rejectionReason: rejectReason,
+                                            })
+                                          }
+                                          className="px-3 h-7 rounded-md bg-red-600 text-white text-[11px] font-semibold cursor-pointer"
+                                        >
+                                          Confirm Reject
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setRejectingId(null)}
+                                          className="px-2.5 h-7 rounded-md border border-[var(--border-color)] text-[11px] cursor-pointer"
+                                        >
+                                          Cancel
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <button
+                                        type="button"
+                                        disabled={moderatingId === msg.id}
+                                        onClick={() => handleModerate(msg.id, "APPROVE")}
+                                        className="inline-flex items-center gap-1 px-3 h-7 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer"
+                                      >
+                                        <Check className="w-3 h-3" />
+                                        <span>Approve &amp; Deliver</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setRefiningId(msg.id);
+                                          setRefineText(msg.rawMessage || msg.message || "");
+                                        }}
+                                        className="inline-flex items-center gap-1 px-3 h-7 rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-heading)] text-[11px] font-semibold cursor-pointer"
+                                      >
+                                        <Pencil className="w-3 h-3" />
+                                        <span>Refine</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setRejectingId(msg.id)}
+                                        className="inline-flex items-center gap-1 px-3 h-7 rounded-md border border-red-500/30 text-red-500 hover:bg-red-500/10 text-[11px] font-semibold cursor-pointer"
+                                      >
+                                        <X className="w-3 h-3" />
+                                        <span>Reject</span>
+                                      </button>
+                                    </div>
+                                  )}
                                 </div>
-                              </div>
-                            ) : rejectingId === msg.id ? (
-                              <div className="space-y-2">
-                                <input
-                                  type="text"
-                                  value={rejectReason}
-                                  onChange={(e) => setRejectReason(e.target.value)}
-                                  placeholder="Reason for rejection (sent to sender)..."
-                                  className="w-full h-8 px-2.5 rounded-md bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-heading)]"
-                                />
-                                <div className="flex items-center gap-2">
-                                  <button
-                                    type="button"
-                                    disabled={moderatingId === msg.id}
-                                    onClick={() =>
-                                      handleModerate(msg.id, "REJECT", {
-                                        rejectionReason: rejectReason,
-                                      })
-                                    }
-                                    className="px-3 h-7 rounded-md bg-red-600 text-white text-[11px] font-semibold cursor-pointer"
-                                  >
-                                    Confirm Reject
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setRejectingId(null)}
-                                    className="px-2.5 h-7 rounded-md border border-[var(--border-color)] text-[11px] cursor-pointer"
-                                  >
-                                    Cancel
-                                  </button>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="flex flex-wrap items-center gap-2">
-                                <button
-                                  type="button"
-                                  disabled={moderatingId === msg.id}
-                                  onClick={() => handleModerate(msg.id, "APPROVE")}
-                                  className="inline-flex items-center gap-1 px-3 h-7 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer"
-                                >
-                                  <Check className="w-3 h-3" />
-                                  <span>Approve &amp; Deliver</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setRefiningId(msg.id);
-                                    setRefineText(msg.rawMessage || msg.message || "");
-                                  }}
-                                  className="inline-flex items-center gap-1 px-3 h-7 rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-heading)] text-[11px] font-semibold cursor-pointer"
-                                >
-                                  <Pencil className="w-3 h-3" />
-                                  <span>Refine</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setRejectingId(msg.id)}
-                                  className="inline-flex items-center gap-1 px-3 h-7 rounded-md border border-red-500/30 text-red-500 hover:bg-red-500/10 text-[11px] font-semibold cursor-pointer"
-                                >
-                                  <X className="w-3 h-3" />
-                                  <span>Reject</span>
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                        </div>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
                     );
                   })

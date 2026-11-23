@@ -341,6 +341,7 @@ export const GET = withAuth<{ id: string }>(
         return {
           ...m,
           mediaUrls: meta.mediaUrls,
+          structuredData: meta.structuredData,
           agentNote: meta.agentNote,
           pendingApproval: meta.pendingApproval,
           pdfGenerated: meta.pdfGenerated,

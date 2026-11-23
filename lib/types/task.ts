@@ -245,6 +245,8 @@ export interface Property {
   propertyType?: string | null;
   description?: string | null;
   ownershipType?: "OWNED" | "OTHER";
+  ownershipVerificationStatus?: string;
+  reviewStatus?: string;
   baselinePhotos?: string[];
   proofOfOwnershipUrl?: string | null;
   intelTimeline?: PropertyIntelTimeline;

@@ -2,8 +2,18 @@
 
 Use this playbook to walk through every **User/Client**, **Agent**, and **Admin** path in order using realistic test data, covering happy paths, rejections, deletions, email triggers, and edge cases.
 
-> **Base URL**: `http://localhost:3000`  
-> **Preserved Admin Account**: `oversiteng@gmail.com` (`SUPER_ADMIN`)
+> **Local Base URL**: `http://localhost:3000`  
+> **Dev Base URL**: `https://dev.oversite.ng`  
+> **Preserved Admin Account**: `oversiteng@gmail.com` (`SUPER_ADMIN`)  
+> **Ops Reference**: See [`docs/ENVIRONMENTS_AND_OPS_REFERENCE.md`](./ENVIRONMENTS_AND_OPS_REFERENCE.md) for container/DB names & reset commands.
+
+### Pre-Flight Copy & UI Hygiene Checks (Verify Throughout)
+- [ ] Zero user-facing `"escrow"` or `"mission / missions"` copy anywhere in User, Agent, or Admin UIs.
+- [ ] Zero redundant `"Admin-Moderated"` / `"Moderated by Oversite Command"` banners in User or Agent chats.
+- [ ] Zero mock/placeholder data (`DEFAULT_TASKS`, `DEMO_PROPERTIES`, `Tunde C.` / `Feb 2024` Lekki intel, `urgent-today-due-diligence`).
+- [ ] Agent mobile bottom nav shows `Home`, `Queue`, `Tasks`, `Earnings`, `More` (with Message icon in top-right of `/agent/tasks`).
+- [ ] Chat submission/milestone cards align **left/right** by sender (never centered).
+- [ ] User `/dashboard/tasks/[id]/report` is a **plain full-bleed PDF viewer** with Oversite logo watermark, vector-sharp Zoom (`50%–200%`), and compact floating Download PDF icon.
 
 ---
 

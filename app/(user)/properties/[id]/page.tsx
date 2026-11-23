@@ -24,6 +24,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { PropertyIntelTimeline } from "@/lib/types/task";
+import { resolveMediaUrl } from "@/lib/storage/mediaUrl";
 
 interface PropertyTask {
   id: string;
@@ -180,7 +181,7 @@ export default function PropertyDetailPage() {
   // Use uploaded baseline image if present; otherwise fallback to default site hero image
   const heroImageUrl =
     Array.isArray(property.baselinePhotos) && property.baselinePhotos.length > 0
-      ? property.baselinePhotos[0]
+      ? resolveMediaUrl(property.baselinePhotos[0], { width: 900 })
       : "/assets/images/tasks/site-worker.jpg";
 
   const oversiteTask =
@@ -189,64 +190,26 @@ export default function PropertyDetailPage() {
 
   const timeline = property.intelTimeline;
 
-  // 1. Site Summaries (Newest at index 0)
+  // 1. Site Summaries (Strictly real published intel; no mock fallback)
   const siteSummaries =
     timeline?.siteSummaries && timeline.siteSummaries.length > 0
       ? timeline.siteSummaries
-      : [
-          {
-            id: "site-default",
-            agentName:
-              property.currentTask?.agentDisplayName &&
-              property.currentTask.agentDisplayName !== "Oversite Operations"
-                ? property.currentTask.agentDisplayName
-                : "Tunde C.",
-            photoCountLabel: "12 photos geo-tagged",
-            summary:
-              "Physical site inspection completed. The perimeter fence remains intact. No unauthorized structures or temporary shelters observed. Soil condition is stable.",
-            occupancy: "Vacant",
-            fence: "Intact",
-            setback: "3.5m OK",
-            timeAgo: property.currentTask?.timeAgo || "2h ago",
-            createdAt: property.updatedAt,
-          },
-        ];
-  const latestSiteSummary = siteSummaries[0];
+      : [];
+  const latestSiteSummary = siteSummaries[0] || null;
 
-  // 2. Word on the Street (Newest at index 0)
+  // 2. Word on the Street (Strictly real published intel; no mock fallback)
   const wordOnStreetList =
     timeline?.wordOnStreet && timeline.wordOnStreet.length > 0
       ? timeline.wordOnStreet
-      : [
-          {
-            id: "wots-default",
-            headline: "Community & Neighbor Inquiries",
-            badge: "Intel Verified",
-            summary:
-              "Caretaker and two adjacent property managers interviewed. No communal ownership claims, family disputes, or land grabber threats reported. Construction on adjoining Plot 13 conforms strictly to setback boundary.",
-            confidenceScore: "98%",
-            sourcesChecked: 3,
-            createdAt: property.updatedAt,
-          },
-        ];
-  const latestWordOnStreet = wordOnStreetList[0];
+      : [];
+  const latestWordOnStreet = wordOnStreetList[0] || null;
 
-  // 3. Expert Review Report (Newest at index 0)
+  // 3. Expert Review Report (Strictly real published intel; no mock fallback)
   const expertReviews =
     timeline?.expertReviews && timeline.expertReviews.length > 0
       ? timeline.expertReviews
-      : [
-          {
-            id: "exp-default",
-            headline: "Unified Recommendation",
-            rating: "9.6 / 10",
-            summary:
-              "Site survey beacon coordinates match the approved state cadastral layout. Routine monthly oversite is recommended to maintain verified possession.",
-            reviewer: "Engr. Babatunde A. (COREN, Lead Civil Reviewer)",
-            createdAt: property.updatedAt,
-          },
-        ];
-  const latestExpertReview = expertReviews[0];
+      : [];
+  const latestExpertReview = expertReviews[0] || null;
 
   // 4. States Policy Updates (Newest at index 0)
   const policyUpdates =
@@ -371,17 +334,32 @@ export default function PropertyDetailPage() {
           <MapPin className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
           <span className="text-[var(--text-muted)]">{property.address}</span>
           <span className="text-[var(--text-muted)]">·</span>
-          <span
-            className={`font-semibold ${
-              isOther ? "text-[#f58220]" : "text-[#22b14c]"
-            }`}
-          >
-            {isOther ? "Encroachment Watch" : "Verified Owner"}
-          </span>
+          {(() => {
+            const verificationStatus = String(
+              property.ownershipVerificationStatus || ""
+            ).toUpperCase();
+            const isVerifiedOwner = !isOther && verificationStatus === "VERIFIED";
+            const isRejected = !isOther && verificationStatus === "REJECTED";
+            const label = isOther
+              ? "Encroachment Watch"
+              : isVerifiedOwner
+                ? "Verified Owner"
+                : isRejected
+                  ? "Verification Rejected"
+                  : property.proofOfOwnershipUrl
+                    ? "Pending Verification"
+                    : "Unverified";
+            const colorClass = isVerifiedOwner
+              ? "text-[#22b14c]"
+              : isRejected
+                ? "text-red-500"
+                : "text-[#f58220]";
+            return <span className={`font-semibold ${colorClass}`}>{label}</span>;
+          })()}
         </div>
       </div>
 
-      {/* ── Hero Property Photo Card with "Geofence & Beacons Verified" Pill ── */}
+      {/* ── Hero Property Photo Card with Status Pill ── */}
       <div className="relative w-full h-[200px] sm:h-[225px] rounded-[26px] overflow-hidden bg-zinc-200 dark:bg-zinc-800 shadow-xs">
         <img
           src={heroImageUrl}
@@ -389,8 +367,17 @@ export default function PropertyDetailPage() {
           className="w-full h-full object-cover"
         />
         <div className="absolute bottom-3.5 left-3.5 px-3.5 py-1.5 rounded-full bg-black/75 backdrop-blur-xs text-white text-[11.5px] font-bold flex items-center gap-1.5 shadow-sm">
-          <MapPin className="w-3.5 h-3.5 text-white shrink-0" />
-          <span>Geofence &amp; Beacons Verified</span>
+          {latestSiteSummary ? (
+            <>
+              <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>Geofence &amp; Beacons Verified</span>
+            </>
+          ) : (
+            <>
+              <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span>Awaiting Baseline Field Verification</span>
+            </>
+          )}
         </div>
       </div>
 
@@ -404,76 +391,93 @@ export default function PropertyDetailPage() {
             </h3>
           </div>
           <span className="px-2.5 py-0.5 rounded-full bg-[#e2e5e3] dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-[11px] font-semibold">
-            {latestSiteSummary.timeAgo || "2h ago"}
+            {latestSiteSummary ? latestSiteSummary.timeAgo || "Updated" : "Pending"}
           </span>
         </div>
 
-        <div className="rounded-[24px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h4 className="text-[15px] font-bold text-[var(--text-heading)]">
-              Field Agent: {latestSiteSummary.agentName}
-            </h4>
-            <span className="text-[12px] font-bold text-[#22b14c] shrink-0">
-              {latestSiteSummary.photoCountLabel}
-            </span>
-          </div>
+        {latestSiteSummary ? (
+          <div className="rounded-[24px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-[15px] font-bold text-[var(--text-heading)]">
+                Field Agent: {latestSiteSummary.agentName}
+              </h4>
+              <span className="text-[12px] font-bold text-[#22b14c] shrink-0">
+                {latestSiteSummary.photoCountLabel}
+              </span>
+            </div>
 
-          <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
-            {latestSiteSummary.summary}
-          </p>
+            <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
+              {latestSiteSummary.summary}
+            </p>
 
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            <span className="px-3 py-1.5 rounded-full bg-[#e5e7e6] dark:bg-zinc-800 text-[11.5px] font-bold text-[var(--text-heading)]">
-              Occupancy: {latestSiteSummary.occupancy || "Vacant"}
-            </span>
-            <span className="px-3 py-1.5 rounded-full bg-[#e5e7e6] dark:bg-zinc-800 text-[11.5px] font-bold text-[var(--text-heading)]">
-              Fence: {latestSiteSummary.fence || "Intact"}
-            </span>
-            <span className="px-3 py-1.5 rounded-full bg-[#e5e7e6] dark:bg-zinc-800 text-[11.5px] font-bold text-[var(--text-heading)]">
-              Setback: {latestSiteSummary.setback || "3.5m OK"}
-            </span>
-          </div>
-
-          {siteSummaries.length > 1 && (
-            <div className="pt-2 border-t border-[var(--border-color)]/60">
-              <button
-                type="button"
-                onClick={() => setSiteHistoryExpanded((prev) => !prev)}
-                className="w-full flex items-center justify-between text-[11.5px] font-bold text-[#22b14c] cursor-pointer"
-              >
-                <span>
-                  Previous Site Summaries ({siteSummaries.length - 1})
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              {latestSiteSummary.occupancy && (
+                <span className="px-3 py-1.5 rounded-full bg-[#e5e7e6] dark:bg-zinc-800 text-[11.5px] font-bold text-[var(--text-heading)]">
+                  Occupancy: {latestSiteSummary.occupancy}
                 </span>
-                {siteHistoryExpanded ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
-                )}
-              </button>
-
-              {siteHistoryExpanded && (
-                <div className="mt-3 space-y-3">
-                  {siteSummaries.slice(1).map((item) => (
-                    <div
-                      key={item.id}
-                      className="pl-3 border-l-2 border-zinc-200 dark:border-zinc-700 space-y-1"
-                    >
-                      <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
-                        <span className="font-bold text-[var(--text-heading)]">
-                          Field Agent: {item.agentName}
-                        </span>
-                        <span>{item.timeAgo || "Earlier"}</span>
-                      </div>
-                      <p className="text-[12.5px] text-[var(--text-muted)] leading-relaxed">
-                        {item.summary}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+              )}
+              {latestSiteSummary.fence && (
+                <span className="px-3 py-1.5 rounded-full bg-[#e5e7e6] dark:bg-zinc-800 text-[11.5px] font-bold text-[var(--text-heading)]">
+                  Fence: {latestSiteSummary.fence}
+                </span>
+              )}
+              {latestSiteSummary.setback && (
+                <span className="px-3 py-1.5 rounded-full bg-[#e5e7e6] dark:bg-zinc-800 text-[11.5px] font-bold text-[var(--text-heading)]">
+                  Setback: {latestSiteSummary.setback}
+                </span>
               )}
             </div>
-          )}
-        </div>
+
+            {siteSummaries.length > 1 && (
+              <div className="pt-2 border-t border-[var(--border-color)]/60">
+                <button
+                  type="button"
+                  onClick={() => setSiteHistoryExpanded((prev) => !prev)}
+                  className="w-full flex items-center justify-between text-[11.5px] font-bold text-[#22b14c] cursor-pointer"
+                >
+                  <span>
+                    Previous Site Summaries ({siteSummaries.length - 1})
+                  </span>
+                  {siteHistoryExpanded ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+
+                {siteHistoryExpanded && (
+                  <div className="mt-3 space-y-3">
+                    {siteSummaries.slice(1).map((item) => (
+                      <div
+                        key={item.id}
+                        className="pl-3 border-l-2 border-zinc-200 dark:border-zinc-700 space-y-1"
+                      >
+                        <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                          <span className="font-bold text-[var(--text-heading)]">
+                            Field Agent: {item.agentName}
+                          </span>
+                          <span>{item.timeAgo || "Earlier"}</span>
+                        </div>
+                        <p className="text-[12.5px] text-[var(--text-muted)] leading-relaxed">
+                          {item.summary}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-[24px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs space-y-1.5 text-center">
+            <p className="text-[13.5px] font-bold text-[var(--text-heading)]">
+              Awaiting First Site Inspection
+            </p>
+            <p className="text-[12.5px] text-[var(--text-muted)] leading-relaxed max-w-md mx-auto">
+              Once an accredited field operative completes your baseline site inspection and QA approves the report, your geo-tagged summary, occupancy, and fence status will appear here.
+            </p>
+          </div>
+        )}
       </section>
 
       {/* ── 2. Word on the Street (Newest at Top + Timeline History if >1) ── */}
@@ -486,67 +490,87 @@ export default function PropertyDetailPage() {
             </h3>
           </div>
           <span className="px-2.5 py-0.5 rounded-full bg-[#e2e5e3] dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-[11px] font-semibold">
-            {latestWordOnStreet.badge || "Intel Verified"}
+            {latestWordOnStreet ? latestWordOnStreet.badge || "Intel Verified" : "Pending"}
           </span>
         </div>
 
-        <div className="rounded-[24px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs space-y-2.5">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4.5 h-4.5 text-[#22b14c] shrink-0" />
-            <h4 className="text-[14.5px] font-bold text-[var(--text-heading)]">
-              {latestWordOnStreet.headline}
-            </h4>
-          </div>
-
-          <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
-            {latestWordOnStreet.summary}
-          </p>
-
-          <p className="text-[11.5px] italic text-zinc-400 dark:text-zinc-500 pt-0.5">
-            Confidence Score: {latestWordOnStreet.confidenceScore || "98%"} ·{" "}
-            {latestWordOnStreet.sourcesChecked || 3} Local Sources Checked
-          </p>
-
-          {wordOnStreetList.length > 1 && (
-            <div className="pt-2 border-t border-[var(--border-color)]/60">
-              <button
-                type="button"
-                onClick={() => setStreetHistoryExpanded((prev) => !prev)}
-                className="w-full flex items-center justify-between text-[11.5px] font-bold text-[#22b14c] cursor-pointer"
-              >
-                <span>
-                  Previous Community Intel ({wordOnStreetList.length - 1})
-                </span>
-                {streetHistoryExpanded ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
-                )}
-              </button>
-
-              {streetHistoryExpanded && (
-                <div className="mt-3 space-y-3">
-                  {wordOnStreetList.slice(1).map((item) => (
-                    <div
-                      key={item.id}
-                      className="pl-3 border-l-2 border-zinc-200 dark:border-zinc-700 space-y-1"
-                    >
-                      <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
-                        <span className="font-bold text-[var(--text-heading)]">
-                          {item.headline}
-                        </span>
-                        <span>{item.badge}</span>
-                      </div>
-                      <p className="text-[12.5px] text-[var(--text-muted)] leading-relaxed">
-                        {item.summary}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
+        {latestWordOnStreet ? (
+          <div className="rounded-[24px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs space-y-2.5">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4.5 h-4.5 text-[#22b14c] shrink-0" />
+              <h4 className="text-[14.5px] font-bold text-[var(--text-heading)]">
+                {latestWordOnStreet.headline}
+              </h4>
             </div>
-          )}
-        </div>
+
+            <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
+              {latestWordOnStreet.summary}
+            </p>
+
+            {(latestWordOnStreet.confidenceScore || latestWordOnStreet.sourcesChecked) && (
+              <p className="text-[11.5px] italic text-zinc-400 dark:text-zinc-500 pt-0.5">
+                {latestWordOnStreet.confidenceScore
+                  ? `Confidence Score: ${latestWordOnStreet.confidenceScore}`
+                  : ""}
+                {latestWordOnStreet.confidenceScore && latestWordOnStreet.sourcesChecked
+                  ? " · "
+                  : ""}
+                {latestWordOnStreet.sourcesChecked
+                  ? `${latestWordOnStreet.sourcesChecked} Local Sources Checked`
+                  : ""}
+              </p>
+            )}
+
+            {wordOnStreetList.length > 1 && (
+              <div className="pt-2 border-t border-[var(--border-color)]/60">
+                <button
+                  type="button"
+                  onClick={() => setStreetHistoryExpanded((prev) => !prev)}
+                  className="w-full flex items-center justify-between text-[11.5px] font-bold text-[#22b14c] cursor-pointer"
+                >
+                  <span>
+                    Previous Community Intel ({wordOnStreetList.length - 1})
+                  </span>
+                  {streetHistoryExpanded ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+
+                {streetHistoryExpanded && (
+                  <div className="mt-3 space-y-3">
+                    {wordOnStreetList.slice(1).map((item) => (
+                      <div
+                        key={item.id}
+                        className="pl-3 border-l-2 border-zinc-200 dark:border-zinc-700 space-y-1"
+                      >
+                        <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                          <span className="font-bold text-[var(--text-heading)]">
+                            {item.headline}
+                          </span>
+                          <span>{item.badge}</span>
+                        </div>
+                        <p className="text-[12.5px] text-[var(--text-muted)] leading-relaxed">
+                          {item.summary}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-[24px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs space-y-1.5 text-center">
+            <p className="text-[13.5px] font-bold text-[var(--text-heading)]">
+              No Community Intel Logged Yet
+            </p>
+            <p className="text-[12.5px] text-[var(--text-muted)] leading-relaxed max-w-md mx-auto">
+              Neighbor, caretaker, and street-level inquiries gathered during field oversight will appear here once verified.
+            </p>
+          </div>
+        )}
       </section>
 
       {/* ── 3. Expert Review Report (Newest at Top + Timeline History if >1) ── */}
@@ -559,68 +583,83 @@ export default function PropertyDetailPage() {
             </h3>
           </div>
           <span className="px-2.5 py-0.5 rounded-full bg-[#e2e5e3] dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-[11px] font-semibold">
-            Certified
+            {latestExpertReview ? "Certified" : "Pending"}
           </span>
         </div>
 
-        <div className="rounded-[24px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <h4 className="text-[15px] font-bold text-[var(--text-heading)]">
-              {latestExpertReview.headline}
-            </h4>
-            <span className="text-[12px] font-bold text-[#22b14c] shrink-0">
-              Rating: {latestExpertReview.rating}
-            </span>
-          </div>
-
-          <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
-            {latestExpertReview.summary}
-          </p>
-
-          <p className="text-[12px] font-semibold text-zinc-500 dark:text-zinc-400 pt-0.5">
-            Reviewed by: {latestExpertReview.reviewer}
-          </p>
-
-          {expertReviews.length > 1 && (
-            <div className="pt-2 border-t border-[var(--border-color)]/60">
-              <button
-                type="button"
-                onClick={() => setReviewHistoryExpanded((prev) => !prev)}
-                className="w-full flex items-center justify-between text-[11.5px] font-bold text-[#22b14c] cursor-pointer"
-              >
-                <span>
-                  Previous Expert Reviews ({expertReviews.length - 1})
+        {latestExpertReview ? (
+          <div className="rounded-[24px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-[15px] font-bold text-[var(--text-heading)]">
+                {latestExpertReview.headline}
+              </h4>
+              {latestExpertReview.rating && (
+                <span className="text-[12px] font-bold text-[#22b14c] shrink-0">
+                  Rating: {latestExpertReview.rating}
                 </span>
-                {reviewHistoryExpanded ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
-                )}
-              </button>
-
-              {reviewHistoryExpanded && (
-                <div className="mt-3 space-y-3">
-                  {expertReviews.slice(1).map((item) => (
-                    <div
-                      key={item.id}
-                      className="pl-3 border-l-2 border-zinc-200 dark:border-zinc-700 space-y-1"
-                    >
-                      <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
-                        <span className="font-bold text-[var(--text-heading)]">
-                          {item.headline} (Rating: {item.rating})
-                        </span>
-                        <span>{item.reviewer}</span>
-                      </div>
-                      <p className="text-[12.5px] text-[var(--text-muted)] leading-relaxed">
-                        {item.summary}
-                      </p>
-                    </div>
-                  ))}
-                </div>
               )}
             </div>
-          )}
-        </div>
+
+            <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
+              {latestExpertReview.summary}
+            </p>
+
+            {latestExpertReview.reviewer && (
+              <p className="text-[12px] font-semibold text-zinc-500 dark:text-zinc-400 pt-0.5">
+                Reviewed by: {latestExpertReview.reviewer}
+              </p>
+            )}
+
+            {expertReviews.length > 1 && (
+              <div className="pt-2 border-t border-[var(--border-color)]/60">
+                <button
+                  type="button"
+                  onClick={() => setReviewHistoryExpanded((prev) => !prev)}
+                  className="w-full flex items-center justify-between text-[11.5px] font-bold text-[#22b14c] cursor-pointer"
+                >
+                  <span>
+                    Previous Expert Reviews ({expertReviews.length - 1})
+                  </span>
+                  {reviewHistoryExpanded ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+
+                {reviewHistoryExpanded && (
+                  <div className="mt-3 space-y-3">
+                    {expertReviews.slice(1).map((item) => (
+                      <div
+                        key={item.id}
+                        className="pl-3 border-l-2 border-zinc-200 dark:border-zinc-700 space-y-1"
+                      >
+                        <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                          <span className="font-bold text-[var(--text-heading)]">
+                            {item.headline} (Rating: {item.rating})
+                          </span>
+                          <span>{item.reviewer}</span>
+                        </div>
+                        <p className="text-[12.5px] text-[var(--text-muted)] leading-relaxed">
+                          {item.summary}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-[24px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs space-y-1.5 text-center">
+            <p className="text-[13.5px] font-bold text-[var(--text-heading)]">
+              Awaiting Expert Review Report
+            </p>
+            <p className="text-[12.5px] text-[var(--text-muted)] leading-relaxed max-w-md mx-auto">
+              Technical and legal review recommendations will be published here once your baseline field inspection is compiled.
+            </p>
+          </div>
+        )}
       </section>
 
       {/* ── 4. States Policy Updates (Collapsible Timeline — Newest at Top) ── */}
@@ -665,37 +704,43 @@ export default function PropertyDetailPage() {
           {/* Collapsible Timeline Body */}
           {policyExpanded && (
             <div className="mt-5 space-y-0 animate-in fade-in duration-150">
-              {policyUpdates.map((item, idx) => {
-                const isLast = idx === policyUpdates.length - 1;
-                const isNewest = idx === 0;
-                return (
-                  <div key={item.id || idx} className="relative flex gap-3.5">
-                    {/* Left Timeline Dot & Vertical Line */}
-                    <div className="flex flex-col items-center shrink-0 pt-1">
-                      <span
-                        className={`w-2.5 h-2.5 rounded-full ${
-                          isNewest
-                            ? "bg-[#22b14c]"
-                            : "bg-zinc-300 dark:bg-zinc-600"
-                        }`}
-                      />
-                      {!isLast && (
-                        <div className="w-[1.5px] flex-1 bg-zinc-200 dark:bg-zinc-800 my-1 min-h-[28px]" />
-                      )}
-                    </div>
+              {policyUpdates.length === 0 ? (
+                <p className="text-[12.5px] text-[var(--text-muted)] text-center py-2">
+                  No statutory policy updates logged for this property yet.
+                </p>
+              ) : (
+                policyUpdates.map((item, idx) => {
+                  const isLast = idx === policyUpdates.length - 1;
+                  const isNewest = idx === 0;
+                  return (
+                    <div key={item.id || idx} className="relative flex gap-3.5">
+                      {/* Left Timeline Dot & Vertical Line */}
+                      <div className="flex flex-col items-center shrink-0 pt-1">
+                        <span
+                          className={`w-2.5 h-2.5 rounded-full ${
+                            isNewest
+                              ? "bg-[#22b14c]"
+                              : "bg-zinc-300 dark:bg-zinc-600"
+                          }`}
+                        />
+                        {!isLast && (
+                          <div className="w-[1.5px] flex-1 bg-zinc-200 dark:bg-zinc-800 my-1 min-h-[28px]" />
+                        )}
+                      </div>
 
-                    {/* Right Policy Item Text */}
-                    <div className={`flex-1 min-w-0 ${!isLast ? "pb-5" : ""}`}>
-                      <p className="text-[11.5px] font-bold text-zinc-500 dark:text-zinc-400">
-                        {item.dateLabel}
-                      </p>
-                      <p className="text-[13px] text-[var(--text-muted)] leading-relaxed mt-1">
-                        {item.text}
-                      </p>
+                      {/* Right Policy Item Text */}
+                      <div className={`flex-1 min-w-0 ${!isLast ? "pb-5" : ""}`}>
+                        <p className="text-[11.5px] font-bold text-zinc-500 dark:text-zinc-400">
+                          {item.dateLabel}
+                        </p>
+                        <p className="text-[13px] text-[var(--text-muted)] leading-relaxed mt-1">
+                          {item.text}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           )}
         </div>
@@ -743,45 +788,51 @@ export default function PropertyDetailPage() {
           {/* Collapsible Landmarks Body */}
           {landmarksExpanded && (
             <div className="mt-5 divide-y divide-[var(--border-color)]/60 animate-in fade-in duration-150">
-              {landmarks.map((lm, idx) => (
-                <div
-                  key={lm.id || idx}
-                  className={`${idx === 0 ? "pb-4" : "py-4"} ${
-                    idx === landmarks.length - 1 ? "pb-0" : ""
-                  } space-y-2`}
-                >
-                  <div className="grid grid-cols-12 gap-2 text-[12.5px]">
-                    <span className="col-span-5 text-[var(--text-muted)] font-medium">
-                      Name
-                    </span>
-                    <span className="col-span-7 font-bold text-[var(--text-heading)]">
-                      {lm.name}
-                    </span>
-                  </div>
+              {landmarks.length === 0 ? (
+                <p className="text-[12.5px] text-[var(--text-muted)] text-center py-2">
+                  No vicinity landmarks logged yet.
+                </p>
+              ) : (
+                landmarks.map((lm, idx) => (
+                  <div
+                    key={lm.id || idx}
+                    className={`${idx === 0 ? "pb-4" : "py-4"} ${
+                      idx === landmarks.length - 1 ? "pb-0" : ""
+                    } space-y-2`}
+                  >
+                    <div className="grid grid-cols-12 gap-2 text-[12.5px]">
+                      <span className="col-span-5 text-[var(--text-muted)] font-medium">
+                        Name
+                      </span>
+                      <span className="col-span-7 font-bold text-[var(--text-heading)]">
+                        {lm.name}
+                      </span>
+                    </div>
 
-                  <div className="grid grid-cols-12 gap-2 text-[12.5px]">
-                    <span className="col-span-5 text-[var(--text-muted)] font-medium">
-                      Distance &amp; Est. Time
-                    </span>
-                    <span className="col-span-7 font-bold text-[var(--text-heading)]">
-                      {lm.distance}
-                    </span>
-                  </div>
+                    <div className="grid grid-cols-12 gap-2 text-[12.5px]">
+                      <span className="col-span-5 text-[var(--text-muted)] font-medium">
+                        Distance &amp; Est. Time
+                      </span>
+                      <span className="col-span-7 font-bold text-[var(--text-heading)]">
+                        {lm.distance}
+                      </span>
+                    </div>
 
-                  <div className="grid grid-cols-12 gap-2 text-[12.5px]">
-                    <span className="col-span-5 text-[var(--text-muted)] font-medium">
-                      Interesting Feature
-                    </span>
-                    <span className="col-span-7 font-semibold text-[var(--text-heading)] leading-snug">
-                      {lm.feature}
-                    </span>
-                  </div>
+                    <div className="grid grid-cols-12 gap-2 text-[12.5px]">
+                      <span className="col-span-5 text-[var(--text-muted)] font-medium">
+                        Interesting Feature
+                      </span>
+                      <span className="col-span-7 font-semibold text-[var(--text-heading)] leading-snug">
+                        {lm.feature}
+                      </span>
+                    </div>
 
-                  <p className="text-[11px] text-zinc-400 dark:text-zinc-500 pt-1">
-                    {lm.addedLabel}
-                  </p>
-                </div>
-              ))}
+                    <p className="text-[11px] text-zinc-400 dark:text-zinc-500 pt-1">
+                      {lm.addedLabel}
+                    </p>
+                  </div>
+                ))
+              )}
             </div>
           )}
         </div>

@@ -101,44 +101,6 @@ const FILTER_LABELS: Record<string, string> = {
   flag: "Flagged",
 };
 
-const DEFAULT_TASKS: TaskItem[] = [
-  {
-    id: "task-1",
-    title: "Project review",
-    subtitle: "Lekki duplex - Block B · In progress · by Tunde C...",
-    category: "Property",
-    status: "in_progress",
-    agent: "Tunde C.",
-    time: "2h ago",
-    propertyAddress: "Lekki duplex - Block B",
-    isFlagged: false,
-    period: "this-month",
-  },
-  {
-    id: "task-2",
-    title: "CAC certified copy",
-    subtitle: "Property Oversite · Tunde C. · 2h ago",
-    category: "Documents",
-    status: "ready",
-    agent: "Tunde C.",
-    time: "2h ago",
-    propertyAddress: "Property Oversite",
-    isFlagged: false,
-    period: "this-month",
-  },
-  {
-    id: "task-3",
-    title: "Vendor background check",
-    subtitle: "Due Diligence · Tier 2 · yesterday",
-    category: "Due Diligence",
-    status: "review",
-    agent: "Legal Partner",
-    time: "yesterday",
-    isFlagged: true,
-    period: "earlier",
-  },
-];
-
 function TasksPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();

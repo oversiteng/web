@@ -66,7 +66,7 @@
 
 ---
 
-## 3. Flow 2: Task Assigning & Mission Structuring
+## 3. Flow 2: Task Assigning & Task Structuring
 
 ### 3.1 End-to-End Trace
 

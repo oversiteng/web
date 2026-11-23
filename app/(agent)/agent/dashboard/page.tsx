@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { formatCurrency, formatTimeAgo, getModuleName } from "@/lib/utils";
+import { formatCurrency, formatTimeAgo, getModuleName, stripTaskModulePrefix } from "@/lib/utils";
 import { AgentTopNav } from "@/components/agent/AgentTopNav";
 import {
   Bell,
@@ -22,6 +23,9 @@ import {
   MessageSquare,
   FileText,
   ChevronRight,
+  ClipboardList,
+  Camera,
+  Send,
 } from "lucide-react";
 import {
   PieChartIcon,
@@ -37,14 +41,105 @@ import {
 interface TaskItem {
   id: string;
   title: string;
+  description?: string | null;
   moduleType: string;
   status: string;
   locationAddress: string | null;
   priceNgn: number | string | null;
+  agentPayoutNgn?: number | string | null;
+  agentTargetHours?: number | null;
+  formData?: Record<string, any> | null;
+  executionBlueprint?: {
+    operationalBrief?: string;
+    usesMilestones?: boolean;
+    deliverablesChecklist?: string[];
+    expectedAgentInputs?: Array<{
+      field?: string;
+      key?: string;
+      label: string;
+      type: string;
+    }>;
+    evidenceSlots?: Array<string | { key?: string; label?: string; required?: boolean }>;
+  } | null;
   createdAt: string;
   scheduledAt?: string | null;
   clientPromisedDeliveryDate?: string | null;
   agentId?: string | null;
+}
+
+function getRemainingTurnaround(offer: {
+  agentTargetHours?: number | null;
+  moduleType?: string;
+  createdAt: string;
+}): {
+  badgeText: string;
+  detailValue: string;
+  detailSubtext: string;
+  textColor: string;
+  iconColor: string;
+  pillClass: string;
+} {
+  const totalHours =
+    offer.agentTargetHours && offer.agentTargetHours > 0
+      ? offer.agentTargetHours
+      : offer.moduleType === "PROPERTY_OVERSITE"
+        ? 72
+        : 24;
+  const totalMs = totalHours * 3600 * 1000;
+  const createdMs = new Date(offer.createdAt).getTime();
+  const deadlineMs = createdMs + totalMs;
+  const remainingMs = deadlineMs - Date.now();
+  const remainingHours = Math.max(0, Math.ceil(remainingMs / (3600 * 1000)));
+  const ratio = totalMs > 0 ? remainingMs / totalMs : 0;
+
+  let textColor = "text-emerald-600 dark:text-emerald-400";
+  let iconColor = "text-emerald-500";
+  let pillClass = "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400";
+
+  if (remainingMs <= 0 || ratio <= 0.2 || remainingHours <= 6) {
+    textColor = "text-red-600 dark:text-red-400";
+    iconColor = "text-red-500";
+    pillClass = "bg-red-500/10 text-red-600 dark:text-red-400";
+  } else if (ratio <= 0.5) {
+    textColor = "text-orange-500 dark:text-orange-400";
+    iconColor = "text-orange-500";
+    pillClass = "bg-orange-500/10 text-orange-600 dark:text-orange-400";
+  }
+
+  if (remainingMs <= 0) {
+    return {
+      badgeText: `Due now (${totalHours}h SLA)`,
+      detailValue: "Due Immediately",
+      detailSubtext: `${totalHours}h turnaround window elapsed`,
+      textColor,
+      iconColor,
+      pillClass,
+    };
+  }
+
+  if (remainingHours < 24) {
+    return {
+      badgeText: `${remainingHours}h left`,
+      detailValue: `${remainingHours} ${remainingHours === 1 ? "Hour" : "Hours"} Left`,
+      detailSubtext: `Counted from task submission (${totalHours}h total)`,
+      textColor,
+      iconColor,
+      pillClass,
+    };
+  }
+
+  const days = Math.floor(remainingHours / 24);
+  const remHrs = remainingHours % 24;
+  const formatted =
+    remHrs > 0 ? `${days}d ${remHrs}h left` : `${days}d (${remainingHours}h) left`;
+  return {
+    badgeText: `${remainingHours}h left`,
+    detailValue: formatted,
+    detailSubtext: `Counted from task submission (${totalHours}h total)`,
+    textColor,
+    iconColor,
+    pillClass,
+  };
 }
 
 const AGENT_PROMO_SLIDES = [
@@ -184,6 +279,10 @@ const URGENCY_SPECTRUM: UrgencyTheme[] = [
 
 export default function AgentDashboardPage() {
   const { user } = useAuth();
+  const router = useRouter();
+  const activeTasksStripRef = useRef<HTMLDivElement>(null);
+  const isActiveCarouselPausedRef = useRef(false);
+  const [activeTaskSlideIdx, setActiveTaskSlideIdx] = useState(0);
   const [showTaxBanner, setShowTaxBanner] = useState(true);
   const [selectedDay, setSelectedDay] = useState("Today");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -203,6 +302,28 @@ export default function AgentDashboardPage() {
     }, 5500);
     return () => clearInterval(timer);
   }, []);
+
+  // Auto-scroll Active Field Tasks horizontally when there are multiple active tasks
+  useEffect(() => {
+    if (assignedTasks.length <= 1) return;
+    const timer = setInterval(() => {
+      if (isActiveCarouselPausedRef.current) return;
+      const container = activeTasksStripRef.current;
+      if (!container) return;
+      setActiveTaskSlideIdx((prev) => {
+        const nextIdx = (prev + 1) % assignedTasks.length;
+        const cardEl = container.children[nextIdx] as HTMLElement | undefined;
+        if (cardEl) {
+          container.scrollTo({
+            left: cardEl.offsetLeft,
+            behavior: "smooth",
+          });
+        }
+        return nextIdx;
+      });
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [assignedTasks.length]);
 
   // Responsive Drawer (Mobile) & Modal (Desktop) States
   const [selectedOfferForDetail, setSelectedOfferForDetail] = useState<TaskItem | null>(null);
@@ -335,30 +456,108 @@ export default function AgentDashboardPage() {
   const activeScheduleItem =
     daysSchedule.find((d) => d.day === selectedDay) || daysSchedule[0];
 
-  const handleAcceptMission = async (taskId: string, title: string) => {
+  const [declineMode, setDeclineMode] = useState(false);
+  const [declineReasonText, setDeclineReasonText] = useState("");
+  const [applyMode, setApplyMode] = useState(false);
+  const [applyPitchText, setApplyPitchText] = useState("");
+  const [respondSubmitting, setRespondSubmitting] = useState(false);
+
+  const openOfferDetail = (offer: TaskItem) => {
+    setDeclineMode(false);
+    setDeclineReasonText("");
+    setApplyMode(false);
+    setApplyPitchText("");
+    setSelectedOfferForDetail(offer);
+  };
+
+  const handleAcceptTask = async (taskId: string, title: string) => {
     try {
+      setRespondSubmitting(true);
       const token = typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (token) headers["Authorization"] = `Bearer ${token}`;
 
-      const res = await fetch(`/api/v1/tasks/${taskId}/accept`, {
+      const res = await fetch(`/api/v1/tasks/${taskId}/respond`, {
         method: "POST",
         credentials: "include",
         headers,
+        body: JSON.stringify({ action: "ACCEPT" }),
       });
       const json = await res.json();
       if (res.ok && json.success) {
-        showToast(`Task accepted: "${title}". Advancing to en route.`);
+        showToast(`Task accepted: "${title}". Advancing to active tasks.`);
         setQueueTasks((prev) => prev.filter((t) => t.id !== taskId));
         const accepted = queueTasks.find((t) => t.id === taskId);
         if (accepted) {
-          setAssignedTasks((prev) => [{ ...accepted, status: "AGENT_EN_ROUTE" }, ...prev]);
+          setAssignedTasks((prev) => [{ ...accepted, status: "ACCEPTED" }, ...prev]);
         }
+        setSelectedOfferForDetail(null);
       } else {
         showToast(json?.error?.message || "Could not accept task.");
       }
     } catch {
       showToast("Network error. Please try again.");
+    } finally {
+      setRespondSubmitting(false);
+    }
+  };
+
+  const handleDeclineTask = async (taskId: string) => {
+    if (!declineReasonText.trim()) return;
+    try {
+      setRespondSubmitting(true);
+      const token = typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch(`/api/v1/tasks/${taskId}/respond`, {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({ action: "REJECT", reason: declineReasonText.trim() }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        showToast("Assignment declined. Returned to matching pool.");
+        setQueueTasks((prev) => prev.filter((t) => t.id !== taskId));
+        setSelectedOfferForDetail(null);
+      } else {
+        showToast(json?.error?.message || "Could not decline assignment.");
+      }
+    } catch {
+      showToast("Network error. Please try again.");
+    } finally {
+      setRespondSubmitting(false);
+    }
+  };
+
+  const handleApplyTask = async (taskId: string) => {
+    try {
+      setRespondSubmitting(true);
+      const token = typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch(`/api/v1/tasks/${taskId}/respond`, {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({
+          action: "APPLY",
+          reason: applyPitchText.trim() || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        showToast("Application submitted to Central Operations!");
+        setSelectedOfferForDetail(null);
+      } else {
+        showToast(json?.error?.message || "Could not submit application.");
+      }
+    } catch {
+      showToast("Network error. Please try again.");
+    } finally {
+      setRespondSubmitting(false);
     }
   };
 
@@ -657,62 +856,130 @@ export default function AgentDashboardPage() {
         </button>
       </div>
 
-      {/* ── 6. Active Task in Progress ── */}
-      {activeTask && (
+      {/* ── 6. Active Field Tasks (Horizontal Auto-Scrolling List) ── */}
+      {assignedTasks.length > 0 && (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <h3 className="text-[var(--text-heading)] font-bold text-base">Active Field Task</h3>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--primary-light)] border border-[var(--primary-border)] text-[var(--primary)] text-[11px] font-semibold">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--primary)] animate-pulse" />
-                {activeTask.status}
+              <h3 className="text-[var(--text-heading)] font-bold text-base">
+                Active Field Tasks
+              </h3>
+              <span className="px-2 py-0.5 rounded-md bg-[var(--bg-secondary)] text-[var(--text-heading)] text-[11px] font-bold">
+                {assignedTasks.length}
               </span>
             </div>
             <Link
-              href={`/agent/tasks/${activeTask.id}`}
+              href="/agent/tasks"
               className="text-xs font-semibold text-[var(--primary)] hover:text-[var(--primary-hover)] transition-colors"
             >
-              Open task
+              View all
             </Link>
           </div>
 
-          <div className="bg-[var(--bg-card)] border border-[var(--primary-border)] rounded-[24px] p-4 space-y-3 shadow-[0_0_10px_rgba(0,0,0,0.03)]">
-            <div className="flex items-center justify-between">
-              <span className="bg-[var(--primary-light)] text-[var(--primary)] border border-[var(--primary-border)] text-xs px-2.5 py-0.5 rounded-full font-medium">
-                {getModuleName(activeTask.moduleType)}
-              </span>
-              <span className="text-xs text-[var(--text-muted)] flex items-center gap-1 font-medium">
-                <Clock className="w-3 h-3 text-[var(--text-muted)]" />
-                <span>{formatTimeAgo(activeTask.createdAt)}</span>
-              </span>
-            </div>
-            <h4 className="text-[var(--text-heading)] font-bold text-base leading-snug">{activeTask.title}</h4>
-            <p className="text-xs text-[var(--text-muted)] flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
-              <span className="truncate">{activeTask.locationAddress || "Site location coordinates verified"}</span>
-            </p>
-            <div className="pt-2 border-t border-[var(--border-color)] flex items-center justify-between gap-2">
-              <span className="text-base font-bold text-[var(--primary)]">
-                {activeTask.priceNgn ? formatCurrency(activeTask.priceNgn) : "Quote assigned"}
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowRemarkModal(true)}
-                  className="border border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-secondary)] text-[var(--text-body)] text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1 transition-colors cursor-pointer"
-                >
-                  <MessageSquare className="w-3.5 h-3.5 text-[var(--primary)]" />
-                  <span>Remark</span>
-                </button>
-                <Link
-                  href={`/agent/tasks/${activeTask.id}`}
-                  className="bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold px-4 py-2 rounded-xl transition-all shadow-xs"
-                >
-                  Submit Audit Report
-                </Link>
+          <div
+            ref={activeTasksStripRef}
+            onMouseEnter={() => {
+              isActiveCarouselPausedRef.current = true;
+            }}
+            onMouseLeave={() => {
+              isActiveCarouselPausedRef.current = false;
+            }}
+            onTouchStart={() => {
+              isActiveCarouselPausedRef.current = true;
+            }}
+            onTouchEnd={() => {
+              setTimeout(() => {
+                isActiveCarouselPausedRef.current = false;
+              }, 3000);
+            }}
+            className="flex gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-none pb-1"
+          >
+            {assignedTasks.map((taskItem) => (
+              <div
+                key={taskItem.id}
+                onClick={() => router.push(`/agent/tasks/${taskItem.id}`)}
+                className="w-full shrink-0 snap-start bg-[var(--bg-card)] rounded-lg p-4 space-y-3 shadow-xs cursor-pointer hover:bg-[var(--bg-secondary)]/50 transition-colors"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="bg-[var(--bg-secondary)] text-[var(--text-heading)] text-xs px-2.5 py-0.5 rounded-md font-semibold truncate">
+                      {getModuleName(taskItem.moduleType)}
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--primary-light)] text-[var(--primary)] text-[10.5px] font-semibold shrink-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--primary)] animate-pulse" />
+                      {taskItem.status.replace(/_/g, " ")}
+                    </span>
+                  </div>
+                  <span className="text-xs text-[var(--text-muted)] flex items-center gap-1 font-medium shrink-0">
+                    <Clock className="w-3 h-3 text-[var(--text-muted)]" />
+                    <span>{formatTimeAgo(taskItem.createdAt)}</span>
+                  </span>
+                </div>
+
+                <h4 className="text-[var(--text-heading)] font-bold text-base leading-snug">
+                  {stripTaskModulePrefix(taskItem.title)}
+                </h4>
+
+                <p className="text-xs text-[var(--text-muted)] flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                  <span className="truncate">
+                    {taskItem.locationAddress || "Site location coordinates verified"}
+                  </span>
+                </p>
+
+                <div className="pt-2.5 border-t border-[var(--border-color)]/60 flex items-center justify-between gap-2">
+                  <span className="text-base font-bold text-[var(--primary)]">
+                    {taskItem.priceNgn ? formatCurrency(taskItem.priceNgn) : "Quote assigned"}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowRemarkModal(true);
+                      }}
+                      className="bg-[var(--bg-secondary)] hover:bg-[var(--border-color)]/40 text-[var(--text-body)] text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5 text-[var(--primary)]" />
+                      <span>Remark</span>
+                    </button>
+                    <Link
+                      href={`/agent/tasks/${taskItem.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold px-4 py-2 rounded-lg transition-all shadow-xs"
+                    >
+                      Open Task
+                    </Link>
+                  </div>
+                </div>
               </div>
-            </div>
+            ))}
           </div>
+
+          {assignedTasks.length > 1 && (
+            <div className="flex items-center justify-center gap-1.5 pt-0.5">
+              {assignedTasks.map((t, idx) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-label={`View active task ${idx + 1}`}
+                  onClick={() => {
+                    setActiveTaskSlideIdx(idx);
+                    const container = activeTasksStripRef.current;
+                    const cardEl = container?.children[idx] as HTMLElement | undefined;
+                    if (container && cardEl) {
+                      container.scrollTo({ left: cardEl.offsetLeft, behavior: "smooth" });
+                    }
+                  }}
+                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                    idx === activeTaskSlideIdx
+                      ? "w-5 bg-[var(--primary)]"
+                      : "w-1.5 bg-[var(--border-color)]"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -736,46 +1003,63 @@ export default function AgentDashboardPage() {
             <p>Keep your status Online. New tasks appear in real time.</p>
           </div>
         ) : (
-          queueTasks.slice(0, 3).map((offer) => (
-            <div
-              key={offer.id}
-              onClick={() => setSelectedOfferForDetail(offer)}
-              className="bg-[var(--bg-card)] border border-[var(--border-color)]/70 hover:border-[var(--primary-border)] rounded-[24px] p-4 space-y-3 transition-colors shadow-[0_0_10px_rgba(0,0,0,0.03)] cursor-pointer group"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-[var(--text-muted)] font-medium">
-                  {getModuleName(offer.moduleType)}
-                </span>
-                <span className="bg-[var(--primary-light)] text-[var(--primary)] border border-[var(--primary-border)] text-xs px-2.5 py-0.5 rounded-full font-mono font-medium">
-                  Dispatch Offer
-                </span>
-              </div>
-              <h4 className="text-[var(--text-heading)] font-bold text-base leading-snug group-hover:text-[var(--primary)] transition-colors">
-                {offer.title}
-              </h4>
-              <p className="text-xs text-[var(--text-muted)] flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
-                <span className="truncate">{offer.locationAddress || "Coverage LGA Verified"}</span>
-              </p>
-              <div className="flex items-center justify-between pt-2 border-t border-[var(--border-color)]">
-                <span className="text-base font-bold text-[var(--primary)]">
-                  {offer.priceNgn ? formatCurrency(offer.priceNgn) : "₦10,000"}
-                </span>
-                <div className="flex gap-2">
+          queueTasks.slice(0, 3).map((offer) => {
+            const turnaround = getRemainingTurnaround(offer);
+            return (
+              <div
+                key={offer.id}
+                onClick={() => openOfferDetail(offer)}
+                className="bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-[var(--text-muted)]/40 rounded-xl p-4 space-y-3 transition-colors shadow-xs cursor-pointer group"
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="bg-[var(--bg-secondary)] text-[var(--text-heading)] border border-[var(--border-color)] text-xs px-2.5 py-0.5 rounded-md font-semibold">
+                      {getModuleName(offer.moduleType)}
+                    </span>
+                    <span
+                      className={`text-xs px-2.5 py-0.5 rounded-md flex items-center gap-1 font-semibold ${turnaround.pillClass}`}
+                    >
+                      <Clock className={`w-3.5 h-3.5 shrink-0 ${turnaround.iconColor}`} />
+                      <span>Turnaround: {turnaround.badgeText}</span>
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-[var(--text-muted)] font-medium">
+                    {offer.agentId ? "Assigned to You" : "Open Pool"}
+                  </span>
+                </div>
+                <h4 className="text-[var(--text-heading)] font-bold text-base leading-snug group-hover:text-[var(--primary)] transition-colors">
+                  {stripTaskModulePrefix(offer.title)}
+                </h4>
+                <p className="text-xs text-[var(--text-muted)] flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                  <span className="truncate font-medium text-[var(--text-heading)]">
+                    {offer.locationAddress || "Coverage LGA Verified"}
+                  </span>
+                </p>
+                <div className="flex items-center justify-between pt-2.5 border-t border-[var(--border-color)]">
+                  <div>
+                    <span className="block text-[11px] text-[var(--text-muted)]">
+                      Payout
+                    </span>
+                    <span className="text-base font-bold text-[var(--primary)]">
+                      {formatCurrency(Number(offer.agentPayoutNgn ?? offer.priceNgn ?? 10000))}
+                    </span>
+                  </div>
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleAcceptMission(offer.id, offer.title);
+                      openOfferDetail(offer);
                     }}
-                    className="bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold px-4 py-2 rounded-xl transition-all shadow-xs cursor-pointer"
+                    className="bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold px-4 py-2 rounded-lg transition-all shadow-xs cursor-pointer inline-flex items-center gap-1.5"
                   >
-                    Accept Task
+                    <span>View Task</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
 
@@ -902,20 +1186,25 @@ export default function AgentDashboardPage() {
           onClick={() => setSelectedOfferForDetail(null)}
         >
           <div
-            className="bg-[var(--bg-card)] border-t sm:border border-[var(--border-color)] rounded-t-[32px] sm:rounded-3xl p-5 sm:p-6 pb-8 sm:pb-6 max-w-lg w-full space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200"
+            className="bg-[var(--bg-card)] border-t sm:border border-[var(--border-color)] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-8 sm:pb-6 max-w-xl w-full space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Mobile Drag Bar */}
             <div className="w-12 h-1.5 bg-[var(--border-color)] rounded-full mx-auto mb-2 sm:hidden shrink-0" />
 
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border-color)]">
-              <span className="bg-[var(--primary-light)] text-[var(--primary)] border border-[var(--primary-border)] text-xs px-3 py-1 rounded-full font-semibold">
-                {getModuleName(selectedOfferForDetail.moduleType)}
-              </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="bg-[var(--bg-secondary)] text-[var(--text-heading)] border border-[var(--border-color)] text-xs px-3 py-1 rounded-md font-semibold">
+                  {getModuleName(selectedOfferForDetail.moduleType)}
+                </span>
+                <span className="bg-[var(--bg-secondary)] text-[var(--text-muted)] border border-[var(--border-color)] text-[11px] px-2.5 py-1 rounded-md font-medium">
+                  {selectedOfferForDetail.agentId ? "Assigned to You" : "Open Pool"}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setSelectedOfferForDetail(null)}
-                className="w-8 h-8 rounded-full bg-[var(--bg-secondary)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-[var(--bg-secondary)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -927,67 +1216,284 @@ export default function AgentDashboardPage() {
                 {selectedOfferForDetail.title}
               </h3>
               <p className="text-xs text-[var(--text-muted)] mt-1">
-                Dispatched {formatTimeAgo(selectedOfferForDetail.createdAt)} · Field Operative Invitation
+                Posted {formatTimeAgo(selectedOfferForDetail.createdAt)}
               </p>
             </div>
 
-            {/* Payout Banner */}
-            <div className="bg-[var(--primary-light)]/40 border border-[var(--primary-border)] rounded-2xl p-4 flex items-center justify-between">
-              <div>
-                <span className="text-xs text-[var(--text-muted)] block font-medium">Operative Compensation</span>
-                <span className="text-2xl font-black text-[var(--primary)]">
-                  {selectedOfferForDetail.priceNgn ? formatCurrency(selectedOfferForDetail.priceNgn) : "₦10,000"}
-                </span>
-              </div>
-              <div className="text-right">
-                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 justify-end">
-                  <CheckCircle2 className="w-4 h-4" />
-                  Service Guaranteed
-                </span>
-                <span className="text-[11px] text-[var(--text-muted)]">Instant wallet release upon QA</span>
-              </div>
-            </div>
+            {/* Key Decision Metrics: Payout + Target Turnaround */}
+            {(() => {
+              const turnaround = getRemainingTurnaround(selectedOfferForDetail);
+              return (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-xl p-3.5 flex flex-col justify-between">
+                    <span className="text-xs text-[var(--text-muted)] font-medium">
+                      Payout
+                    </span>
+                    <span className="text-2xl font-bold text-[var(--primary)] mt-1">
+                      {formatCurrency(
+                        Number(
+                          selectedOfferForDetail.agentPayoutNgn ??
+                            selectedOfferForDetail.priceNgn ??
+                            10000
+                        )
+                      )}
+                    </span>
+                    <span className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                      Released to wallet upon QA approval
+                    </span>
+                  </div>
 
-            {/* Verification Specs */}
-            <div className="space-y-2 text-xs">
-              <div className="p-3 rounded-xl bg-[var(--bg-secondary)] flex items-center justify-between">
-                <span className="text-[var(--text-muted)]">Site Address:</span>
-                <span className="font-semibold text-[var(--text-heading)] truncate max-w-[220px]">
+                  <div className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-xl p-3.5 flex flex-col justify-between">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-[var(--text-muted)] font-medium">
+                        Target Turnaround
+                      </span>
+                      <Clock className={`w-3.5 h-3.5 ${turnaround.iconColor}`} />
+                    </div>
+                    <span className={`text-xl font-bold mt-1 ${turnaround.textColor}`}>
+                      {turnaround.detailValue}
+                    </span>
+                    <span className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                      {turnaround.detailSubtext}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Location & Task Type */}
+            <div className="p-3.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-2 text-xs">
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-[var(--text-muted)] shrink-0 flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[var(--primary)]" />
+                  <span>Location:</span>
+                </span>
+                <span className="font-semibold text-[var(--text-heading)] text-right break-words">
                   {selectedOfferForDetail.locationAddress || "Coverage LGA Verified"}
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-[var(--bg-secondary)] flex items-center justify-between">
-                <span className="text-[var(--text-muted)]">Required Evidence:</span>
-                <span className="font-semibold text-[var(--text-heading)]">GPS Photos + Perimeter Report</span>
-              </div>
-              <div className="p-3 rounded-xl bg-[var(--bg-secondary)] flex items-center justify-between">
-                <span className="text-[var(--text-muted)]">SLA Turnaround:</span>
-                <span className="font-semibold text-[var(--text-heading)]">Within 24 Hours</span>
+              <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border-color)]">
+                <span className="text-[var(--text-muted)]">Task Type:</span>
+                <span className="font-semibold text-[var(--text-heading)]">
+                  {getModuleName(selectedOfferForDetail.moduleType)}
+                </span>
               </div>
             </div>
 
-            {/* Actions */}
-            <div className="flex items-center gap-3 pt-3">
-              <button
-                type="button"
-                onClick={() => setSelectedOfferForDetail(null)}
-                className="flex-1 py-3 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-heading)] cursor-pointer"
-              >
-                Dismiss
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const id = selectedOfferForDetail.id;
-                  const title = selectedOfferForDetail.title;
-                  setSelectedOfferForDetail(null);
-                  handleAcceptMission(id, title);
-                }}
-                className="flex-1 py-3 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold shadow-xs cursor-pointer"
-              >
-                Accept Task
-              </button>
+            {/* Task Brief */}
+            <div className="p-3.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-1.5">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-heading)]">
+                <FileText className="w-3.5 h-3.5 text-[var(--primary)]" />
+                <span>Task Brief</span>
+              </span>
+              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                {selectedOfferForDetail.executionBlueprint?.operationalBrief ||
+                  selectedOfferForDetail.description ||
+                  "Conduct an accredited physical site visit, verify all boundary and compliance parameters, and upload geo-tagged photo evidence."}
+              </p>
             </div>
+
+            {/* Deliverables */}
+            {Array.isArray(selectedOfferForDetail.executionBlueprint?.deliverablesChecklist) &&
+              selectedOfferForDetail.executionBlueprint!.deliverablesChecklist!.length > 0 && (
+                <div className="p-3.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-2">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-heading)]">
+                    <ClipboardList className="w-3.5 h-3.5 text-[var(--primary)]" />
+                    <span>
+                      Deliverables (
+                      {selectedOfferForDetail.executionBlueprint!.deliverablesChecklist!.length})
+                    </span>
+                  </span>
+                  <ul className="space-y-1.5">
+                    {selectedOfferForDetail.executionBlueprint!.deliverablesChecklist!.map(
+                      (item, idx) => (
+                        <li
+                          key={idx}
+                          className="text-xs text-[var(--text-heading)] flex items-start gap-2 bg-[var(--bg-card)] p-2.5 rounded-lg border border-[var(--border-color)]"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[var(--primary)] shrink-0 mt-0.5" />
+                          <span>{item}</span>
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              )}
+
+            {/* Required Photos / Documents */}
+            {Array.isArray(selectedOfferForDetail.executionBlueprint?.evidenceSlots) &&
+              selectedOfferForDetail.executionBlueprint!.evidenceSlots!.length > 0 && (
+                <div className="p-3.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-2">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-heading)]">
+                    <Camera className="w-3.5 h-3.5 text-[var(--primary)]" />
+                    <span>
+                      Required Photos / Documents (
+                      {selectedOfferForDetail.executionBlueprint!.evidenceSlots!.length})
+                    </span>
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedOfferForDetail.executionBlueprint!.evidenceSlots!.map((slot, idx) => {
+                      const slotLabel =
+                        typeof slot === "string"
+                          ? slot
+                          : slot?.label || slot?.key || `Slot ${idx + 1}`;
+                      return (
+                        <span
+                          key={`${slotLabel}-${idx}`}
+                          className="px-2.5 py-1 rounded-md bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-medium text-[var(--text-heading)]"
+                        >
+                          {slotLabel}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+            {/* Inline Decline / Apply Input Box when triggered */}
+            {declineMode && (
+              <div className="p-3.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-2">
+                <label className="block text-xs font-bold text-[var(--text-heading)]">
+                  Reason for declining
+                </label>
+                <textarea
+                  rows={2}
+                  value={declineReasonText}
+                  onChange={(e) => setDeclineReasonText(e.target.value)}
+                  placeholder="State scheduling conflict or corridor distance..."
+                  className="w-full p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-heading)] focus:outline-none focus:border-[var(--primary)]"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDeclineMode(false)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--text-muted)] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={respondSubmitting || !declineReasonText.trim()}
+                    onClick={() => handleDeclineTask(selectedOfferForDetail.id)}
+                    className="px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                  >
+                    {respondSubmitting ? "Declining..." : "Confirm Decline"}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {applyMode && (
+              <div className="p-4 rounded-xl bg-[var(--bg-secondary)]/80 space-y-3.5">
+                <div className="space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-heading)]">
+                    Assignment Terms &amp; Conditions
+                  </p>
+                  <ul className="space-y-2 text-[12.5px] text-[var(--text-body)] leading-relaxed">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[var(--primary)] shrink-0 mt-0.5" />
+                      <span>All submitted photos, findings, and data must be authentic, unedited, and collected directly for this task.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[var(--primary)] shrink-0 mt-0.5" />
+                      <span>Complete required stages within the target turnaround window and send updates as needed.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[var(--primary)] shrink-0 mt-0.5" />
+                      <span>Keep all client and property details confidential; communicate strictly through Oversite.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[var(--primary)] shrink-0 mt-0.5" />
+                      <span>Payout is released to your wallet once deliverables pass Oversite QA review.</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-[var(--text-heading)]">
+                    Note to Operations{" "}
+                    <span className="font-normal text-[var(--text-muted)]">(Optional)</span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={applyPitchText}
+                    onChange={(e) => setApplyPitchText(e.target.value)}
+                    placeholder="Share your proximity, availability, or any relevant note..."
+                    className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-[13px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)] resize-none"
+                  />
+                </div>
+
+                <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed">
+                  By applying, you confirm that you have read and agree to the Assignment Terms &amp; Conditions above.
+                </p>
+
+                <div className="flex items-center gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setApplyMode(false)}
+                    className="flex-1 py-2.5 rounded-lg bg-[var(--bg-card)] text-xs font-semibold text-[var(--text-heading)] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={respondSubmitting}
+                    onClick={() => handleApplyTask(selectedOfferForDetail.id)}
+                    className="flex-[1.5] py-2.5 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                  >
+                    {respondSubmitting ? "Submitting..." : "Agree & Submit Application"}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Decision Actions */}
+            {!declineMode && !applyMode && (
+              <div className="flex items-center gap-3 pt-3 border-t border-[var(--border-color)]">
+                {selectedOfferForDetail.agentId ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setDeclineMode(true)}
+                      className="flex-1 py-3 rounded-lg bg-[var(--bg-secondary)] hover:bg-red-500/10 hover:text-red-500 border border-[var(--border-color)] text-xs font-bold text-[var(--text-heading)] transition-colors cursor-pointer"
+                    >
+                      Decline
+                    </button>
+                    <button
+                      type="button"
+                      disabled={respondSubmitting}
+                      onClick={() =>
+                        handleAcceptTask(
+                          selectedOfferForDetail.id,
+                          selectedOfferForDetail.title
+                        )
+                      }
+                      className="flex-1 py-3 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+                    >
+                      {respondSubmitting ? "Accepting..." : "Accept Task"}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOfferForDetail(null)}
+                      className="flex-1 py-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-heading)] cursor-pointer"
+                    >
+                      Close
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setApplyMode(true)}
+                      className="flex-1 py-3 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Apply for Task</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1034,45 +1540,62 @@ export default function AgentDashboardPage() {
                   <p>Keep your status Online. New dispatch offers will appear in real time.</p>
                 </div>
               ) : (
-                queueTasks.map((offer) => (
-                  <div
-                    key={offer.id}
-                    onClick={() => {
-                      setIsOffersListDrawerOpen(false);
-                      setSelectedOfferForDetail(offer);
-                    }}
-                    className="p-4 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-2.5 hover:border-[var(--primary-border)] transition-colors cursor-pointer group"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[var(--primary)]">
-                        {getModuleName(offer.moduleType)}
-                      </span>
-                      <span className="text-sm font-extrabold text-[var(--primary)]">
-                        {offer.priceNgn ? formatCurrency(offer.priceNgn) : "₦10,000"}
-                      </span>
+                queueTasks.map((offer) => {
+                  const turnaround = getRemainingTurnaround(offer);
+                  return (
+                    <div
+                      key={offer.id}
+                      onClick={() => {
+                        setIsOffersListDrawerOpen(false);
+                        openOfferDetail(offer);
+                      }}
+                      className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-2.5 hover:border-[var(--text-muted)]/40 transition-colors cursor-pointer group"
+                    >
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-xs font-semibold text-[var(--text-heading)] bg-[var(--bg-card)] border border-[var(--border-color)] px-2 py-0.5 rounded-md">
+                            {getModuleName(offer.moduleType)}
+                          </span>
+                          <span
+                            className={`text-[11px] px-2 py-0.5 rounded-md flex items-center gap-1 font-semibold ${turnaround.pillClass}`}
+                          >
+                            <Clock className={`w-3 h-3 shrink-0 ${turnaround.iconColor}`} />
+                            <span>{turnaround.badgeText}</span>
+                          </span>
+                        </div>
+                        <span className="text-sm font-bold text-[var(--primary)]">
+                          {formatCurrency(Number(offer.agentPayoutNgn ?? offer.priceNgn ?? 10000))}
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-bold text-[var(--text-heading)] leading-snug group-hover:text-[var(--primary)] transition-colors">
+                        {stripTaskModulePrefix(offer.title)}
+                      </h4>
+                      <p className="text-xs text-[var(--text-muted)] flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]" />
+                        <span className="truncate">
+                          {offer.locationAddress || "Coverage LGA Verified"}
+                        </span>
+                      </p>
+                      <div className="flex items-center justify-between pt-2 border-t border-[var(--border-color)]/70">
+                        <span className="text-[11px] text-[var(--text-muted)]">
+                          Posted {formatTimeAgo(offer.createdAt)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setIsOffersListDrawerOpen(false);
+                            openOfferDetail(offer);
+                          }}
+                          className="bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold px-3.5 py-1.5 rounded-lg transition-all shadow-xs cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <span>View Task</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </button>
+                      </div>
                     </div>
-                    <h4 className="text-sm font-bold text-[var(--text-heading)] leading-snug group-hover:text-[var(--primary)] transition-colors">
-                      {offer.title}
-                    </h4>
-                    <p className="text-xs text-[var(--text-muted)] flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{offer.locationAddress || "Coverage LGA Verified"}</span>
-                    </p>
-                    <div className="flex items-center justify-between pt-2 border-t border-[var(--border-color)]/70">
-                      <span className="text-[11px] text-[var(--text-muted)]">Tap to inspect specifications</span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleAcceptMission(offer.id, offer.title);
-                        }}
-                        className="bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold px-3.5 py-1.5 rounded-xl transition-all shadow-xs cursor-pointer"
-                      >
-                        Accept
-                      </button>
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
 

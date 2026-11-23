@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { DynamicLoadingState } from "@/components/ui/DynamicLoadingState";
 import { PropertyWithCurrentTask } from "@/lib/types/task";
+import { resolveMediaUrl } from "@/lib/storage/mediaUrl";
 
 function PropertyRowCard({
   property,
@@ -22,7 +23,7 @@ function PropertyRowCard({
 }) {
   const thumbUrl =
     Array.isArray(property.baselinePhotos) && property.baselinePhotos.length > 0
-      ? property.baselinePhotos[0]
+      ? resolveMediaUrl(property.baselinePhotos[0], { width: 240 })
       : null;
 
   return (
@@ -53,18 +54,40 @@ function PropertyRowCard({
             {property.address}
           </p>
           <div className="flex items-center gap-1.5 mt-1">
-            <span
-              className={`w-2 h-2 rounded-full shrink-0 ${
-                isOther ? "bg-[#f58220]" : "bg-[#22b14c]"
-              }`}
-            />
-            <span
-              className={`text-[12px] font-semibold ${
-                isOther ? "text-[#f58220]" : "text-[#22b14c]"
-              }`}
-            >
-              {isOther ? "Encroachment Watch" : "Verified Owner"}
-            </span>
+            {(() => {
+              const verificationStatus = String(
+                property.ownershipVerificationStatus || ""
+              ).toUpperCase();
+              const isVerifiedOwner = !isOther && verificationStatus === "VERIFIED";
+              const isRejected = !isOther && verificationStatus === "REJECTED";
+              const statusLabel = isOther
+                ? "Encroachment Watch"
+                : isVerifiedOwner
+                  ? "Verified Owner"
+                  : isRejected
+                    ? "Verification Rejected"
+                    : property.proofOfOwnershipUrl
+                      ? "Pending Verification"
+                      : "Unverified";
+              const dotClass = isVerifiedOwner
+                ? "bg-[#22b14c]"
+                : isRejected
+                  ? "bg-red-500"
+                  : "bg-[#f58220]";
+              const textClass = isVerifiedOwner
+                ? "text-[#22b14c]"
+                : isRejected
+                  ? "text-red-500"
+                  : "text-[#f58220]";
+              return (
+                <>
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`} />
+                  <span className={`text-[12px] font-semibold ${textClass}`}>
+                    {statusLabel}
+                  </span>
+                </>
+              );
+            })()}
           </div>
         </div>
       </div>

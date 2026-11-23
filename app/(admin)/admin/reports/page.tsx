@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { resolveMediaUrl } from "@/lib/storage/mediaUrl";
 import {
   FileCheck2,
   Check,
@@ -394,23 +395,38 @@ export default function AdminQaReportsPage() {
 
               {Array.isArray(inspectingReport.media) &&
                 inspectingReport.media.length > 0 && (
-                  <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-2">
+                  <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-2.5">
                     <span className="font-bold text-[var(--text-heading)] uppercase tracking-wider text-[10px] block">
                       GPS-Tagged Field Media ({inspectingReport.media.length})
                     </span>
-                    <div className="flex flex-wrap gap-2">
-                      {inspectingReport.media.map((m: any, idx: number) => (
-                        <a
-                          key={m.id || idx}
-                          href={m.mediaUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="px-3 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--primary)] font-semibold flex items-center gap-1.5"
-                        >
-                          <ImageIcon className="w-3.5 h-3.5" />
-                          <span>{m.caption || `Evidence #${idx + 1}`}</span>
-                        </a>
-                      ))}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      {inspectingReport.media.map((m: any, idx: number) => {
+                        const thumbUrl = resolveMediaUrl(m.mediaUrl || m.url, { width: 420 });
+                        const fullUrl = resolveMediaUrl(m.mediaUrl || m.url);
+                        return (
+                          <a
+                            key={m.id || idx}
+                            href={fullUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="group block rounded-lg overflow-hidden bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-[var(--primary)] transition-colors"
+                          >
+                            <div className="aspect-video bg-[var(--bg-secondary)] overflow-hidden">
+                              <img
+                                src={thumbUrl}
+                                alt={m.caption || `Evidence #${idx + 1}`}
+                                loading="lazy"
+                                decoding="async"
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                              />
+                            </div>
+                            <div className="px-2.5 py-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-heading)]">
+                              <ImageIcon className="w-3 h-3 text-[var(--primary)] shrink-0" />
+                              <span className="truncate">{m.caption || `Evidence #${idx + 1}`}</span>
+                            </div>
+                          </a>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

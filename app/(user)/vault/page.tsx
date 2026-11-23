@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { DynamicLoadingState } from "@/components/ui/DynamicLoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { formatTimeAgo } from "@/lib/utils";
+import { resolveMediaUrl } from "@/lib/storage/mediaUrl";
 
 type DocCategory = "all" | "property" | "documents" | "diligence";
 
@@ -112,7 +113,7 @@ export default function DocumentVaultPage() {
   const handleDownload = (doc: VaultDocItem) => {
     setToastMessage(`Downloading ${doc.name}...`);
     if (doc.fileUrl) {
-      window.open(doc.fileUrl, "_blank", "noopener,noreferrer");
+      window.open(resolveMediaUrl(doc.fileUrl), "_blank", "noopener,noreferrer");
     }
     setTimeout(() => setToastMessage(null), 2500);
   };

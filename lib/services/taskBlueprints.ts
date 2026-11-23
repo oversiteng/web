@@ -5,12 +5,14 @@ export interface BlueprintInputField {
   required: boolean;
   options?: string[];
   placeholder?: string;
+  milestoneIndex?: number;
 }
 
 export interface BlueprintEvidenceSlot {
   key: string;
   label: string;
   required: boolean;
+  milestoneIndex?: number;
 }
 
 export interface TaskExecutionBlueprint {

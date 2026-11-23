@@ -69,3 +69,18 @@ export function getModuleName(moduleType?: string | null): string {
       .replace(/\b\w/g, (c) => c.toUpperCase())
   );
 }
+
+/**
+ * Strips redundant module type prefixes from task titles (e.g. "Property Oversight: Harmony Court" -> "Harmony Court")
+ * when the module badge is already displayed on the card or header.
+ */
+export function stripTaskModulePrefix(title?: string | null): string {
+  if (!title) return "Field Task";
+  const cleaned = title
+    .replace(
+      /^(Property\s+Oversig?ht|Property\s+Oversite|Due\s+Diligence|Project\s+Watch|Document\s+Processing|Quick\s+Errands?|Legal\s+Advisory|Law\s+Enforcement|Vulnerability\s+Test)\s*[:\-–—]\s*/i,
+      ""
+    )
+    .trim();
+  return cleaned || title;
+}

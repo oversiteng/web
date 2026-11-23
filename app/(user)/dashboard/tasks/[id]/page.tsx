@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, use } from "react";
+import { resolveMediaUrl } from "@/lib/storage/mediaUrl";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { getModuleName } from "@/lib/utils";
 import {
   FileText,
   Download,
@@ -76,6 +78,13 @@ interface TaskDetail {
     feedback?: string;
     comment?: string;
     ratedAt?: string;
+  } | null;
+  liveLocation?: {
+    active?: boolean;
+    latitude?: number;
+    longitude?: number;
+    distanceMeters?: number | null;
+    updatedAt?: string;
   } | null;
   proposalDetails?: {
     scope: string;
@@ -255,17 +264,25 @@ export default function TaskDetailPage({
           ? t.agent?.badge || `OS-${String(t.agentId).slice(0, 4).toUpperCase()}`
           : null;
 
+        const cleanTitle = (t.title || "Project review")
+          .replace(
+            /^(Property\s+Oversig?ht|Property\s+Oversite|Due\s+Diligence|Project\s+Watch|Document\s+Processing|Quick\s+Errands?|Legal\s+Advisory|Law\s+Enforcement|Vulnerability\s+Test)\s*[:\-–—]\s*/i,
+            ""
+          )
+          .trim() || t.title || "Project review";
+        const addrLine = t.propertyDetails?.address || t.locationAddress || "";
+
         setTask({
           id: t.id,
-          title: t.title || "Project review",
-          projectName:
-            t.propertyDetails?.address ||
-            t.locationAddress ||
-            t.title ||
-            "Field Task",
-          subtitle: agentName
-            ? `${t.title || "Task"} · ${STATUS_LABELS[t.status] || "In progress"} by ${agentName}`
-            : `${t.title || "Task"} · ${STATUS_LABELS[t.status] || "Submitted"} · Awaiting agent allocation`,
+          title: cleanTitle,
+          projectName: cleanTitle,
+          subtitle: addrLine
+            ? agentName
+              ? `${addrLine} · ${agentName}`
+              : addrLine
+            : agentName
+              ? `Assigned to ${agentName}`
+              : "Awaiting agent allocation",
           status: t.status,
           moduleType: t.moduleType,
           agent: agentName,
@@ -289,6 +306,7 @@ export default function TaskDetailPage({
           createdAt: t.createdAt || null,
           updatedAt: t.updatedAt || null,
           clientRating: (t.formData as any)?.clientRating || null,
+          liveLocation: (t.formData as any)?.liveLocation || null,
           milestones: rawMilestones,
           images: SAMPLE_STAGE_PHOTOS,
           proposalDetails: t.proposalDetails ?? null,
@@ -500,9 +518,9 @@ export default function TaskDetailPage({
     <div className="relative w-full text-[var(--text-heading)] transition-colors duration-150 max-w-xl mx-auto px-2 sm:px-4">
       <div className="w-full flex flex-col justify-between">
         <div>
-          {/* ── Page Header (Top-right message icon shown once an agent has been assigned) ── */}
+          {/* ── Page Header (Module Type in header, matching Agent view) ── */}
           <PageHeader
-            title={task.title}
+            title={task.moduleType ? getModuleName(task.moduleType) : "Task Details"}
             showBack={true}
             onBack={() => router.push("/dashboard/tasks")}
             rightSlot={
@@ -666,6 +684,28 @@ export default function TaskDetailPage({
               className="space-y-5 animate-in fade-in duration-200 pb-10"
               id="milestones"
             >
+              {/* ── Live Operative Location Indicator (Shown when Agent toggles Share Live Location) ── */}
+              {task.liveLocation?.active && (
+                <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] px-4 py-3.5 flex items-center justify-between gap-3 shadow-xs">
+                  <div className="min-w-0">
+                    <p className="text-[13.5px] font-bold text-[var(--text-heading)]">
+                      Agent Active
+                    </p>
+                    <p className="text-[12px] text-[var(--text-muted)] truncate">
+                      {typeof task.liveLocation.distanceMeters === "number"
+                        ? task.liveLocation.distanceMeters <= 500
+                          ? `On site at ${task.projectName}`
+                          : `${(task.liveLocation.distanceMeters / 1000).toFixed(1)} km from ${task.projectName}`
+                        : `Live monitoring in progress · ${task.projectName}`}
+                    </p>
+                  </div>
+                  <span className="px-3 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xs font-bold inline-flex items-center gap-1.5 shrink-0">
+                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                    <span>Live</span>
+                  </span>
+                </div>
+              )}
+
               {/* ── 1. Unified Timeline Milestones Card (Exact Match to Screenshot 2) ── */}
               <div>
                 <h3 className="text-[16px] font-bold text-[var(--text-heading)] mb-3">
@@ -777,7 +817,7 @@ export default function TaskDetailPage({
                                           onClick={(e) => {
                                             e.stopPropagation();
                                             setLightboxState({
-                                              images: m.mediaUrls,
+                                              images: m.mediaUrls.map((u) => resolveMediaUrl(u)),
                                               index: imgIdx,
                                               title: m.title,
                                             });
@@ -786,8 +826,10 @@ export default function TaskDetailPage({
                                           title="Click to inspect full-size media"
                                         >
                                           <img
-                                            src={imgUrl}
+                                            src={resolveMediaUrl(imgUrl, { width: 320 })}
                                             alt={`${m.title} media ${imgIdx + 1}`}
+                                            loading="lazy"
+                                            decoding="async"
                                             className="w-full h-full object-cover group-hover/thumb:scale-105 transition-transform duration-200"
                                           />
                                           <div className="absolute inset-0 bg-black/0 group-hover/thumb:bg-black/20 transition-colors" />

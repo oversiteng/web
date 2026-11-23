@@ -247,17 +247,40 @@ export default function UserDashboard() {
         </Link>
       </div>
 
-      {/* Live Status Card */}
-      <div className="p-4 rounded-[24px] bg-(--bg-card) border border-transparent shadow-[0_0_10px_rgba(0,0,0,0.03)] flex items-start justify-between">
-        <div>
-          <h2 className="text-[14px] font-bold text-[var(--text-heading)]">Field Agent Network Active</h2>
-          <p className="text-[12px] text-var(--text-muted) mt-1">Lagos, Abuja & nationwide monitoring</p>
-        </div>
-        <div className="flex items-center gap-1.5 px-2.5 py-1 bg-amber-500/10 rounded-full">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-          <span className="text-[10px] font-bold text-amber-500">Live</span>
-        </div>
-      </div>
+      {/* Real-Time Live Agent Status Card (Only shown when an assigned agent is actively sharing live location) */}
+      {(() => {
+        const liveTask = (recentTasks || []).find(
+          (t: any) => Boolean(t?.formData?.liveLocation?.active)
+        ) as any;
+        if (!liveTask) return null;
+        const dist = liveTask.formData?.liveLocation?.distanceMeters;
+        const distSubtitle =
+          typeof dist === "number"
+            ? dist <= 500
+              ? `On site · ${liveTask.locationAddress || liveTask.title}`
+              : `${(dist / 1000).toFixed(1)} km away · ${liveTask.locationAddress || liveTask.title}`
+            : liveTask.locationAddress || liveTask.title;
+
+        return (
+          <Link
+            href={`/dashboard/tasks/${liveTask.id}`}
+            className="p-4 rounded-[24px] bg-(--bg-card) border border-transparent shadow-[0_0_10px_rgba(0,0,0,0.03)] flex items-start justify-between hover:border-[var(--primary)]/30 transition-colors"
+          >
+            <div className="min-w-0 pr-3">
+              <h2 className="text-[14px] font-bold text-[var(--text-heading)] truncate">
+                Agent Active · {liveTask.title}
+              </h2>
+              <p className="text-[12px] text-[var(--text-muted)] mt-1 truncate">
+                {distSubtitle}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-amber-500/10 rounded-full shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+              <span className="text-[10px] font-bold text-amber-500">Live</span>
+            </div>
+          </Link>
+        );
+      })()}
 
       {/* Hero Image Carousel */}
       <div className="relative w-full h-[160px] sm:h-[220px] rounded-[24px] overflow-hidden bg-slate-900 group">

@@ -72,14 +72,27 @@ export default function AgentTaskChatPage() {
 
   useEffect(() => {
     if (!taskId) return;
-    const es = new EventSource(`/api/v1/chat/${taskId}/stream`);
+    const token =
+      typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+    const streamUrl = `/api/v1/chat/${taskId}/stream${
+      token ? `?token=${encodeURIComponent(token)}` : ""
+    }`;
+    const es = new EventSource(streamUrl);
     const onUpdate = () => {
       fetchMessages();
     };
     es.addEventListener("message", onUpdate);
     es.addEventListener("message_moderated", onUpdate);
+
+    const pollInterval = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        fetchMessages();
+      }
+    }, 3000);
+
     return () => {
       es.close();
+      clearInterval(pollInterval);
     };
   }, [taskId]);
 

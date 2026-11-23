@@ -68,7 +68,7 @@
 
 ### 3.2 Milestone Feedback & Moderated Chat
 - **Milestone Report (`tasks/[id]/page.tsx:376-439`)**: Calls `PATCH /api/v1/tasks/:id/milestones` (`milestones/route.ts:188-376`), updating `taskMilestones` (`IN_PROGRESS`, `75%`, media/notes) and inserting a `PENDING_REVIEW` `MILESTONE_UPDATE` card into `taskChats`.
-- **Mission Chat (`tasks/[id]/page.tsx:215-256, 451-486, 1324-1496`)**: Calls `GET/POST /api/v1/chat/:taskId/messages`. Messages are held at `PENDING_REVIEW` on `admin:chat:moderation`, yet UI toast (`line 480`) falsely states `"Message delivered to client feed"`, and the chat modal never subscribes to `/api/v1/chat/[taskId]/stream` SSE (live SSE **`UNVERIFIED`**).
+- **Task Chat (`tasks/[id]/page.tsx:215-256, 451-486, 1324-1496`)**: Calls `GET/POST /api/v1/chat/:taskId/messages`. Messages are held at `PENDING_REVIEW` on `admin:chat:moderation`, yet UI toast (`line 480`) falsely states `"Message delivered to client feed"`, and the chat modal never subscribes to `/api/v1/chat/[taskId]/stream` SSE (live SSE **`UNVERIFIED`**).
 
 ### 3.3 Final Report Submission Endpoints (Divergence)
 

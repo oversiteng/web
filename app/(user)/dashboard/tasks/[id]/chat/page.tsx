@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, use } from "react";
+import { resolveMediaUrl } from "@/lib/storage/mediaUrl";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -44,7 +45,7 @@ interface MessageItem {
   parsedMilestone?: MilestoneData | null;
 }
 
-export default function TaskMissionChatPage({
+export default function TaskChatPage({
   params,
 }: {
   params: Promise<{ id: string }>;
@@ -207,19 +208,43 @@ export default function TaskMissionChatPage({
       eventSource.addEventListener("message_moderated", (e) => {
         try {
           const updatedChat = JSON.parse(e.data);
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === updatedChat.id
-                ? {
-                    ...m,
-                    message: updatedChat.message,
-                    moderatedMessage: updatedChat.moderatedMessage,
-                    moderationStatus: updatedChat.moderationStatus,
-                    rejectionReason: updatedChat.rejectionReason,
-                  }
-                : m
-            )
-          );
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === updatedChat.id)) {
+              return prev.map((m) =>
+                m.id === updatedChat.id
+                  ? {
+                      ...m,
+                      message: updatedChat.message,
+                      moderatedMessage: updatedChat.moderatedMessage,
+                      moderationStatus: updatedChat.moderationStatus,
+                      rejectionReason: updatedChat.rejectionReason,
+                    }
+                  : m
+              );
+            }
+            let milestoneObj: MilestoneData | null = null;
+            if (updatedChat.messageType === "MILESTONE_UPDATE" && updatedChat.message) {
+              try {
+                milestoneObj = JSON.parse(updatedChat.message);
+              } catch {}
+            }
+            return [
+              ...prev,
+              {
+                id: updatedChat.id,
+                senderId: updatedChat.senderId,
+                receiverId: updatedChat.receiverId,
+                message: updatedChat.message,
+                rawMessage: updatedChat.rawMessage,
+                moderatedMessage: updatedChat.moderatedMessage,
+                moderationStatus: updatedChat.moderationStatus || "APPROVED_AS_IS",
+                rejectionReason: updatedChat.rejectionReason,
+                messageType: updatedChat.messageType || "TEXT",
+                createdAt: updatedChat.createdAt || new Date().toISOString(),
+                parsedMilestone: milestoneObj,
+              },
+            ];
+          });
         } catch (err) {
           console.error("Failed to parse moderation event:", err);
         }
@@ -232,10 +257,67 @@ export default function TaskMissionChatPage({
       console.warn("SSE Realtime stream could not be established:", err);
     }
 
+    // Resilient silent sync fallback (every 3s while tab is visible) so messages never require reload
+    const syncInterval = setInterval(async () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      try {
+        const headers: Record<string, string> = {};
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+        const res = await fetch(`/api/v1/chat/${taskId}/messages`, {
+          credentials: "include",
+          headers,
+        });
+        if (!res.ok) return;
+        const chatJson = await res.json();
+        if (chatJson.success && Array.isArray(chatJson.data)) {
+          const parsed = chatJson.data.map((m: any) => {
+            let milestoneObj: MilestoneData | null = null;
+            if (m.messageType === "MILESTONE_UPDATE" && m.message) {
+              try {
+                milestoneObj = JSON.parse(m.message);
+              } catch {
+                milestoneObj = {
+                  cardType: "MILESTONE_SUBMISSION",
+                  milestoneTitle: m.message,
+                  stageDetails: "Milestone status verified by assigned field agent",
+                  status: "Completed",
+                };
+              }
+            }
+            return {
+              id: m.id,
+              senderId: m.senderId,
+              receiverId: m.receiverId,
+              message: m.message,
+              rawMessage: m.rawMessage,
+              moderatedMessage: m.moderatedMessage,
+              moderationStatus: m.moderationStatus || "APPROVED_AS_IS",
+              rejectionReason: m.rejectionReason,
+              messageType: m.messageType || "TEXT",
+              createdAt: m.createdAt,
+              parsedMilestone: milestoneObj,
+            };
+          });
+          setMessages((prev) => {
+            if (
+              prev.length === parsed.length &&
+              prev[prev.length - 1]?.id === parsed[parsed.length - 1]?.id &&
+              prev[prev.length - 1]?.moderationStatus ===
+                parsed[parsed.length - 1]?.moderationStatus
+            ) {
+              return prev;
+            }
+            return parsed;
+          });
+        }
+      } catch {}
+    }, 3000);
+
     return () => {
       if (eventSource) {
         eventSource.close();
       }
+      clearInterval(syncInterval);
     };
   }, [taskId]);
 
@@ -342,7 +424,7 @@ export default function TaskMissionChatPage({
   };
 
   return (
-    <div className="max-w-xl mx-auto h-[calc(100dvh-5rem)] sm:h-[calc(100dvh-2rem)] overflow-hidden flex flex-col justify-between bg-[var(--bg-body)] animate-in fade-in duration-150">
+    <div className="w-full h-full overflow-hidden flex flex-col bg-[var(--bg-body)] animate-in fade-in duration-150">
       {/* ── Top Header ── */}
       <div className="shrink-0 z-30 bg-[var(--bg-body)]/95 backdrop-blur-md border-b border-[var(--border-color)] px-4 py-3 flex items-center gap-3">
         <button
@@ -453,10 +535,25 @@ export default function TaskMissionChatPage({
                 const isFieldReport = ms.cardType === "FIELD_REPORT";
                 const isFinalSubmission = ms.cardType === "FINAL_SUBMISSION";
                 const headerBadgeLabel = isFieldReport
-                  ? "AGENT FIELD REPORT"
+                  ? "Field Update"
                   : isFinalSubmission
-                    ? "FINAL INSPECTION SUBMISSION"
-                    : "MILESTONE EVENT UPDATE";
+                    ? "Final Report"
+                    : "Milestone Update";
+
+                const cleanTitle = (ms.milestoneTitle || "Task Update")
+                  .replace(/^\d+\.\s*/, "")
+                  .trim();
+
+                const cleanDetails = (() => {
+                  let text = (ms.stageDetails || "").trim();
+                  text = text.replace(/^\[[A-Z0-9_\s-]+\]\s*/i, "").trim();
+                  if (cleanTitle) {
+                    const escaped = cleanTitle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                    const dupRegex = new RegExp(`^(?:\\d+\\.\\s*)?${escaped}\\s*[:\\-–—]\\s*`, "i");
+                    text = text.replace(dupRegex, "").trim();
+                  }
+                  return text;
+                })();
 
                 const deepLink =
                   ms.targetLink ||
@@ -473,10 +570,10 @@ export default function TaskMissionChatPage({
                 return (
                   <div
                     key={m.id}
-                    className="my-3 rounded-[20px] border border-[#22c55e]/45 bg-[#f4faf6] dark:bg-[#111913] p-4.5 shadow-xs space-y-2.5 animate-in zoom-in-95 duration-200"
+                    className="my-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)]/70 p-4 shadow-xs space-y-2.5 animate-in zoom-in-95 duration-200"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-[var(--primary)] font-bold text-[11px] tracking-wider uppercase">
+                      <div className="flex items-center gap-1.5 text-[var(--primary)] font-semibold text-[11px] tracking-wide uppercase">
                         <div className="flex flex-col gap-0.5 justify-center">
                           <span className="w-3.5 h-[2px] bg-[var(--primary)] rounded-full" />
                           <span className="w-2.5 h-[2px] bg-[var(--primary)] rounded-full" />
@@ -484,34 +581,38 @@ export default function TaskMissionChatPage({
                         </div>
                         <span>{headerBadgeLabel}</span>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[var(--primary)]/15 text-[11px] font-semibold text-[var(--primary)]">
-                        {ms.status ||
-                          (isFieldReport ? "Report Message" : "Completed")}
-                      </span>
+                      {!isFieldReport &&
+                        ms.status &&
+                        ms.status.trim().toLowerCase() !== headerBadgeLabel.trim().toLowerCase() &&
+                        ms.status.trim().toLowerCase() !== "agent field report" && (
+                          <span className="px-2 py-0.5 rounded-md bg-[var(--primary)]/12 text-[11px] font-semibold text-[var(--primary)]">
+                            {ms.status}
+                          </span>
+                        )}
                     </div>
 
                     <h3 className="text-[15px] font-bold text-[var(--text-heading)] leading-snug">
-                      {ms.milestoneTitle}
+                      {cleanTitle}
                     </h3>
 
-                    {ms.stageDetails && (
-                      <p className="text-[12.5px] text-[var(--text-muted)] leading-relaxed">
-                        {ms.stageDetails}
+                    {cleanDetails && (
+                      <p className="text-[13px] text-[var(--text-body)] leading-relaxed">
+                        {cleanDetails}
                       </p>
                     )}
 
                     {/* Optional Media Thumbnails Inside the Reference Card */}
                     {Array.isArray(ms.mediaUrls) && ms.mediaUrls.length > 0 && (
-                      <div className="flex items-center gap-2 pt-1 overflow-x-auto">
+                      <div className="flex items-center gap-2 pt-0.5 overflow-x-auto">
                         {ms.mediaUrls.map((url, idx) => (
                           <button
                             key={idx}
                             type="button"
                             onClick={() => router.push(deepLink)}
-                            className="w-16 h-12 rounded-lg overflow-hidden border border-[#a3e0b5] shrink-0 cursor-pointer"
+                            className="w-16 h-14 rounded-lg overflow-hidden bg-[var(--bg-secondary)] shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
                           >
                             <img
-                              src={url}
+                              src={resolveMediaUrl(url, { width: 160 })}
                               alt="Milestone attachment"
                               className="w-full h-full object-cover"
                             />
@@ -524,7 +625,7 @@ export default function TaskMissionChatPage({
                       <div className="pt-1">
                         <Link
                           href={`/dashboard/tasks/${taskId}/report`}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--primary)]/15 text-[var(--primary)] text-[11.5px] font-bold hover:bg-[var(--primary)]/25 transition-colors"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--primary)]/12 text-[var(--primary)] text-xs font-semibold hover:bg-[var(--primary)]/20 transition-colors"
                         >
                           <FileText className="w-3.5 h-3.5" />
                           <span>Official PDF Report Generated · Open PDF</span>
@@ -532,14 +633,14 @@ export default function TaskMissionChatPage({
                       </div>
                     )}
 
-                    <div className="pt-1.5 flex items-center justify-between border-t border-[var(--primary)]/15 text-[11.5px]">
+                    <div className="pt-2.5 flex items-center justify-between border-t border-[var(--border-color)]/60 text-xs">
                       <span className="text-[var(--text-muted)]">
                         {ms.timestamp || formatMessageTime(m.createdAt)}
                       </span>
                       <button
                         type="button"
                         onClick={() => router.push(deepLink)}
-                        className="font-bold text-[var(--primary)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        className="font-semibold text-[var(--primary)] hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <span>{ctaLabel}</span>
                         <span className="text-[13px]">→</span>

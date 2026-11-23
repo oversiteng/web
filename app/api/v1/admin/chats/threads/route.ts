@@ -106,14 +106,14 @@ export const GET = withAuth(
       for (const t of taskRows) {
         const chatMeta = chatsByTask.get(t.id);
         const hasChats = Boolean(chatMeta && chatMeta.total > 0);
-        const isActiveMission =
+        const isActiveTask =
           Boolean(t.agentId) ||
           t.moduleType === "PROPERTY_OVERSITE" ||
           ["PENDING", "MATCHED", "AGENT_EN_ROUTE", "AGENT_ON_SITE", "IN_PROGRESS", "REPORT_SUBMITTED", "UNDER_REVIEW", "DISPUTED"].includes(
             t.status
           );
 
-        if (!hasChats && !isActiveMission) continue;
+        if (!hasChats && !isActiveTask) continue;
 
         const dual = resolveTaskDualPricing(t);
         const lastMsg = chatMeta?.lastMsg || null;
