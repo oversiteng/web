@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyToken, JwtPayload } from "@/lib/auth/jwt";
 import { extractBearerToken } from "@/lib/auth/middleware";
 import { getDbReady } from "@/lib/db/client";
-import { taskReports, tasks } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { taskReports, tasks, taskMilestones, reportMedia } from "@/db/schema";
+import { eq, asc } from "drizzle-orm";
+import { extractMilestoneMeta } from "@/app/api/v1/tasks/[id]/milestones/route";
 import { formatOperativeCode } from "@/lib/services/pricing";
 import { generateWatermarkedReportPdf } from "@/lib/services/pdfGenerator";
 
@@ -108,6 +109,38 @@ export async function GET(
     const wantsDownload =
       req.nextUrl.searchParams.get("download") === "1" && !isAdmin;
 
+    const [dbMilestones, dbMedia] = await Promise.all([
+      db
+        .select()
+        .from(taskMilestones)
+        .where(eq(taskMilestones.taskId, report.taskId))
+        .orderBy(asc(taskMilestones.orderIndex), asc(taskMilestones.createdAt)),
+      db
+        .select()
+        .from(reportMedia)
+        .where(eq(reportMedia.reportId, report.id)),
+    ]);
+
+    const pdfMilestones = dbMilestones.map((m) => {
+      const meta = extractMilestoneMeta(m.checklist);
+      return {
+        title: m.title,
+        status: m.status,
+        completionPct: m.completionPct ?? 0,
+        description: m.description,
+        agentNote: meta.agentNote || null,
+        structuredData: meta.structuredData || {},
+        mediaUrls: meta.mediaUrls || [],
+      };
+    });
+
+    const pdfMedia = dbMedia.map((m) => ({
+      url: m.mediaUrl,
+      caption: m.caption || null,
+      lat: m.latitude ? Number(m.latitude) : null,
+      lng: m.longitude ? Number(m.longitude) : null,
+    }));
+
     const pdfBuffer = await generateWatermarkedReportPdf({
       reportId: report.id,
       watermarkCode,
@@ -121,9 +154,13 @@ export async function GET(
       summary: report.summary,
       findings: report.findings,
       officialNotes: report.officialNotes,
-      measurements: report.measurements,
+      measurements:
+        report.measurements ||
+        ((report.metadata as Record<string, any>)?.structuredInputs ?? null),
       checklist: report.checklist,
       compiledAt: (report.compiledAt || report.updatedAt || new Date()).toISOString(),
+      milestones: pdfMilestones,
+      media: pdfMedia,
     });
 
     return new NextResponse(new Uint8Array(pdfBuffer), {

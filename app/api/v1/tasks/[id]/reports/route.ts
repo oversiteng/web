@@ -3,7 +3,7 @@ import { withAuth } from "@/lib/auth/middleware";
 import { ApiResponse } from "@/lib/types/api";
 import { TaskReport, ReportStatus } from "@/lib/types/task";
 import { getDbReady } from "@/lib/db/client";
-import { taskReports, reportMedia, tasks, notifications } from "@/db/schema";
+import { taskReports, reportMedia, tasks, notifications, taskChats } from "@/db/schema";
 import { eq, desc, inArray } from "drizzle-orm";
 import crypto from "crypto";
 
@@ -98,7 +98,9 @@ export const POST = withAuth<{ id: string }>(
           summary: summary.trim(),
           findings: findings ? findings.trim() : null,
           checklist: checklist || null,
-          measurements: measurements || null,
+          measurements:
+            measurements ||
+            ((metadata as Record<string, any>)?.structuredInputs ?? null),
           severity: reportSeverity,
           incidentalExpenses: incidentalExpenses || null,
           metadata: metadata || null,
@@ -131,13 +133,28 @@ export const POST = withAuth<{ id: string }>(
         .set({ status: "REPORT_SUBMITTED", updatedAt: new Date() })
         .where(eq(tasks.id, taskId));
 
-      // Notify User and Task Control
-      await db.insert(notifications).values({
-        userId: task.userId,
-        type: "TASK_UPDATE",
-        title: "Field Report Received by Central Operations",
-        body: `Operative has uploaded field observations for "${task.title}". Central Operations is now compiling your official verified dossier.`,
-        taskId: task.id,
+      // Insert PENDING_REVIEW FINAL_SUBMISSION card in taskChats for Admin review (do not leak to client before Admin approval)
+      const cardPayload = JSON.stringify({
+        cardType: "FINAL_SUBMISSION",
+        milestoneTitle: `Final Inspection Report: ${task.title || "Task"}`,
+        stageDetails: summary.trim(),
+        status: "Pending Admin Approval",
+        mediaUrls: attachedMedia.map((m) => m.mediaUrl).filter(Boolean),
+        targetLink: `/dashboard/tasks/${taskId}#report`,
+        timestamp: new Date().toLocaleTimeString([], {
+          hour: "numeric",
+          minute: "2-digit",
+        }),
+      });
+
+      await db.insert(taskChats).values({
+        taskId,
+        senderId: user.sub,
+        receiverId: task.userId,
+        rawMessage: `[FINAL_SUBMISSION] ${task.title || "Task"}: ${summary.trim()}`,
+        message: cardPayload,
+        moderationStatus: "PENDING_REVIEW",
+        messageType: "MILESTONE_UPDATE",
       });
 
       const responsePayload: TaskReport = {

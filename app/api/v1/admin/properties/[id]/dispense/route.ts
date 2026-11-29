@@ -232,6 +232,7 @@ export const POST = withAuth<{ id: string }>(
           priceNgn: "0",
           pricingMode: "SUBSCRIPTION_INCLUDED",
           quoteStatus: "INCLUDED_IN_SUBSCRIPTION",
+          clientPromisedDeliveryDate: new Date(Date.now() + 48 * 60 * 60 * 1000),
           pricingBreakdown: {
             clientPriceNgn: 0,
             agentPayoutNgn: cfg.agentPayoutNgn,

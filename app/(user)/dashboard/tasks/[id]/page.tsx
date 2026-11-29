@@ -233,8 +233,12 @@ export default function TaskDetailPage({
                   m.desc ||
                   "Field milestone verified by assigned operative.",
                 agentNote: m.agentNote || null,
+                structuredData:
+                  m.structuredData && typeof m.structuredData === "object"
+                    ? m.structuredData
+                    : {},
                 status: m.status || "PENDING",
-                mediaUrls: fallbackUrls,
+                mediaUrls: Array.isArray(m.mediaUrls) ? m.mediaUrls : [],
                 pdfGenerated: Boolean(m.pdfGenerated),
               };
             })
@@ -288,27 +292,56 @@ export default function TaskDetailPage({
           agent: agentName,
           agentBadge,
           agentRole: t.agent?.title || "Accredited Manager",
-          timeOnTask: "2 h 14 min",
-          evidence: "12 photos · geo-tagged",
-          totalCharged: t.priceNgn
-            ? `₦${Number(t.priceNgn).toLocaleString()}`
-            : "₦15,000",
+          timeOnTask:
+            t.completedAt && t.createdAt
+              ? (() => {
+                  const mins = Math.max(
+                    1,
+                    Math.round(
+                      (new Date(t.completedAt).getTime() -
+                        new Date(t.createdAt).getTime()) /
+                        60000
+                    )
+                  );
+                  return mins >= 60
+                    ? `${Math.floor(mins / 60)} h ${mins % 60} min`
+                    : `${mins} min`;
+                })()
+              : "In progress",
+          evidence: (() => {
+            const mediaCount =
+              (Array.isArray(t.report?.media) ? t.report.media.length : 0) +
+              rawMilestones.reduce(
+                (acc: number, m: any) =>
+                  acc + (Array.isArray(m.mediaUrls) ? m.mediaUrls.length : 0),
+                0
+              );
+            return mediaCount > 0
+              ? `${mediaCount} file${mediaCount === 1 ? "" : "s"} · geo-tagged`
+              : "No media uploaded";
+          })(),
+          totalCharged:
+            Number(t.priceNgn || 0) > 0
+              ? `₦${Number(t.priceNgn).toLocaleString()}`
+              : "Included in Plan",
           riskRating: "Low",
           refNumber: `OS-2026-${t.id.slice(0, 5).toUpperCase()}`,
           managerNote:
             t.report?.summary ||
-            t.description ||
-            "Property confirmed at registered GPS coordinates. No unauthorized construction observed. Perimeter fence intact on north and west boundaries. 12 geo-tagged photographs attached. Title status confirmed clean at the Lagos State Lands Bureau.",
-          reportName: t.report?.title || `${t.title || "Project review"} report`,
-          reportSize: "Today · 1.8 MB",
-          priceNgn: t.priceNgn ? Number(t.priceNgn) : 15000,
+            t.report?.officialNotes ||
+            t.report?.summary ||
+            t.report?.findings ||
+            "",
+          reportName: t.report?.id ? (t.report?.title || `${t.title || "Task"} report`) : "",
+          reportSize: t.report?.id ? "Certified PDF · Ready to view" : "",
+          priceNgn: t.priceNgn ? Number(t.priceNgn) : 0,
           completedAt: t.completedAt || null,
           createdAt: t.createdAt || null,
           updatedAt: t.updatedAt || null,
           clientRating: (t.formData as any)?.clientRating || null,
           liveLocation: (t.formData as any)?.liveLocation || null,
           milestones: rawMilestones,
-          images: SAMPLE_STAGE_PHOTOS,
+          images: [],
           proposalDetails: t.proposalDetails ?? null,
         });
       } catch (err: unknown) {
@@ -807,6 +840,25 @@ export default function TaskDetailPage({
                                     </div>
                                   )}
 
+                                  {(m as any).structuredData &&
+                                    Object.keys((m as any).structuredData).length > 0 && (
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+                                        {Object.entries((m as any).structuredData).map(([k, v]) => (
+                                          <div
+                                            key={k}
+                                            className="px-3 py-2 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)]/60"
+                                          >
+                                            <span className="block text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                                              {k.replace(/([A-Z])/g, " $1").replace(/_/g, " ").trim()}
+                                            </span>
+                                            <span className="block text-[12.5px] font-bold text-[var(--text-heading)] mt-0.5">
+                                              {String(v ?? "—")}
+                                            </span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    )}
+
                                   {/* Submitted Media Thumbnails Below Milestone Data */}
                                   {m.mediaUrls && m.mediaUrls.length > 0 && (
                                     <div className="flex items-center gap-2.5 flex-wrap pt-0.5">
@@ -838,19 +890,25 @@ export default function TaskDetailPage({
                                     </div>
                                   )}
 
-                                  {m.pdfGenerated && (
-                                    <div className="pt-1">
-                                      <Link
-                                        href={`/dashboard/tasks/${task.id}/report`}
-                                        className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[var(--primary)] hover:underline"
-                                      >
-                                        <FileText className="w-3.5 h-3.5" />
-                                        <span>
-                                          Download Milestone PDF Report →
-                                        </span>
-                                      </Link>
-                                    </div>
-                                  )}
+                                  {(() => {
+                                    const sharedPdfUrl = (m.mediaUrls || []).find((u) =>
+                                      /\.pdf($|\?)/i.test(u)
+                                    );
+                                    if (!sharedPdfUrl) return null;
+                                    return (
+                                      <div className="pt-1">
+                                        <a
+                                          href={resolveMediaUrl(sharedPdfUrl)}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[var(--primary)] hover:underline"
+                                        >
+                                          <FileText className="w-3.5 h-3.5" />
+                                          <span>View Shared Document (PDF) →</span>
+                                        </a>
+                                      </div>
+                                    );
+                                  })()}
                                 </div>
                               )}
                             </div>
@@ -867,43 +925,47 @@ export default function TaskDetailPage({
                 </div>
               </div>
 
-              {/* ── 2. Oversite Manager Note (Exact Match to Screenshot 2) ── */}
-              <div>
-                <h3 className="text-[16px] font-bold text-[var(--text-heading)] mb-2.5">
-                  Oversite manager note
-                </h3>
-                <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs">
-                  <p className="text-[13.5px] text-[var(--text-heading)] leading-relaxed">
-                    {task.managerNote}
-                  </p>
+              {/* ── 2. Oversite Manager Note (only when a real report note exists) ── */}
+              {task.managerNote && (
+                <div>
+                  <h3 className="text-[16px] font-bold text-[var(--text-heading)] mb-2.5">
+                    Oversite manager note
+                  </h3>
+                  <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs">
+                    <p className="text-[13.5px] text-[var(--text-heading)] leading-relaxed">
+                      {task.managerNote}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              )}
 
-              {/* ── 3. Official Project Review Report Card (Exact Match to Screenshot 2) ── */}
-              <div id="report">
-                <Link
-                  href={`/dashboard/tasks/${task.id}/report`}
-                  className="w-full rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-4 sm:p-4.5 shadow-xs flex items-center justify-between hover:border-[var(--primary)]/50 transition-colors group cursor-pointer"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-11 h-11 rounded-xl bg-[var(--bg-secondary)] flex items-center justify-center text-[var(--text-heading)]">
-                      <FileText className="w-6 h-6 stroke-[1.8]" />
+              {/* ── 3. Official Project Review Report Card (only when PDF report exists) ── */}
+              {task.reportName && (
+                <div id="report">
+                  <Link
+                    href={`/dashboard/tasks/${task.id}/report`}
+                    className="w-full rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-4 sm:p-4.5 shadow-xs flex items-center justify-between hover:border-[var(--primary)]/50 transition-colors group cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-11 h-11 rounded-xl bg-[var(--bg-secondary)] flex items-center justify-center text-[var(--text-heading)]">
+                        <FileText className="w-6 h-6 stroke-[1.8]" />
+                      </div>
+                      <div>
+                        <h4 className="text-[14.5px] font-bold text-[var(--text-heading)] group-hover:text-[var(--primary)] transition-colors">
+                          {task.reportName}
+                        </h4>
+                        <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5">
+                          {task.reportSize}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="text-[14.5px] font-bold text-[var(--text-heading)] group-hover:text-[var(--primary)] transition-colors">
-                        {task.reportName}
-                      </h4>
-                      <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5">
-                        {task.reportSize}
-                      </p>
-                    </div>
-                  </div>
 
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--text-muted)] group-hover:text-[var(--text-heading)] hover:bg-[var(--bg-secondary)] transition-colors">
-                    <Download className="w-5 h-5 stroke-[2.2]" />
-                  </div>
-                </Link>
-              </div>
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--text-muted)] group-hover:text-[var(--text-heading)] hover:bg-[var(--bg-secondary)] transition-colors">
+                      <Download className="w-5 h-5 stroke-[2.2]" />
+                    </div>
+                  </Link>
+                </div>
+              )}
 
               {/* ── 4. Task Summary Breakdown Table Card (Exact Match to Screenshot 2) ── */}
               <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs">

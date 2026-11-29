@@ -100,6 +100,14 @@ const ADMIN_NAV: NavItem[] = [
     section: "OPERATIONS",
   },
   {
+    moduleId: "finance",
+    label: "Pricing & Credits",
+    href: "/admin/pricing",
+    icon: CreditCard,
+    badgeKey: null,
+    section: "OPERATIONS",
+  },
+  {
     moduleId: "communications",
     label: "Broadcasts & Mail",
     href: "/admin/communications",
@@ -142,6 +150,7 @@ function resolveModuleFromPath(pathname: string): string {
   if (pathname.startsWith("/admin/users")) return "users";
   if (pathname.startsWith("/admin/reports")) return "reports";
   if (pathname.startsWith("/admin/finance")) return "finance";
+  if (pathname.startsWith("/admin/pricing")) return "finance";
   if (pathname.startsWith("/admin/communications")) return "communications";
   if (pathname.startsWith("/admin/settings")) return "settings";
   return "dashboard";

@@ -3,7 +3,7 @@ import { withAuth } from "@/lib/auth/middleware";
 import { ApiResponse } from "@/lib/types/api";
 import { TaskChat } from "@/lib/types/task";
 import { getDbReady } from "@/lib/db/client";
-import { taskChats, taskMilestones, taskReports, tasks } from "@/db/schema";
+import { taskChats, taskMilestones, taskReports, tasks, users, notifications } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { extractMilestoneMeta } from "@/app/api/v1/tasks/[id]/milestones/route";
 import { realtimeBridge } from "@/lib/realtime/websocketHandlers";
@@ -270,6 +270,54 @@ export const POST = withAuth<{ messageId: string }>(
         rejectionReason: updatedMessage.rejectionReason || undefined,
         createdAt: updatedMessage.createdAt.toISOString(),
       };
+
+      // On REJECT, log a moderation strike/warning on the sender's account and notify them
+      if (action === "REJECT") {
+        try {
+          const [senderRow] = await db
+            .select({ id: users.id, accreditationDocuments: users.accreditationDocuments })
+            .from(users)
+            .where(eq(users.id, updatedMessage.senderId))
+            .limit(1);
+
+          if (senderRow) {
+            const docs = (senderRow.accreditationDocuments as Record<string, any>) || {};
+            const prevStrikes = Array.isArray(docs.moderationStrikes) ? docs.moderationStrikes : [];
+            const nextStrikes = [
+              {
+                messageId: updatedMessage.id,
+                taskId: updatedMessage.taskId,
+                reason: finalRejectionReason || "Policy violation in task communication",
+                issuedBy: user.sub,
+                issuedAt: now.toISOString(),
+              },
+              ...prevStrikes,
+            ];
+
+            await db
+              .update(users)
+              .set({
+                accreditationDocuments: {
+                  ...docs,
+                  moderationStrikes: nextStrikes,
+                  warningCount: nextStrikes.length,
+                },
+                updatedAt: now,
+              })
+              .where(eq(users.id, senderRow.id));
+
+            await db.insert(notifications).values({
+              userId: senderRow.id,
+              type: "ALERT",
+              title: "Policy Warning Issued",
+              body: `Your message was rejected (${finalRejectionReason || "Policy violation"}). Strike #${nextStrikes.length} has been recorded on your account.`,
+              taskId: updatedMessage.taskId,
+            });
+          }
+        } catch (strikeErr) {
+          console.error("[Chat Moderate] Failed to record moderation strike:", strikeErr);
+        }
+      }
 
       // Broadcast moderation event in realtime via Redis pub/sub + SSE stream
       // When approved or refined, also publish as a live "message" event so recipients receive it immediately!

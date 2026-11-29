@@ -100,6 +100,7 @@ export default function AdminTaskDetailPage() {
   const [newChecklistItem, setNewChecklistItem] = useState("");
   const [newInputLabel, setNewInputLabel] = useState("");
   const [newInputType, setNewInputType] = useState<"text" | "number" | "textarea" | "select" | "media">("text");
+  const [newInputOptions, setNewInputOptions] = useState("");
   const [newInputMilestoneIdx, setNewInputMilestoneIdx] = useState<string>("0");
   const [newSlotLabel, setNewSlotLabel] = useState("");
   const [newSlotMilestoneIdx, setNewSlotMilestoneIdx] = useState<string>("0");
@@ -1198,6 +1199,15 @@ export default function AdminTaskDetailPage() {
                   ]}
                 />
               </div>
+              {newInputType === "select" && (
+                <input
+                  type="text"
+                  value={newInputOptions}
+                  onChange={(e) => setNewInputOptions(e.target.value)}
+                  placeholder="Dropdown options (comma-separated, e.g. Intact, Damaged, Missing)"
+                  className="w-full sm:w-64 h-9 px-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--primary)]/50 text-xs text-[var(--text-heading)]"
+                />
+              )}
               {bpUsesMilestones && Array.isArray(task.milestones) && task.milestones.length > 0 && (
                 <div className="w-full sm:w-48">
                   <ResponsiveSelect
@@ -1219,6 +1229,17 @@ export default function AdminTaskDetailPage() {
                     .trim()
                     .toLowerCase()
                     .replace(/[^a-z0-9]+/g, "_");
+                  const parsedOptions =
+                    newInputType === "select"
+                      ? newInputOptions
+                          .split(",")
+                          .map((o) => o.trim())
+                          .filter(Boolean)
+                      : undefined;
+                  if (newInputType === "select" && (!parsedOptions || parsedOptions.length === 0)) {
+                    showToast("Enter at least one comma-separated option for a Select field.");
+                    return;
+                  }
                   setBpInputs((prev) => [
                     ...prev,
                     {
@@ -1226,12 +1247,14 @@ export default function AdminTaskDetailPage() {
                       label: newInputLabel.trim(),
                       type: newInputType,
                       required: true,
+                      ...(parsedOptions ? { options: parsedOptions } : {}),
                       ...(bpUsesMilestones && Array.isArray(task.milestones) && task.milestones.length > 0
                         ? { milestoneIndex: parseInt(newInputMilestoneIdx, 10) || 0 }
                         : {}),
                     },
                   ]);
                   setNewInputLabel("");
+                  setNewInputOptions("");
                 }}
                 className="px-3 h-9 rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] hover:border-[var(--primary)] text-xs font-semibold text-[var(--text-heading)] cursor-pointer shrink-0"
               >

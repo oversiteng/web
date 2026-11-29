@@ -155,7 +155,7 @@ export const PATCH = withAuth(
           onboardingStatus: "INVITED_PENDING_PASSWORD",
         };
         const appUrl =
-          process.env.NEXT_PUBLIC_APP_URL || "https://oversite.Vc";
+          process.env.NEXT_PUBLIC_APP_URL || "https://oversite.ng";
         await db.insert(outboundEmails).values({
           userId: targetUser.id,
           toAddress: targetUser.email,

@@ -30,7 +30,7 @@ function wrapBrandedLayout({
   const brandGreen = "#10b981";
   const darkBg = "#0b1410";
   const cardBg = "#ffffff";
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://dev.oversite.ng";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://oversite.ng";
   const logoUrl = `${appUrl}/assets/app-icons/oversite_logo_dark.png`;
 
   return `
@@ -92,7 +92,7 @@ export function renderEmailTemplate(
 ): { html: string; text: string } {
   const textColor = "#1e293b";
   const mutedColor = "#64748b";
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://dev.oversite.ng";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://oversite.ng";
 
   switch (template) {
     case "2FA_CODE":
@@ -100,7 +100,7 @@ export function renderEmailTemplate(
     case "PASSWORD_RESET": {
       const isReset = template === "PASSWORD_RESET";
       const code = String(payload.code || "000000");
-      const name = String(payload.name || "User");
+      const name = String(payload.name || payload.userName || payload.recipientName || "there");
       const expiresIn = String(payload.expiresIn || "10 minutes");
 
       const html = wrapBrandedLayout({
@@ -114,7 +114,7 @@ export function renderEmailTemplate(
             isReset ? "Password Reset Verification" : "Two-Factor Authentication"
           }</h1>
           <p style="font-size: 14px; line-height: 1.6; color: ${mutedColor}; margin: 0 0 24px;">
-            Hello ${escapeHtml(name)}, ${
+            Dear ${escapeHtml(name)}, ${
               isReset
                 ? "use the one-time verification code below to reset your Oversite password."
                 : "use the one-time verification code below to authorize your login request."
@@ -139,7 +139,7 @@ export function renderEmailTemplate(
     }
 
     case "NEW_LOGIN_ALERT": {
-      const name = String(payload.name || "User");
+      const name = String(payload.name || payload.userName || payload.recipientName || "there");
       const deviceName = String(payload.deviceName || "Unrecognized Device");
       const ipAddress = String(payload.ipAddress || "Unknown IP");
       const location = String(payload.location || "Nigeria");
@@ -156,7 +156,7 @@ export function renderEmailTemplate(
         bodyHtml: `
           <h1 style="font-size: 20px; font-weight: 700; color: ${textColor}; margin: 0 0 12px;">New Sign-In Detected</h1>
           <p style="font-size: 14px; line-height: 1.6; color: ${mutedColor}; margin: 0 0 24px;">
-            Hello ${escapeHtml(name)}, your account was recently accessed from a new device or location.
+            Dear ${escapeHtml(name)}, your account was recently accessed from a new device or location.
           </p>
           <table width="100%" style="background-color: #f8fafc; border-radius: 14px; border: 1px solid #e2e8f0; margin-bottom: 28px; border-collapse: separate; border-spacing: 0; overflow: hidden;">
             <tr>
@@ -194,7 +194,7 @@ export function renderEmailTemplate(
     case "ADMIN_INVITE_CREDENTIALS":
     case "ADMIN_CREDENTIALS_RESET": {
       const isReset = template === "ADMIN_CREDENTIALS_RESET";
-      const name = String(payload.name || "Administrator");
+      const name = String(payload.name || payload.userName || payload.recipientName || "Administrator");
       const department = String(payload.department || "Oversite Operations");
       const loginUrl = String(payload.loginUrl || `${appUrl}/admin/login`);
       const tempPassword = String(payload.tempPassword || "");
@@ -211,7 +211,7 @@ export function renderEmailTemplate(
             ${isReset ? "Temporary Admin Password Reset" : "Welcome to Oversite Admin Command"}
           </h1>
           <p style="font-size: 14px; line-height: 1.6; color: ${mutedColor}; margin: 0 0 20px;">
-            Hello ${escapeHtml(name)}, ${
+            Dear ${escapeHtml(name)}, ${
               isReset
                 ? "your temporary administrator password has been reset by the Super Admin."
                 : `you have been provisioned as an Oversite Administrator under <strong>${escapeHtml(department)}</strong>.`
@@ -240,7 +240,7 @@ export function renderEmailTemplate(
 
     default: {
       const recipientName = String(
-        payload.recipientName || payload.name || "Valued User"
+        payload.recipientName || payload.name || payload.userName || "there"
       );
       const message = String(
         payload.message || payload.body || JSON.stringify(payload, null, 2)
@@ -254,7 +254,12 @@ export function renderEmailTemplate(
         badgeText: badgeLabel,
         title: "Oversite.ng Update",
         bodyHtml: `
-          <h1 style="font-size: 20px; font-weight: 700; color: ${textColor}; margin: 0 0 12px;">Hello ${escapeHtml(recipientName)},</h1>
+          ${
+            payload.title
+              ? `<h1 style="font-size: 20px; font-weight: 700; color: ${textColor}; margin: 0 0 12px;">${escapeHtml(String(payload.title))}</h1>`
+              : ""
+          }
+          <p style="font-size: 14px; font-weight: 600; color: ${textColor}; margin: 0 0 12px;">Dear ${escapeHtml(recipientName)},</p>
           <p style="font-size: 14px; line-height: 1.7; color: ${mutedColor}; white-space: pre-line; margin: 0 0 24px;">
             ${escapeHtml(message)}
           </p>
@@ -268,7 +273,7 @@ export function renderEmailTemplate(
 
       return {
         html,
-        text: `Hello ${recipientName},\n\n${message}${actionLink ? `\n\nView: ${actionLink}` : ""}`,
+        text: `Dear ${recipientName},\n\n${message}${actionLink ? `\n\nView: ${actionLink}` : ""}`,
       };
     }
   }

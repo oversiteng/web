@@ -113,46 +113,29 @@ export default function AdminAnalyticsDashboard() {
     });
   }, []);
 
-  // Smooth trend points anchored to live analytics values
+  // Real DB-aggregated trend points from /api/v1/admin/analytics/overview
   const chartData = useMemo(() => {
-    const baseTasks = Math.max(4, analytics?.activeGroundTasks || 6);
-    const baseAgents = Math.max(2, analytics?.verifiedAgentsCount || 4);
-    const base = chartTab === "TASKS" ? baseTasks : baseAgents;
+    const trends = (analytics as any)?.trends;
+    const series =
+      chartTab === "TASKS"
+        ? trends?.tasks?.[chartRange]
+        : trends?.operatives?.[chartRange];
 
-    const labels =
+    if (Array.isArray(series) && series.length > 0) {
+      return series as { label: string; value: number }[];
+    }
+
+    const fallbackLabels =
       chartRange === "12m"
-        ? [
-            "Jan",
-            "Feb",
-            "Mar",
-            "Apr",
-            "May",
-            "Jun",
-            "Jul",
-            "Aug",
-            "Sep",
-            "Oct",
-            "Nov",
-            "Dec",
-          ]
+        ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
         : chartRange === "30d"
         ? ["W1", "W2", "W3", "W4"]
         : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-    const multipliers =
-      chartRange === "12m"
-        ? [0.45, 0.48, 0.55, 0.72, 0.78, 0.82, 1.05, 1.08, 1.04, 0.92, 0.86, 1.0]
-        : chartRange === "30d"
-        ? [0.65, 0.8, 0.92, 1.0]
-        : [0.6, 0.75, 0.7, 0.85, 0.95, 0.9, 1.0];
-
-    return labels.map((label, idx) => ({
-      label,
-      value: Math.max(1, Math.round(base * (multipliers[idx] || 1))),
-    }));
+    return fallbackLabels.map((label) => ({ label, value: 0 }));
   }, [analytics, chartRange, chartTab]);
 
-  const maxVal = Math.max(10, ...chartData.map((d) => d.value));
+  const maxVal = Math.max(1, ...chartData.map((d) => d.value));
 
   return (
     <div className="space-y-5">
@@ -204,6 +187,72 @@ export default function AdminAnalyticsDashboard() {
         <DynamicLoadingState variant="documents" count={4} />
       ) : (
         <>
+          {/* High-Level Platform Overview Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <Link
+              href="/admin/users"
+              className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-[var(--primary)]/50 p-4 transition-colors"
+            >
+              <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                Total Client Users
+              </p>
+              <p className="text-2xl font-bold text-[var(--text-heading)] mt-1.5">
+                {(analytics as any)?.totalUsersCount ?? 0}
+              </p>
+              <p className="text-[11px] text-[var(--primary)] mt-1 font-medium">
+                Manage users →
+              </p>
+            </Link>
+
+            <Link
+              href="/admin/users"
+              className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-[var(--primary)]/50 p-4 transition-colors"
+            >
+              <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                Active &amp; Verified Agents
+              </p>
+              <p className="text-2xl font-bold text-[var(--text-heading)] mt-1.5">
+                {analytics?.verifiedAgentsCount ?? 0}{" "}
+                <span className="text-xs font-medium text-[var(--text-muted)]">
+                  / {(analytics as any)?.totalAgentsCount ?? 0} total
+                </span>
+              </p>
+              <p className="text-[11px] text-emerald-500 mt-1 font-medium">
+                {analytics?.onlineAgentsCount ?? 0} online now
+              </p>
+            </Link>
+
+            <Link
+              href="/admin/tasks"
+              className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-[var(--primary)]/50 p-4 transition-colors"
+            >
+              <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                Tasks In Progress
+              </p>
+              <p className="text-2xl font-bold text-[var(--text-heading)] mt-1.5">
+                {(analytics as any)?.tasksInProgressCount ?? 0}
+              </p>
+              <p className="text-[11px] text-amber-500 mt-1 font-medium">
+                {analytics?.activeGroundTasks ?? 0} total active
+              </p>
+            </Link>
+
+            <Link
+              href="/admin/tasks"
+              className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-[var(--primary)]/50 p-4 transition-colors"
+            >
+              <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                Completed Tasks
+              </p>
+              <p className="text-2xl font-bold text-emerald-500 mt-1.5">
+                {(analytics as any)?.completedTasksCount ?? 0}
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)] mt-1">
+                Verified &amp; closed
+              </p>
+            </Link>
+          </div>
+
           {/* Top KPI Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {(isSuperAdmin || hasAccess("finance")) && (

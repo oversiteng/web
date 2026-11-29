@@ -183,6 +183,25 @@ export const GET = withAuth<{ id: string }>(
           status: string;
         }> = [];
 
+        // Include any chat moderation strikes / policy warnings recorded on the agent's profile
+        const rawStrikes = Array.isArray((rawDocs as any)?.moderationStrikes)
+          ? ((rawDocs as any).moderationStrikes as Array<Record<string, any>>)
+          : [];
+        for (let sIdx = 0; sIdx < rawStrikes.length; sIdx++) {
+          const st = rawStrikes[sIdx];
+          ratingsAndReports.push({
+            id: `strike-${st.messageId || sIdx}`,
+            taskId: st.taskId || "",
+            taskTitle: "Chat Policy Violation Strike",
+            moduleType: "MODERATION_STRIKE",
+            kind: "ISSUE_REPORT",
+            rating: null,
+            comment: st.reason || "Policy violation in task chat.",
+            createdAt: st.issuedAt || new Date().toISOString(),
+            status: "POLICY_STRIKE",
+          });
+        }
+
         const taskHistory = agentTaskRecords.map((t) => {
           const breakdown = (t.pricingBreakdown as Record<string, any>) || {};
           const fd = (t.formData as Record<string, any>) || {};
@@ -435,6 +454,7 @@ export const PATCH = withAuth<{ id: string }>(
         addressVerificationStatus,
         bankVerificationStatus,
         bankVerificationNote,
+        personalManagerId,
         agentTier,
         documentKey,
         documentStatus,
@@ -656,24 +676,84 @@ export const PATCH = withAuth<{ id: string }>(
           notificationsToSend.push({
             type: "SYSTEM",
             title: "Bank Account Details Verified",
-            body: "Your payout bank account name has been verified to match your KYC documents. Withdrawals are enabled.",
+            body:
+              "Your payout bank account details have been verified and confirmed to match your registered identity records on Oversite.\n\n" +
+              "What this means:\n" +
+              "• Your payout account is active and eligible for withdrawals.\n" +
+              "• Completed task earnings can now be withdrawn directly to your verified bank account.\n\n" +
+              "If you did not authorize this bank account update, please contact Oversite Support immediately.",
           });
         } else if (bankVerificationStatus === "REJECTED") {
           notificationsToSend.push({
             type: "ALERT",
-            title: "Bank Account Verification Rejected",
+            title: "Bank Account Verification Unsuccessful",
             body:
-              bankVerificationNote ||
-              "Your submitted bank account name does not match the name on your KYC verification documents. Please update your payout bank details immediately.",
+              "We could not verify your submitted payout bank account details.\n\n" +
+              `Reason: ${
+                bankVerificationNote ||
+                "The account holder name on your submitted bank account does not match the legal name on your verified identity documents."
+              }\n\n` +
+              "Next Steps:\n" +
+              "1. Sign in to your Oversite account and open your Wallet / Bank Details page.\n" +
+              "2. Ensure you submit a bank account registered strictly in your verified legal name.\n" +
+              "3. Save your updated bank details for immediate re-verification.\n\n" +
+              "Note: Payout withdrawals remain paused until a matching bank account is verified.",
           });
         } else if (bankVerificationStatus === "WARNING") {
           notificationsToSend.push({
             type: "ALERT",
-            title: "Action Required: Bank Account Name Mismatch Warning",
+            title: "Action Required: Bank Account Name Discrepancy",
             body:
-              bankVerificationNote ||
-              "Central Operations flagged a discrepancy between your bank account name and your verified identity documents. Please review and update your bank details to avoid payout holds.",
+              "Our compliance team identified a discrepancy between the name on your payout bank account and the legal name on your identity verification documents.\n\n" +
+              `Compliance Note: ${
+                bankVerificationNote ||
+                "Your bank account name does not match your verified KYC name."
+              }\n\n` +
+              "What You Need to Do:\n" +
+              "1. Open your Oversite Wallet and review your saved payout bank account.\n" +
+              "2. Update your payout account to one held in your exact legal name, or contact Support with supporting documentation.\n\n" +
+              "Please resolve this promptly to avoid delays or holds on future payouts.",
           });
+        }
+      }
+
+      // Assign or unassign a Dedicated Personal Manager (for Pro / Enterprise clients)
+      if (personalManagerId !== undefined) {
+        if (!personalManagerId) {
+          currentDocs.personalManager = null;
+          docsChanged = true;
+        } else {
+          const [mgr] = await db
+            .select({
+              id: users.id,
+              name: users.name,
+              email: users.email,
+              phone: users.phone,
+              avatarUrl: users.avatarUrl,
+              role: users.role,
+            })
+            .from(users)
+            .where(eq(users.id, String(personalManagerId)))
+            .limit(1);
+
+          if (mgr) {
+            currentDocs.personalManager = {
+              id: mgr.id,
+              name: mgr.name || mgr.email,
+              email: mgr.email,
+              phone: mgr.phone || null,
+              avatarUrl: mgr.avatarUrl || null,
+              assignedAt: now.toISOString(),
+            };
+            docsChanged = true;
+            notificationsToSend.push({
+              type: "SYSTEM",
+              title: "Dedicated Personal Manager Assigned",
+              body:
+                `${mgr.name || "Your Oversite Manager"} has been assigned as your dedicated Personal Manager on Oversite.\n\n` +
+                "Your Personal Manager oversees your property schedules, coordinates all field tasks, and ensures priority turnaround on your requests.",
+            });
+          }
         }
       }
 
@@ -713,18 +793,30 @@ export const PATCH = withAuth<{ id: string }>(
       if (kycStatus === "VERIFIED") {
         notificationsToSend.push({
           type: "SYSTEM",
-          title: "KYC & Accreditation Verified",
-          body: rejectionReason
-            ? `Your Oversite identity and compliance credentials have been verified. Note: ${rejectionReason}`
-            : "Your Oversite identity and compliance credentials have been verified by Central Operations.",
+          title: "Identity & Compliance Verification Approved",
+          body:
+            "Congratulations! Your identity and compliance verification on Oversite has been reviewed and approved.\n\n" +
+            (rejectionReason ? `Reviewer Note: ${rejectionReason}\n\n` : "") +
+            "What is now unlocked on your account:\n" +
+            "• Full access to receive, accept, and execute Oversite tasks.\n" +
+            "• Verified badge status across your Oversite profile.\n" +
+            "• Eligibility for payout settlements once your bank details are confirmed.\n\n" +
+            "Thank you for completing your verification with Oversite.",
         });
       } else if (kycStatus === "REJECTED") {
         notificationsToSend.push({
           type: "ALERT",
-          title: "KYC Verification Action Required",
+          title: "Identity & Compliance Verification — Action Required",
           body:
-            rejectionReason ||
-            "One or more of your KYC accreditation documents require re-submission. Please check your verification portal.",
+            "We reviewed your submitted identity and compliance documents, and we need you to re-submit updated information before your verification can be approved.\n\n" +
+            `Reason: ${
+              rejectionReason ||
+              "One or more uploaded verification documents were unclear, expired, or did not match your profile details."
+            }\n\n` +
+            "Next Steps:\n" +
+            "1. Sign in to your Oversite verification portal.\n" +
+            "2. Review the flagged requirement(s) and upload a clear, valid, uncropped copy.\n" +
+            "3. Submit for re-review — our compliance team will prioritize your update.",
         });
       }
 
@@ -755,11 +847,19 @@ export const PATCH = withAuth<{ id: string }>(
 
         await sendEmailAsync({
           to: targetUser.email,
-          subject: `Oversite Verification Update: ${notif.title}`,
+          subject: `Oversite: ${notif.title}`,
           template: "GENERAL_ALERT",
           payload: {
+            name: updatedUser.name || targetUser.name || "",
+            recipientName: updatedUser.name || targetUser.name || "",
             title: notif.title,
             message: notif.body,
+            actionLink:
+              updatedUser.role === "AGENT"
+                ? notif.title.toLowerCase().includes("bank")
+                  ? "/agent/wallet"
+                  : "/agent/verification"
+                : "/settings/profile",
           },
         }).catch(() => {});
       }

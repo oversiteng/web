@@ -16,7 +16,7 @@ export const POST = withAuth<{ id: string; reportId: string }>(
     try {
       const { id: taskId, reportId } = await params;
       const body = await req.json().catch(() => ({}));
-      const { officialNotes, customWatermark } = body;
+      const { officialNotes, customWatermark, summary: editedSummary, findings: editedFindings, measurements: editedMeasurements } = body;
 
       const db = await getDbReady();
 
@@ -105,6 +105,20 @@ export const POST = withAuth<{ id: string; reportId: string }>(
         console.warn("[Compile Dossier] PDF S3 upload skipped/failed:", pdfErr);
       }
 
+      const finalSummary =
+        typeof editedSummary === "string" && editedSummary.trim()
+          ? editedSummary.trim()
+          : report.summary;
+      const finalFindings =
+        typeof editedFindings === "string"
+          ? editedFindings.trim()
+          : report.findings;
+      const finalMeasurements =
+        editedMeasurements && typeof editedMeasurements === "object"
+          ? editedMeasurements
+          : report.measurements ||
+            ((report.metadata as Record<string, any>)?.structuredInputs ?? null);
+
       // Update Report to UNDER_REVIEW (released for client final review)
       const [compiledReport] = await db
         .update(taskReports)
@@ -112,6 +126,9 @@ export const POST = withAuth<{ id: string; reportId: string }>(
           status: "UNDER_REVIEW",
           watermarkCode,
           pdfS3Key,
+          summary: finalSummary,
+          findings: finalFindings,
+          measurements: finalMeasurements,
           officialNotes: notes,
           compiledAt: now,
           compiledBy: user.sub,

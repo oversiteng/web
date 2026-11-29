@@ -149,8 +149,8 @@ export default function AdminInboxModerationPage() {
         });
 
         setThreads(mapped);
-        if (!selectedTaskId && mapped.length > 0) {
-          setSelectedTaskId(mapped[0].taskId);
+        if (mapped.length > 0) {
+          setSelectedTaskId((prev) => prev || mapped[0].taskId);
         }
       }
     } catch (err) {
@@ -501,11 +501,20 @@ export default function AdminInboxModerationPage() {
                     const isAgent =
                       Boolean(selectedThread.agentId) &&
                       msg.senderId === selectedThread.agentId;
+                    // Admin messages align with the side they are speaking as:
+                    // - Sent to Client (receiverId === clientId) -> Right (Operative/Oversite side)
+                    // - Sent to Operative -> Left (Client/Oversite side)
+                    const alignRight =
+                      isAgent ||
+                      (!isClient && msg.receiverId === selectedThread.clientId);
+
                     const senderLabel = isClient
                       ? `Client (${selectedThread.clientName})`
                       : isAgent
                       ? `Operative (${selectedThread.agentName || selectedThread.agentCode})`
-                      : "Oversite Admin";
+                      : msg.receiverId === selectedThread.clientId
+                      ? `Oversite → Client`
+                      : `Oversite → Operative`;
 
                     const isPending = msg.moderationStatus === "PENDING_REVIEW";
                     const isRejected = msg.moderationStatus === "REJECTED";
@@ -515,11 +524,7 @@ export default function AdminInboxModerationPage() {
                       <div
                         key={msg.id}
                         className={`flex flex-col ${
-                          isClient
-                            ? "items-start"
-                            : isAgent
-                            ? "items-end"
-                            : "items-center"
+                          alignRight ? "items-end" : "items-start"
                         }`}
                       >
                         {/* Compact Sender Label Outside Bubble */}

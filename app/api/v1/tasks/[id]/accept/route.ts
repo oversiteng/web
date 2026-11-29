@@ -2,15 +2,50 @@ import { NextRequest, NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/middleware";
 import { ApiResponse } from "@/lib/types/api";
 import { getDbReady } from "@/lib/db/client";
-import { tasks, notifications } from "@/db/schema";
+import { tasks, users, notifications } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
-// POST /api/v1/tasks/:id/accept — Field operative accepts / claims a task
+// POST /api/v1/tasks/:id/accept — Verified field operative accepts / claims a task
 export const POST = withAuth<{ id: string }>(
   async (req: NextRequest, { user, params }) => {
     try {
       const { id: taskId } = await params;
       const db = await getDbReady();
+      const isAdmin = ["ADMIN", "SUPER_ADMIN"].includes(user.role);
+
+      if (!isAdmin && user.role !== "AGENT") {
+        return NextResponse.json(
+          {
+            success: false,
+            error: {
+              code: "FORBIDDEN",
+              message: "Only verified field agents can accept tasks.",
+            },
+          },
+          { status: 403 }
+        );
+      }
+
+      if (!isAdmin) {
+        const [agentUser] = await db
+          .select({ kycStatus: users.kycStatus })
+          .from(users)
+          .where(eq(users.id, user.sub))
+          .limit(1);
+
+        if (!agentUser || agentUser.kycStatus !== "VERIFIED") {
+          return NextResponse.json(
+            {
+              success: false,
+              error: {
+                code: "KYC_REQUIRED",
+                message: "Your identity and KYC verification must be approved before accepting tasks.",
+              },
+            },
+            { status: 403 }
+          );
+        }
+      }
 
       const existingTasks = await db
         .select()
@@ -28,7 +63,7 @@ export const POST = withAuth<{ id: string }>(
       const task = existingTasks[0];
 
       // Check if already assigned to a different agent
-      if (task.agentId && task.agentId !== user.sub && !["ADMIN", "SUPER_ADMIN"].includes(user.role)) {
+      if (task.agentId && task.agentId !== user.sub && !isAdmin) {
         return NextResponse.json(
           {
             success: false,
@@ -41,8 +76,8 @@ export const POST = withAuth<{ id: string }>(
         );
       }
 
-      // Check if task status allows accepting
-      const acceptableStatuses = ["PENDING", "MATCHED", "DRAFT"];
+      // Only PENDING or MATCHED tasks can be accepted (never unpaid DRAFT tasks)
+      const acceptableStatuses = ["PENDING", "MATCHED"];
       if (!acceptableStatuses.includes(task.status) && task.agentId !== user.sub) {
         return NextResponse.json(
           {
@@ -69,12 +104,11 @@ export const POST = withAuth<{ id: string }>(
         .where(eq(tasks.id, taskId))
         .returning();
 
-      // Notify the client that the operative is on the move
       await db.insert(notifications).values({
         userId: task.userId,
         type: "TASK_UPDATE",
-        title: "Operative Confirmed",
-        body: `An accredited field operative has accepted your task "${task.title}" and is en route.`,
+        title: "Task In Progress",
+        body: `Oversite has initiated field execution for "${task.title}".`,
         taskId: task.id,
       });
 
@@ -93,7 +127,7 @@ export const POST = withAuth<{ id: string }>(
           status: updatedTask.status,
           updatedAt: updatedTask.updatedAt.toISOString(),
         },
-        message: "Task accepted. Status set to AGENT_EN_ROUTE.",
+        message: "Task accepted.",
       });
     } catch (error) {
       return NextResponse.json(
@@ -104,7 +138,5 @@ export const POST = withAuth<{ id: string }>(
         { status: 500 }
       );
     }
-  },
-  { roles: ["AGENT", "ADMIN", "SUPER_ADMIN"] }
+  }
 );
-

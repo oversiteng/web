@@ -101,30 +101,6 @@ export function DynamicLoadingState({
           {/* Search Bar Shimmer */}
           <div className="h-12 w-full rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shimmer-wave" />
 
-          {/* Interactive Map Card Skeleton with Radar Pulse */}
-          <div className="relative w-full h-[220px] sm:h-[240px] rounded-3xl overflow-hidden border border-[var(--border-color)] bg-[var(--bg-card)] flex flex-col items-center justify-center p-6 shadow-xs">
-            {/* Ambient Background Grid Pattern */}
-            <div className="absolute inset-0 opacity-15 dark:opacity-10 bg-[radial-gradient(circle_at_center,var(--primary)_1px,transparent_1px)] bg-[size:18px_18px]" />
-
-            {/* Pulsing Concentric Radar Rings */}
-            <div className="relative flex items-center justify-center">
-              <div className="w-24 h-24 rounded-full border border-[var(--primary)]/30 animate-radar-ping absolute" />
-              <div className="w-16 h-16 rounded-full border border-[var(--primary)]/40 animate-ping absolute opacity-40" />
-              <div className="w-12 h-12 rounded-full bg-[var(--primary)]/15 flex items-center justify-center relative z-10 shadow-sm border border-[var(--primary)]/30">
-                <div className="w-3.5 h-3.5 rounded-full bg-[var(--primary)] animate-pulse" />
-              </div>
-            </div>
-
-            <div className="relative z-10 mt-4 text-center space-y-1">
-              <p className="text-[13px] font-semibold text-[var(--text-heading)]">
-                {message || "Connecting to GPS Satellite Grid..."}
-              </p>
-              <p className="text-[11px] text-[var(--text-muted)] font-mono">
-                Acquiring property telemetry & coordinate boundaries
-              </p>
-            </div>
-          </div>
-
           {/* Property List Skeletons */}
           <div className="space-y-2 pt-2">
             <div className="h-4 w-32 bg-[var(--bg-secondary)] rounded-md shimmer-wave mb-3" />

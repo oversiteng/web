@@ -54,8 +54,32 @@ export default function AdminQaReportsPage() {
   const [officialNotesInput, setOfficialNotesInput] = useState(
     "Compiled and certified by Oversite Central Operations QA."
   );
+  const [editSummary, setEditSummary] = useState("");
+  const [editFindings, setEditFindings] = useState("");
+  const [editMeasurements, setEditMeasurements] = useState<Record<string, string>>({});
   const [rejectionReasonInput, setRejectionReasonInput] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
+
+  useEffect(() => {
+    if (inspectingReport) {
+      setEditSummary(inspectingReport.summary || "");
+      setEditFindings(inspectingReport.findings || "");
+      const mObj =
+        inspectingReport.measurements && typeof inspectingReport.measurements === "object"
+          ? Object.fromEntries(
+              Object.entries(inspectingReport.measurements).map(([k, v]) => [
+                k,
+                typeof v === "object" ? JSON.stringify(v) : String(v ?? ""),
+              ])
+            )
+          : {};
+      setEditMeasurements(mObj);
+      setOfficialNotesInput(
+        inspectingReport.officialNotes ||
+          "Compiled and certified by Oversite Central Operations QA."
+      );
+    }
+  }, [inspectingReport]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -106,7 +130,13 @@ export default function AdminQaReportsPage() {
           method: "POST",
           credentials: "include",
           headers,
-          body: JSON.stringify({ officialNotes: officialNotesInput }),
+          body: JSON.stringify({
+            officialNotes: officialNotesInput,
+            summary: editSummary,
+            findings: editFindings,
+            measurements:
+              Object.keys(editMeasurements).length > 0 ? editMeasurements : undefined,
+          }),
         }
       );
       const json = await res.json();
@@ -218,11 +248,11 @@ export default function AdminQaReportsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto">
+        <div className="flex items-center gap-1 flex-wrap border-b border-[var(--border-color)] w-full pb-2">
           {[
             { id: "SUBMITTED", label: "Pending QA" },
-            { id: "UNDER_REVIEW", label: "Compiled (Client Review)" },
-            { id: "APPROVED", label: "Approved & Credited" },
+            { id: "UNDER_REVIEW", label: "Compiled" },
+            { id: "APPROVED", label: "Approved & Paid" },
             { id: "REJECTED", label: "Returned" },
             { id: "ALL", label: "All Reports" },
           ].map((tab) => (
@@ -230,7 +260,7 @@ export default function AdminQaReportsPage() {
               key={tab.id}
               type="button"
               onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                 statusFilter === tab.id
                   ? "bg-[var(--primary)] text-white"
                   : "bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-color)] hover:text-[var(--text-heading)]"
@@ -353,9 +383,11 @@ export default function AdminQaReportsPage() {
 
             <div className="grid grid-cols-3 gap-3 p-4 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs">
               <div>
-                <span className="text-[var(--text-muted)] block">Client Paid</span>
+                <span className="text-[var(--text-muted)] block">Report Status</span>
                 <strong className="text-sm text-[var(--text-heading)]">
-                  {formatCurrency(inspectingReport.clientPriceNgn)}
+                  {inspectingReport.status === "APPROVED"
+                    ? "Approved & Paid ✓"
+                    : inspectingReport.status.replace(/_/g, " ")}
                 </strong>
               </div>
               <div>
@@ -375,22 +407,111 @@ export default function AdminQaReportsPage() {
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-1">
-                <span className="font-bold text-[var(--text-heading)] uppercase tracking-wider text-[10px]">
-                  Executive Summary
-                </span>
-                <p className="text-[var(--text-body)]">
-                  {inspectingReport.summary || "No summary provided."}
-                </p>
+              <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-1.5">
+                <label className="font-bold text-[var(--text-heading)] uppercase tracking-wider text-[10px] block">
+                  Executive Summary (Editable by Admin)
+                </label>
+                <textarea
+                  rows={2}
+                  value={editSummary}
+                  onChange={(e) => setEditSummary(e.target.value)}
+                  className="w-full rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-2.5 text-xs text-[var(--text-heading)] focus:outline-none focus:border-[var(--primary)]"
+                />
               </div>
 
-              <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-1">
-                <span className="font-bold text-[var(--text-heading)] uppercase tracking-wider text-[10px]">
-                  Detailed Field Findings
-                </span>
-                <p className="text-[var(--text-body)] whitespace-pre-wrap">
-                  {inspectingReport.findings || "No detailed findings attached."}
-                </p>
+              <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-1.5">
+                <label className="font-bold text-[var(--text-heading)] uppercase tracking-wider text-[10px] block">
+                  Detailed Field Findings (Editable by Admin)
+                </label>
+                <textarea
+                  rows={3}
+                  value={editFindings}
+                  onChange={(e) => setEditFindings(e.target.value)}
+                  className="w-full rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-2.5 text-xs text-[var(--text-heading)] focus:outline-none focus:border-[var(--primary)]"
+                />
+              </div>
+
+              {Object.keys(editMeasurements).length > 0 && (
+                <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-2">
+                  <span className="font-bold text-[var(--text-heading)] uppercase tracking-wider text-[10px] block">
+                    Submitted Structured Inputs (Editable by Admin)
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {Object.entries(editMeasurements).map(([k, v]) => (
+                      <div
+                        key={k}
+                        className="px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] flex flex-col gap-1"
+                      >
+                        <label className="text-[10px] font-semibold text-[var(--text-muted)] uppercase">
+                          {k.replace(/([A-Z])/g, " $1").replace(/_/g, " ").trim()}
+                        </label>
+                        <input
+                          type="text"
+                          value={v}
+                          onChange={(e) =>
+                            setEditMeasurements((prev) => ({
+                              ...prev,
+                              [k]: e.target.value,
+                            }))
+                          }
+                          className="w-full h-7 px-2 rounded bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-heading)] focus:outline-none focus:border-[var(--primary)]"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {Array.isArray(inspectingReport.checklist) &&
+                inspectingReport.checklist.length > 0 && (
+                  <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-2">
+                    <span className="font-bold text-[var(--text-heading)] uppercase tracking-wider text-[10px] block">
+                      Deliverables Checklist ({inspectingReport.checklist.length})
+                    </span>
+                    <div className="space-y-1.5">
+                      {inspectingReport.checklist.map((item: any, idx: number) => {
+                        const label =
+                          typeof item === "string"
+                            ? item
+                            : item?.label || item?.title || JSON.stringify(item);
+                        const checked =
+                          typeof item === "object" ? Boolean(item?.checked ?? item?.status === "COMPLETED") : true;
+                        return (
+                          <div key={idx} className="flex items-center gap-2 text-xs text-[var(--text-heading)]">
+                            <span
+                              className={`w-4 h-4 rounded flex items-center justify-center text-[10px] font-bold ${
+                                checked
+                                  ? "bg-emerald-500/20 text-emerald-500"
+                                  : "bg-amber-500/20 text-amber-500"
+                              }`}
+                            >
+                              {checked ? "✓" : "•"}
+                            </span>
+                            <span>{label}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)]">
+                <div>
+                  <span className="text-xs font-bold text-[var(--text-heading)] block">
+                    Official Watermarked PDF Preview
+                  </span>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    Ref: {inspectingReport.watermarkCode || "Pending Compilation"}
+                  </span>
+                </div>
+                <a
+                  href={`/api/v1/reports/${inspectingReport.id}/pdf`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-white text-xs font-semibold hover:opacity-90"
+                >
+                  Open PDF Preview
+                </a>
               </div>
 
               {Array.isArray(inspectingReport.media) &&

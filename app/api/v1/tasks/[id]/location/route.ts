@@ -86,19 +86,39 @@ export const POST = withAuth<{ id: string }>(
         }
       }
 
+      const existingFormData =
+        task.formData && typeof task.formData === "object"
+          ? (task.formData as Record<string, any>)
+          : {};
+
+      const prevHistory: Array<{ lat: number; lng: number; ts: string }> = Array.isArray(
+        existingFormData.liveLocation?.routeHistory
+      )
+        ? existingFormData.liveLocation.routeHistory
+        : [];
+
+      const nowIso = new Date().toISOString();
+      const distanceKm =
+        distanceMeters !== null ? Number((distanceMeters / 1000).toFixed(2)) : null;
+      const etaMinutes =
+        distanceKm !== null ? Math.max(1, Math.round((distanceKm / 25) * 60)) : null;
+
+      const routeHistory = [
+        ...prevHistory.slice(-49),
+        { lat: numLat, lng: numLng, ts: nowIso },
+      ];
+
       const liveLocation = {
         active: true,
         latitude: numLat,
         longitude: numLng,
         accuracy: Number.isFinite(accuracy) ? Math.round(accuracy!) : null,
         distanceMeters,
-        updatedAt: new Date().toISOString(),
+        distanceKm,
+        etaMinutes,
+        routeHistory,
+        updatedAt: nowIso,
       };
-
-      const existingFormData =
-        task.formData && typeof task.formData === "object"
-          ? (task.formData as Record<string, any>)
-          : {};
 
       const nextStatus =
         distanceMeters !== null &&

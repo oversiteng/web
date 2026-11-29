@@ -887,7 +887,7 @@ export default function PropertyDetailPage() {
 
           <Link
             href={`/vulnerability?propertyId=${property.id}`}
-            className="py-3.5 px-4 rounded-xl bg-[#22b14c] hover:bg-[#1e9e43] text-white font-bold text-[14px] text-center transition-all shadow-md active:scale-[0.98]"
+            className="py-3.5 px-4 rounded-full bg-[#22b14c] hover:bg-[#1e9e43] text-white font-bold text-[14px] text-center transition-all shadow-md active:scale-[0.98]"
           >
             Vulnerability Test
           </Link>

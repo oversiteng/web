@@ -93,6 +93,45 @@ export const GET = withAuth(
         .where(eq(agentProfiles.isAvailable, true));
       const onlineAgentsCount = Number(onlineAgentsResult[0]?.count || 0);
 
+      // 4b. High-level Platform Counts (Total Users, Total Agents, In-Progress Tasks, Completed Tasks)
+      const [
+        totalUsersRes,
+        totalAgentsRes,
+        inProgressTasksRes,
+        completedTasksRes,
+      ] = await Promise.all([
+        db
+          .select({ count: sql<number>`count(*)` })
+          .from(users)
+          .where(eq(users.role, "USER")),
+        db
+          .select({ count: sql<number>`count(*)` })
+          .from(users)
+          .where(eq(users.role, "AGENT")),
+        db
+          .select({ count: sql<number>`count(*)` })
+          .from(tasks)
+          .where(
+            inArray(tasks.status, [
+              "MATCHED",
+              "AGENT_EN_ROUTE",
+              "AGENT_ON_SITE",
+              "IN_PROGRESS",
+              "REPORT_SUBMITTED",
+              "UNDER_REVIEW",
+            ])
+          ),
+        db
+          .select({ count: sql<number>`count(*)` })
+          .from(tasks)
+          .where(eq(tasks.status, "COMPLETED")),
+      ]);
+
+      const totalUsersCount = Number(totalUsersRes[0]?.count || 0);
+      const totalAgentsCount = Number(totalAgentsRes[0]?.count || 0);
+      const tasksInProgressCount = Number(inProgressTasksRes[0]?.count || 0);
+      const completedTasksCount = Number(completedTasksRes[0]?.count || 0);
+
       // 5. Actionable Queue Counters
       const [
         pendingQaResult,
@@ -149,7 +188,63 @@ export const GET = withAuth(
         };
       });
 
-      // 7. Recent Activity Stream from latest tasks
+      // 7. Real Trend Series (12m, 30d, 7d) from actual DB createdAt timestamps
+      const [allTaskDates, allAgentDates] = await Promise.all([
+        db.select({ createdAt: tasks.createdAt }).from(tasks),
+        db
+          .select({ createdAt: users.createdAt })
+          .from(users)
+          .where(eq(users.role, "AGENT")),
+      ]);
+
+      const now = new Date();
+      const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+      const buildSeries = (dates: { createdAt: Date }[]) => {
+        // 12m (current year Jan..Dec)
+        const year = now.getFullYear();
+        const m12 = monthNames.map((label, mIdx) => ({
+          label,
+          value: dates.filter((d) => {
+            const dt = new Date(d.createdAt);
+            return dt.getFullYear() === year && dt.getMonth() === mIdx;
+          }).length,
+        }));
+
+        // 30d (4 weekly buckets W1..W4 ending today)
+        const msDay = 86400000;
+        const m30 = [0, 1, 2, 3].map((wIdx) => {
+          const startMs = now.getTime() - (4 - wIdx) * 7 * msDay;
+          const endMs = now.getTime() - (3 - wIdx) * 7 * msDay;
+          return {
+            label: `W${wIdx + 1}`,
+            value: dates.filter((d) => {
+              const t = new Date(d.createdAt).getTime();
+              return t >= startMs && t < endMs;
+            }).length,
+          };
+        });
+
+        // 7d (last 7 days ending today)
+        const m7 = Array.from({ length: 7 }, (_, i) => {
+          const dt = new Date(now.getTime() - (6 - i) * msDay);
+          const dayKey = dt.toDateString();
+          return {
+            label: dayNames[dt.getDay()],
+            value: dates.filter((d) => new Date(d.createdAt).toDateString() === dayKey).length,
+          };
+        });
+
+        return { "12m": m12, "30d": m30, "7d": m7 };
+      };
+
+      const trends = {
+        tasks: buildSeries(allTaskDates),
+        operatives: buildSeries(allAgentDates),
+      };
+
+      // 8. Recent Activity Stream from latest tasks
       const latestTasks = await db
         .select()
         .from(tasks)
@@ -172,12 +267,22 @@ export const GET = withAuth(
         };
       });
 
-      const analytics: AdminAnalyticsData = {
+      const analytics: AdminAnalyticsData & {
+        trends: typeof trends;
+        totalUsersCount: number;
+        totalAgentsCount: number;
+        tasksInProgressCount: number;
+        completedTasksCount: number;
+      } = {
         totalGmvNgn: totalClientRevenueNgn,
         totalClientRevenueNgn,
         totalAgentPayoutsNgn,
         netPlatformMarginNgn,
         activeGroundTasks,
+        totalUsersCount,
+        totalAgentsCount,
+        tasksInProgressCount,
+        completedTasksCount,
         verifiedAgentsCount,
         onlineAgentsCount,
         pendingQaAudits,
@@ -187,6 +292,7 @@ export const GET = withAuth(
         activeDisputesCount,
         moduleUtilization,
         recentActivityStream,
+        trends,
       };
 
       return NextResponse.json<ApiResponse<AdminAnalyticsData>>({

@@ -222,7 +222,7 @@ export const POST = withAuth(
           createdAt: users.createdAt,
         });
 
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://oversite.Vc";
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://oversite.ng";
       const emailSubject = `Oversite Admin Credentials — ${deptDef.label}`;
       const emailBody = `Hello ${name},\n\nYou have been provisioned as an Oversite Administrator under the ${deptDef.label} department.\n\n1. Sign in at: ${appUrl}/admin/login\n2. Official Email: ${email}\n3. Temporary Password: ${tempPassword}\n\nUpon your first login, you will be required to update your password. Once updated, the Super Admin will approve your account and activate your departmental workspace.\n\nStrict Security Policy: No admin may copy, export, or download platform data of any kind.`;
 

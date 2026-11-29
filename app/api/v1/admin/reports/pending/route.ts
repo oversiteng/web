@@ -34,6 +34,7 @@ export const GET = withAuth(
           findings: taskReports.findings,
           checklist: taskReports.checklist,
           measurements: taskReports.measurements,
+          metadata: taskReports.metadata,
           incidentalExpenses: taskReports.incidentalExpenses,
           severity: taskReports.severity,
           completionPct: taskReports.completionPct,
@@ -66,6 +67,9 @@ export const GET = withAuth(
         });
         return {
           ...r,
+          measurements:
+            r.measurements ||
+            ((r.metadata as Record<string, any>)?.structuredInputs ?? null),
           operativeCode: formatOperativeCode(r.agentId),
           clientPriceNgn: dual.clientPriceNgn,
           agentPayoutNgn: dual.agentPayoutNgn,
