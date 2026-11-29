@@ -3147,3 +3147,100 @@ GET /api/v1/geo?address=Plot+14+Idejo+Street+Victoria+Island+Lagos&compareLat=6.
   "message": "KYC documentation submitted successfully for compliance review."
 }
 ```
+
+
+---
+
+## Module 13: New & Updated Endpoints (Mobile Sync Changelog — Nov 2026)
+
+This section lists all **newly added** and **updated** endpoints from the Nov 2026 security, workflow, PDF, property, and credit-ledger upgrades so mobile clients can stay 100% aligned.
+
+### 13.1 NEW Endpoints
+
+#### 1. `GET /api/v1/credits` — Dual-Pool Subscription & Credit Ledger
+* **Access Level:** Authenticated (`USER`, `ADMIN`, `SUPER_ADMIN`; Admins may pass `?userId=<uuid>`)
+* **Behavior:** Automatically enforces monthly non-rollover expiry (`MONTHLY_EXPIRY`) and renews active monthly grants (`SUBSCRIPTION_GRANT`) on cycle rollover. Top-up credits (`TOP_UP`) never expire.
+* **Response (200 OK):**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "sub-uuid",
+    "userId": "user-uuid",
+    "tier": "PRO",
+    "status": "ACTIVE",
+    "monthlyCreditsAllowance": 50,
+    "monthlyCreditsRemaining": 35,
+    "topUpCreditsBalance": 20,
+    "totalAvailableCredits": 55,
+    "currentPeriodStart": "2026-11-01T00:00:00.000Z",
+    "currentPeriodEnd": "2026-12-01T00:00:00.000Z",
+    "autoRenew": true,
+    "recentLedger": [
+      {
+        "id": "ledger-uuid",
+        "pool": "MONTHLY",
+        "entryType": "TASK_SPEND",
+        "delta": -15,
+        "balanceAfter": 35,
+        "taskId": "task-uuid",
+        "note": "Spent 15 monthly credit(s) on task.",
+        "createdAt": "2026-11-29T12:00:00.000Z"
+      }
+    ]
+  }
+}
+```
+
+#### 2. `POST /api/v1/credits/topup` — Top-Up Credits / Activate Subscription Tier
+* **Access Level:** `ADMIN`, `SUPER_ADMIN`
+* **Request Body (Top-Up):** `{ "userId": "<uuid>", "amount": 25, "reference": "OVS-TOPUP-123", "note": "Top-up pack" }`
+* **Request Body (Activate Tier):** `{ "userId": "<uuid>", "activateTier": "PRO" }` (`FREE` | `BASIC` | `PRO` | `ENTERPRISE`)
+
+#### 3. `POST /api/v1/tasks/:id/rate` — Client Rates Completed Task
+* **Access Level:** Authenticated (Task Owner or Admin)
+* **Request Body:** `{ "rating": 5, "feedback": "Thorough and timely inspection." }` (`rating`: 1–5)
+* **Behavior:** Saves `formData.clientRating` and updates the assigned agent's rolling average `agent_profiles.rating`.
+
+#### 4. `GET /api/v1/tasks/:id/milestones/:milestoneId/pdf` — Milestone PDF Stream
+* **Access Level:** Authenticated (Task Owner, Assigned Agent, or Admin)
+* **Query Params:** `?download=1` (attachment download; default is `inline`)
+* **Response:** `application/pdf` binary stream.
+
+#### 5. `GET /api/v1/admin/chats/stream` — Live Admin Moderation SSE Stream
+* **Access Level:** `ADMIN`, `SUPER_ADMIN`
+* **Response:** `text/event-stream` subscribed to `admin:chat:moderation` with 25s heartbeats.
+
+#### 6. `GET / PATCH /api/v1/admin/pricing` — Platform Pricing, Credits & Cancellation Policy
+* **Access Level:** `ADMIN`, `SUPER_ADMIN`
+* **Response / Body:** `{ "creditUnitPriceNgn": 1000, "modules": [...], "subscriptionTiers": [...], "cancellationPolicy": { "fullRefundWindowHours": 2, "inProgressRefundPct": 50, "agentMobilizationCompPct": 35 } }`
+
+#### 7. `GET /api/v1/admin/properties`, `GET / PATCH /api/v1/admin/properties/:id`, `POST /api/v1/admin/properties/:id/dispense`
+* **Access Level:** `ADMIN`, `SUPER_ADMIN`
+* **Notes:** Manage all listed properties, assign property managers, set `recurringCadence` (`MONTHLY`, `BI_MONTHLY`, `TRI_MONTHLY`, `QUARTERLY`, `SEMI_ANNUALLY`, `ANNUALLY`), and dispense subscription-included tasks (`BUILDING_MATERIAL_COST`, `COMMUNITY_UPDATE`, `VULNERABILITY_TEST` [OWNED-only]).
+
+---
+
+### 13.2 UPDATED Endpoints (Mobile-Relevant Changes)
+
+| Endpoint | What Changed |
+|---|---|
+| **`POST /api/v1/auth/register`** | Now creates an active DB/Redis session (`createSession()`) immediately so subsequent authenticated calls work right away. Also maps agent tiers `"LEGAL"` → `"LEGAL_COUNSEL"` and `"TECHNICAL"` → `"TECHNICAL_SUPERVISOR"`. |
+| **`POST /api/v1/auth/logout`** | Now revokes the active session token in both PostgreSQL (`user_sessions`) and Redis. Revoked Bearer tokens immediately return `401`. |
+| **`POST /api/v1/auth/otp/verify` & `/reset-password`** | Removed hardcoded `"000000"` OTP bypass; real emailed 6-digit OTP is strictly required. |
+| **`POST /api/v1/agent/wallet/pin`** | If a withdrawal PIN already exists, `currentPin` is now strictly required (`400 CURRENT_PIN_REQUIRED` if omitted, `403 INVALID_PIN` if wrong). |
+| **`GET /api/v1/media`** | **Breaking for unauthenticated requests**: Now requires `Authorization: Bearer <token>` or auth cookie (`401` if missing) and returns `Cache-Control: private, no-store`. |
+| **`GET /api/v1/tasks`** | Now supports comma-separated `?status=` filters (e.g., `?status=PENDING,MATCHED`). |
+| **`GET /api/v1/tasks/:id`** | Enforces ownership/assignment authorization (`403` for unrelated users; agents may preview unassigned `PENDING` tasks). Returns `executionBlueprint` (including `usesMilestones`, `expectedAgentInputs` with `options[]` for `select` fields, `deliverablesChecklist`, `evidenceSlots`). |
+| **`POST /api/v1/tasks/:id/accept`** | Now requires `role === "AGENT"` (or Admin) with **`kycStatus === "VERIFIED"`** (`403 KYC_REQUIRED` otherwise) and rejects `"DRAFT"` tasks. |
+| **`POST /api/v1/tasks/:id/respond`** | Enforces `task.agentId === user.sub` (`403` otherwise). |
+| **`POST /api/v1/tasks/:id/location`** | Now returns and persists `distanceKm`, `etaMinutes`, and a 50-point `routeHistory` (`[{ lat, lng, ts }]`) in `tasks.formData.liveLocation`. |
+| **`POST /api/v1/tasks/:id/reports`** | Canonical report submission endpoint (replaces legacy `/api/v1/reports/submit`). Persists `metadata.structuredInputs` into `measurements`, attaches `report_media`, and inserts a `PENDING_REVIEW` `FINAL_SUBMISSION` card into `task_chats` (no premature client notification before Admin review). |
+| **`POST /api/v1/tasks/:id/reports/:reportId/approve`** | Now enforces **`400 INCOMPLETE_MILESTONES`** if any milestone is not `COMPLETED`, prevents double wallet credits via `agentWalletCreditedAt` (`409 ALREADY_APPROVED`), and auto-publishes approved property task summaries to `properties.intelTimeline`. |
+| **`POST /api/v1/admin/tasks/:id/reports/:reportId/compile`** | Now accepts optional Admin edits (`summary`, `findings`, `measurements`, `officialNotes`) and uploads the real watermarked PDF to S3. |
+| **`GET /api/v1/reports/:id/pdf`** | Now embeds **all task milestones** (notes, structured data, and milestone photos), **verified photographic evidence** (with GPS), **formatted measurements/structuredInputs**, and the **Oversite logo watermark** on every page. |
+| **`GET /api/v1/agents` & `GET /api/v1/agents/:id`** | Strips `ninId` and `nbaNumber` for non-admin/non-owner callers. |
+| **`PATCH / DELETE /api/v1/properties/:id`** | `PATCH` preserves `__meta` (`ownershipType`, `baselinePhotos`, `intelTimeline`). `DELETE` safely unlinks `tasks.propertyId = NULL` before deleting. |
+| **`POST /api/v1/chat/:taskId/messages` & `POST /api/v1/admin/chats/:messageId/moderate`** | `PENDING_REVIEW` messages never leak to recipients before approval; `APPROVE`/`REFINE` publishes live `message` + `message_moderated` SSE events; `REJECT` records a `POLICY_STRIKE` on the sender's account and sends an `ALERT` notification. |
+| **`GET / PATCH /api/v1/admin/users/:id`** | Supports `bankVerificationStatus` (`VERIFIED` \| `WARNING` \| `REJECTED`), `personalManagerId`, surfaces `POLICY_STRIKE` entries in `agentStats.ratingsAndReports`, and sends detailed personalized emails. |
+| **`GET /api/v1/admin/analytics/overview`** | Now returns real DB-aggregated `trends` (`12m`, `30d`, `7d`) plus `totalUsersCount`, `totalAgentsCount`, `tasksInProgressCount`, and `completedTasksCount`. |
