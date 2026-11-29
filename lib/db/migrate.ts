@@ -452,6 +452,40 @@ export async function ensureDatabaseMigrated(): Promise<void> {
         `CREATE UNIQUE INDEX IF NOT EXISTS "user_notification_prefs_user_unique" ON "user_notification_preferences" ("user_id");`,
         `CREATE INDEX IF NOT EXISTS "user_notification_prefs_user_idx" ON "user_notification_preferences" ("user_id");`,
 
+        // ─── 13b. Subscriptions & Dual-Pool Credit Ledger ────────────────────
+        `CREATE TABLE IF NOT EXISTS "user_subscriptions" (
+          "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+          "user_id" uuid NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
+          "tier" varchar(30) DEFAULT 'FREE' NOT NULL,
+          "status" varchar(30) DEFAULT 'ACTIVE' NOT NULL,
+          "monthly_credits_allowance" integer DEFAULT 0 NOT NULL,
+          "monthly_credits_remaining" integer DEFAULT 0 NOT NULL,
+          "top_up_credits_balance" integer DEFAULT 0 NOT NULL,
+          "current_period_start" timestamp with time zone DEFAULT now() NOT NULL,
+          "current_period_end" timestamp with time zone DEFAULT now() NOT NULL,
+          "auto_renew" boolean DEFAULT true NOT NULL,
+          "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+          "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+        );`,
+        `CREATE UNIQUE INDEX IF NOT EXISTS "user_subscriptions_user_unique" ON "user_subscriptions" ("user_id");`,
+        `CREATE INDEX IF NOT EXISTS "user_subscriptions_tier_idx" ON "user_subscriptions" ("tier");`,
+
+        `CREATE TABLE IF NOT EXISTS "credit_ledger" (
+          "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+          "user_id" uuid NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
+          "pool" varchar(20) NOT NULL,
+          "entry_type" varchar(40) NOT NULL,
+          "delta" integer NOT NULL,
+          "balance_after" integer NOT NULL,
+          "task_id" uuid REFERENCES "tasks"("id") ON DELETE SET NULL,
+          "reference" varchar(120),
+          "note" text,
+          "created_at" timestamp with time zone DEFAULT now() NOT NULL
+        );`,
+        `CREATE INDEX IF NOT EXISTS "credit_ledger_user_idx" ON "credit_ledger" ("user_id");`,
+        `CREATE INDEX IF NOT EXISTS "credit_ledger_user_created_idx" ON "credit_ledger" ("user_id", "created_at");`,
+        `CREATE INDEX IF NOT EXISTS "credit_ledger_task_idx" ON "credit_ledger" ("task_id");`,
+
         // ─── 14. Email index & lowercasing ───────────────────────────────────
         `DO $$ BEGIN
           DELETE FROM "agent_profiles" WHERE "user_id" IN (

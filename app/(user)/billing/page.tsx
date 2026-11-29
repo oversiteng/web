@@ -49,6 +49,7 @@ export default function BillingPage() {
 
   const [methods, setMethods] = useState<SavedPaymentMethod[]>([]);
   const [history, setHistory] = useState<PaymentHistoryItem[]>([]);
+  const [creditWallet, setCreditWallet] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -67,9 +68,10 @@ export default function BillingPage() {
         const headers: Record<string, string> = {};
         if (token) headers["Authorization"] = `Bearer ${token}`;
 
-        const [methodsRes, historyRes] = await Promise.all([
+        const [methodsRes, historyRes, creditsRes] = await Promise.all([
           fetch("/api/v1/payments/methods", { credentials: "include", headers }),
           fetch("/api/v1/payments/history?limit=3", { credentials: "include", headers }),
+          fetch("/api/v1/credits", { credentials: "include", headers }),
         ]);
 
         const methodsJson = await methodsRes.json();
@@ -80,6 +82,11 @@ export default function BillingPage() {
         const historyJson = await historyRes.json();
         if (historyJson.success && Array.isArray(historyJson.data)) {
           setHistory(historyJson.data);
+        }
+
+        const creditsJson = await creditsRes.json().catch(() => ({}));
+        if (creditsJson.success && creditsJson.data) {
+          setCreditWallet(creditsJson.data);
         }
       } catch (err) {
         console.error("Failed to load billing data:", err);
@@ -127,9 +134,85 @@ export default function BillingPage() {
             Current plan
           </span>
           <span className="px-3 py-1 rounded-full bg-[var(--primary-light)] text-[var(--primary)] border border-[var(--primary)]/30 text-[12px] font-medium">
-            Starter plan
+            {creditWallet?.tier ? `${creditWallet.tier} Plan` : "Free Plan"}
           </span>
         </div>
+
+        {/* Dual-Pool Credit Wallet */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 my-4">
+          <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Monthly Credits
+              </span>
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                No Rollover
+              </span>
+            </div>
+            <div className="text-2xl font-bold text-[var(--text-heading)] mt-2">
+              {creditWallet?.monthlyCreditsRemaining ?? 0}
+              <span className="text-xs font-medium text-[var(--text-muted)] ml-1">
+                / {creditWallet?.monthlyCreditsAllowance ?? 0} credits
+              </span>
+            </div>
+            <p className="text-[11px] text-[var(--text-muted)] mt-1">
+              {creditWallet?.currentPeriodEnd
+                ? `Resets ${new Date(creditWallet.currentPeriodEnd).toLocaleDateString()}`
+                : "Used first before top-up credits"}
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Top-Up Credits
+              </span>
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                Never Expire
+              </span>
+            </div>
+            <div className="text-2xl font-bold text-[var(--primary)] mt-2">
+              {creditWallet?.topUpCreditsBalance ?? 0}
+              <span className="text-xs font-medium text-[var(--text-muted)] ml-1">
+                credits
+              </span>
+            </div>
+            <p className="text-[11px] text-[var(--text-muted)] mt-1">
+              Acquired top-ups &amp; refunds roll over indefinitely
+            </p>
+          </div>
+        </div>
+
+        {/* Live Credit Ledger */}
+        {Array.isArray(creditWallet?.recentLedger) && creditWallet.recentLedger.length > 0 && (
+          <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] p-4 mb-5 space-y-2.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              Recent Credit Ledger
+            </h3>
+            <div className="divide-y divide-[var(--border-color)]/60">
+              {creditWallet.recentLedger.slice(0, 6).map((entry: any) => (
+                <div key={entry.id} className="py-2 flex items-center justify-between gap-3 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[var(--text-heading)] truncate">
+                      {entry.note || entry.entryType.replace(/_/g, " ")}
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      {entry.pool === "MONTHLY" ? "Monthly Pool" : "Top-Up Pool"} ·{" "}
+                      {new Date(entry.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <span
+                    className={`font-bold shrink-0 ${
+                      entry.delta >= 0 ? "text-emerald-500" : "text-red-500"
+                    }`}
+                  >
+                    {entry.delta >= 0 ? `+${entry.delta}` : entry.delta} cr
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="flex items-baseline mb-2">
           <span className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-heading)]">

@@ -724,3 +724,62 @@ export const waitlist = pgTable(
     index("waitlist_interest_idx").on(table.interest),
   ],
 );
+
+// User Subscriptions & Dual-Pool Credit Wallet (Monthly Non-Rollover + Acquired Top-Up)
+export const userSubscriptions = pgTable(
+  "user_subscriptions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tier: varchar("tier", { length: 30 }).notNull().default("FREE"), // FREE | BASIC | PRO | ENTERPRISE
+    status: varchar("status", { length: 30 }).notNull().default("ACTIVE"), // ACTIVE | PAST_DUE | CANCELLED
+    monthlyCreditsAllowance: integer("monthly_credits_allowance").notNull().default(0),
+    monthlyCreditsRemaining: integer("monthly_credits_remaining").notNull().default(0),
+    topUpCreditsBalance: integer("top_up_credits_balance").notNull().default(0),
+    currentPeriodStart: timestamp("current_period_start", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    currentPeriodEnd: timestamp("current_period_end", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    autoRenew: boolean("auto_renew").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("user_subscriptions_user_unique").on(table.userId),
+    index("user_subscriptions_tier_idx").on(table.tier),
+  ],
+);
+
+// Immutable Credit Ledger (tracks grants, non-rollover expiries, top-ups, task spends & refunds)
+export const creditLedger = pgTable(
+  "credit_ledger",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    pool: varchar("pool", { length: 20 }).notNull(), // MONTHLY | TOP_UP
+    entryType: varchar("entry_type", { length: 40 }).notNull(), // SUBSCRIPTION_GRANT | MONTHLY_EXPIRY | TOP_UP_PURCHASE | TASK_SPEND | TASK_REFUND | ADMIN_ADJUSTMENT
+    delta: integer("delta").notNull(), // positive for credit, negative for debit
+    balanceAfter: integer("balance_after").notNull(),
+    taskId: uuid("task_id").references(() => tasks.id, { onDelete: "set null" }),
+    reference: varchar("reference", { length: 120 }),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("credit_ledger_user_idx").on(table.userId),
+    index("credit_ledger_user_created_idx").on(table.userId, table.createdAt),
+    index("credit_ledger_task_idx").on(table.taskId),
+  ],
+);
