@@ -1980,11 +1980,11 @@ export default function AdminUsersKycPage() {
               <div className="flex items-center gap-4 shrink-0">
                 <div className="text-right">
                   <p className="text-2xl font-extrabold text-[var(--primary)]">
-                    {Number(userDetail.agentStats?.rating || 5).toFixed(2)} ★
+                    {Number(userDetail.agentStats?.rating ?? 0).toFixed(2)} ★
                   </p>
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    {userDetail.agentStats?.completionRate || 100}% completion ·{" "}
-                    {userDetail.agentStats?.disputedTasks || 0} disputes
+                    {userDetail.agentStats?.completionRate ?? 0}% completion ·{" "}
+                    {userDetail.agentStats?.disputedTasks ?? 0} disputes
                   </p>
                 </div>
               </div>

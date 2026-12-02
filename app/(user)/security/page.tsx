@@ -64,7 +64,8 @@ export default function SecurityPage() {
   const [show2FASetupModal, setShow2FASetupModal] = useState(false);
   const [setupStep, setSetupStep] = useState<"enter_code" | "success">("enter_code");
   const [twoFactorCode, setTwoFactorCode] = useState("");
-  const [twoFactorTimer, setTwoFactorTimer] = useState(30);
+  const [twoFactorTimer, setTwoFactorTimer] = useState(60);
+  const [isSending2FACode, setIsSending2FACode] = useState(false);
   const [isVerifying2FA, setIsVerifying2FA] = useState(false);
   const [twoFactorError, setTwoFactorError] = useState<string | null>(null);
   const [show2FADisableModal, setShow2FADisableModal] = useState(false);
@@ -197,15 +198,44 @@ export default function SecurityPage() {
     return () => clearInterval(interval);
   }, [show2FASetupModal, twoFactorTimer]);
 
+  // ── 2FA OTP Dispatch ──
+  const send2FAOtp = async () => {
+    const email = user?.email?.trim();
+    if (!email) {
+      setTwoFactorError("Unable to identify your account email. Please refresh and try again.");
+      return;
+    }
+    setIsSending2FACode(true);
+    setTwoFactorError(null);
+    try {
+      const res = await fetch("/api/v1/auth/otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: email, action: "RESEND" }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        setTwoFactorError(json?.error?.message || "Failed to send verification code. Please try again.");
+      } else {
+        setTwoFactorTimer(60);
+      }
+    } catch {
+      setTwoFactorError("Network error while sending verification code.");
+    } finally {
+      setIsSending2FACode(false);
+    }
+  };
+
   // ── 2FA Toggle Handling ──
   const handleToggle2FAClick = (nextVal: boolean) => {
     if (nextVal) {
-      // Opening setup flow
+      // Opening setup flow & dispatching real 6-digit OTP
       setTwoFactorCode("");
       setTwoFactorError(null);
-      setTwoFactorTimer(30);
+      setTwoFactorTimer(60);
       setSetupStep("enter_code");
       setShow2FASetupModal(true);
+      void send2FAOtp();
     } else {
       // Disabling confirmation
       setShow2FADisableModal(true);
@@ -213,35 +243,60 @@ export default function SecurityPage() {
   };
 
   const handleVerifyAndEnable2FA = async () => {
-    if (twoFactorCode.trim().length < 4) {
-      setTwoFactorError("Please enter a valid 6-digit code.");
+    const cleanCode = twoFactorCode.trim();
+    if (cleanCode.length !== 6) {
+      setTwoFactorError("Please enter the full 6-digit verification code.");
+      return;
+    }
+    const email = user?.email?.trim();
+    if (!email) {
+      setTwoFactorError("Unable to identify your account email. Please refresh and try again.");
       return;
     }
     setTwoFactorError(null);
     setIsVerifying2FA(true);
 
     try {
-      const token = await getStoredToken();
-      if (token) {
-        const headers = {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        };
-        await Promise.all([
-          fetch("/api/v1/users/me/2fa", {
-            method: "POST",
-            credentials: "include",
-            headers,
-            body: JSON.stringify({ enable: true }),
-          }),
-          fetch("/api/v1/users/me/settings", {
-            method: "PATCH",
-            credentials: "include",
-            headers,
-            body: JSON.stringify({ twoFactorEnabled: true }),
-          }),
-        ]);
+      // Step 1: Verify the real 6-digit OTP against Redis/DB before enabling 2FA
+      const verifyRes = await fetch("/api/v1/auth/otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: email, code: cleanCode }),
+      });
+      const verifyJson = await verifyRes.json().catch(() => ({}));
+      if (!verifyRes.ok || !verifyJson.success) {
+        setTwoFactorError(
+          verifyJson?.error?.message || "Invalid or expired verification code. Please try again."
+        );
+        return;
       }
+
+      // Step 2: Persist 2FA enabled state on the user account
+      const token = await getStoredToken();
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      };
+      const [twoFaRes] = await Promise.all([
+        fetch("/api/v1/users/me/2fa", {
+          method: "POST",
+          credentials: "include",
+          headers,
+          body: JSON.stringify({ enable: true }),
+        }),
+        fetch("/api/v1/users/me/settings", {
+          method: "PATCH",
+          credentials: "include",
+          headers,
+          body: JSON.stringify({ twoFactorEnabled: true }),
+        }),
+      ]);
+      const twoFaJson = await twoFaRes.json().catch(() => ({}));
+      if (!twoFaRes.ok || !twoFaJson.success) {
+        setTwoFactorError(twoFaJson?.error?.message || "Failed to enable 2FA. Please try again.");
+        return;
+      }
+
       setTwoFactorEnabled(true);
       setSetupStep("success");
     } catch {
@@ -662,10 +717,12 @@ export default function SecurityPage() {
                     ) : (
                       <button
                         type="button"
-                        onClick={() => setTwoFactorTimer(30)}
-                        className="font-bold text-[var(--primary)] hover:underline flex items-center gap-1 cursor-pointer"
+                        disabled={isSending2FACode}
+                        onClick={() => void send2FAOtp()}
+                        className="font-bold text-[var(--primary)] hover:underline flex items-center gap-1 cursor-pointer disabled:opacity-50"
                       >
-                        <RefreshCw className="w-3 h-3" /> Resend Code
+                        <RefreshCw className={`w-3 h-3 ${isSending2FACode ? "animate-spin" : ""}`} />{" "}
+                        {isSending2FACode ? "Sending..." : "Resend Code"}
                       </button>
                     )}
                   </div>
@@ -673,7 +730,7 @@ export default function SecurityPage() {
                   <div className="pt-2">
                     <button
                       type="button"
-                      disabled={twoFactorCode.length < 4 || isVerifying2FA}
+                      disabled={twoFactorCode.trim().length !== 6 || isVerifying2FA || isSending2FACode}
                       onClick={handleVerifyAndEnable2FA}
                       className="w-full py-3.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold text-xs transition-all shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                     >

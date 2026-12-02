@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ChevronRight, FileCheck } from "lucide-react";
+import { TaskTurnaroundInput } from "@/components/tasks/TaskTurnaroundInput";
 
 interface LegalConsent {
   accurateConfirmed?: boolean;
@@ -56,6 +57,10 @@ export default function LegalOrderReviewPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [createdTaskId, setCreatedTaskId] = useState<string | null>(null);
+  const [turnaround, setTurnaround] = useState<{ mode: "hours" | "date"; hours?: number; targetDate?: string }>({
+    mode: "hours",
+    hours: 48,
+  });
 
   useEffect(() => {
     // Read from sessionStorage or query parameters
@@ -118,6 +123,8 @@ export default function LegalOrderReviewPage() {
           caseSummary: draft?.summary || "Legal advisory consultation",
           priceNgn: totalAmount,
           propertyId: draft?.propertyId || undefined,
+          requestedHours: turnaround.mode === "hours" ? turnaround.hours : undefined,
+          requestedDeliveryDate: turnaround.mode === "date" && turnaround.targetDate ? turnaround.targetDate : undefined,
           formData: {
             legalDomain,
             legalType: entityType,
@@ -295,6 +302,16 @@ export default function LegalOrderReviewPage() {
             <span className="text-[var(--text-muted)]">Charge</span>
             <span className="font-semibold text-[var(--text-heading)]">₦{charge.toLocaleString()}</span>
           </div>
+        </div>
+
+        {/* Expected Delivery Turnaround */}
+        <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 mt-4 shadow-xs">
+          <TaskTurnaroundInput
+            defaultHours={48}
+            valueHours={turnaround.hours}
+            valueDate={turnaround.targetDate}
+            onChange={setTurnaround}
+          />
         </div>
       </div>
 

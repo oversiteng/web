@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ChevronRight } from "lucide-react";
+import { TaskTurnaroundInput } from "@/components/tasks/TaskTurnaroundInput";
 
 interface DiligenceDraft {
   subjectType?: "individual" | "business";
@@ -28,6 +29,10 @@ export default function DueDiligenceOrderReviewPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [createdTaskId, setCreatedTaskId] = useState<string | null>(null);
+  const [turnaround, setTurnaround] = useState<{ mode: "hours" | "date"; hours?: number; targetDate?: string }>({
+    mode: "hours",
+    hours: 48,
+  });
 
   useEffect(() => {
     try {
@@ -108,6 +113,8 @@ export default function DueDiligenceOrderReviewPage() {
           title: `Due Diligence: ${taskTitle}`,
           description: `Subject/Location: ${locationWhere}\nTime Window: ${timeWindow}\nReport: ${reportDelivery}\nRC/NIN: ${draft?.rcNin || "N/A"}\nPhone: ${draft?.phoneNumber || "N/A"}\nNotes: ${draft?.specificNotes || "None"}`,
           priceNgn: pricing.total,
+          requestedHours: turnaround.mode === "hours" ? turnaround.hours : undefined,
+          requestedDeliveryDate: turnaround.mode === "date" && turnaround.targetDate ? turnaround.targetDate : undefined,
         }),
       });
 
@@ -216,6 +223,16 @@ export default function DueDiligenceOrderReviewPage() {
               ₦{pricing.charge.toLocaleString()}
             </span>
           </div>
+        </div>
+
+        {/* ── Card 3: Expected Delivery Turnaround ── */}
+        <div className="rounded-[22px] bg-(--bg-card) border border-(--border-color) p-5 mt-4 shadow-xs">
+          <TaskTurnaroundInput
+            defaultHours={48}
+            valueHours={turnaround.hours}
+            valueDate={turnaround.targetDate}
+            onChange={setTurnaround}
+          />
         </div>
       </div>
 

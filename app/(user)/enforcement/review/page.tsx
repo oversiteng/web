@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ChevronRight } from "lucide-react";
+import { TaskTurnaroundInput } from "@/components/tasks/TaskTurnaroundInput";
 
 interface EnforcementDraft {
   fullName?: string;
@@ -37,6 +38,10 @@ export default function LawEnforcementReviewPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [createdTaskId, setCreatedTaskId] = useState<string | null>(null);
+  const [turnaround, setTurnaround] = useState<{ mode: "hours" | "date"; hours?: number; targetDate?: string }>({
+    mode: "hours",
+    hours: 48,
+  });
 
   useEffect(() => {
     try {
@@ -101,6 +106,8 @@ export default function LawEnforcementReviewPage() {
           description: draft?.description || `${taskTitle} for ${locationWhere}`,
           locationAddress: locationWhere,
           isExpress: draft?.emergencyEngagement || false,
+          requestedHours: turnaround.mode === "hours" ? turnaround.hours : undefined,
+          requestedDeliveryDate: turnaround.mode === "date" && turnaround.targetDate ? turnaround.targetDate : undefined,
           formData: {
             fullName: draft?.fullName,
             relationship: draft?.relationship,
@@ -348,6 +355,16 @@ export default function LawEnforcementReviewPage() {
                 </div>
               </>
             )}
+          </div>
+
+          {/* ── Card 3: Expected Delivery Turnaround ── */}
+          <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 mt-4 shadow-xs">
+            <TaskTurnaroundInput
+              defaultHours={48}
+              valueHours={turnaround.hours}
+              valueDate={turnaround.targetDate}
+              onChange={setTurnaround}
+            />
           </div>
         </div>
 

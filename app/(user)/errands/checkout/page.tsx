@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ChevronRight, AlertCircle } from "lucide-react";
+import { TaskTurnaroundInput } from "@/components/tasks/TaskTurnaroundInput";
 
 // ── Checkout data shape stored in sessionStorage by the details page ──
 interface ErrandCheckoutData {
@@ -47,6 +48,10 @@ export default function ErrandCheckoutPage() {
   const [taskId, setTaskId] = useState<string | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [turnaround, setTurnaround] = useState<{ mode: "hours" | "date"; hours?: number; targetDate?: string }>({
+    mode: "hours",
+    hours: 24,
+  });
 
   // ── Load checkout data from sessionStorage ──
   useEffect(() => {
@@ -156,6 +161,8 @@ export default function ErrandCheckoutPage() {
           propertyId: data.propertyId || undefined,
           isExpress,
           asDraft: true, // create as DRAFT until payment confirmed
+          requestedHours: turnaround.mode === "hours" ? turnaround.hours : undefined,
+          requestedDeliveryDate: turnaround.mode === "date" && turnaround.targetDate ? turnaround.targetDate : undefined,
         }),
       });
 
@@ -314,6 +321,16 @@ export default function ErrandCheckoutPage() {
               ₦{processingFee.toLocaleString()}
             </span>
           </div>
+        </div>
+
+        {/* ── Expected Delivery Turnaround ── */}
+        <div className="rounded-2xl bg-[#F4F6F4] dark:bg-[var(--bg-card)] border border-[var(--border-color)]/60 p-4 mt-4 shadow-xs">
+          <TaskTurnaroundInput
+            defaultHours={24}
+            valueHours={turnaround.hours}
+            valueDate={turnaround.targetDate}
+            onChange={setTurnaround}
+          />
         </div>
 
         {/* ── Payment Error ── */}

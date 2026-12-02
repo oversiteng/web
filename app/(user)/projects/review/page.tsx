@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ChevronRight } from "lucide-react";
+import { TaskTurnaroundInput } from "@/components/tasks/TaskTurnaroundInput";
 
 interface Milestone {
   id: string;
@@ -33,6 +34,10 @@ export default function ProjectOrderReviewPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [createdTaskId, setCreatedTaskId] = useState<string | null>(null);
+  const [turnaround, setTurnaround] = useState<{ mode: "hours" | "date"; hours?: number; targetDate?: string }>({
+    mode: "hours",
+    hours: 72,
+  });
 
   useEffect(() => {
     try {
@@ -103,6 +108,8 @@ export default function ProjectOrderReviewPage() {
             "Standard lifecycle"
             }`,
           priceNgn,
+          requestedHours: turnaround.mode === "hours" ? turnaround.hours : undefined,
+          requestedDeliveryDate: turnaround.mode === "date" && turnaround.targetDate ? turnaround.targetDate : undefined,
           formData: {
             projectTitle,
             describeProject,
@@ -218,6 +225,16 @@ export default function ProjectOrderReviewPage() {
             <span className="text-[var(--text-muted)]">Service fee</span>
             <span className="font-semibold text-[var(--text-heading)]">₦{priceNgn.toLocaleString()}</span>
           </div>
+        </div>
+
+        {/* Card 3: Expected Delivery Turnaround */}
+        <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 mt-4 shadow-xs">
+          <TaskTurnaroundInput
+            defaultHours={72}
+            valueHours={turnaround.hours}
+            valueDate={turnaround.targetDate}
+            onChange={setTurnaround}
+          />
         </div>
       </div>
 

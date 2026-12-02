@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ChevronRight } from "lucide-react";
+import { TaskTurnaroundInput } from "@/components/tasks/TaskTurnaroundInput";
 
 interface PropertyOversiteDraft {
   reportId?: string;
@@ -27,6 +28,10 @@ export default function PropertyOversiteOrderReviewPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [createdTaskId, setCreatedTaskId] = useState<string | null>(null);
+  const [turnaround, setTurnaround] = useState<{ mode: "hours" | "date"; hours?: number; targetDate?: string }>({
+    mode: "hours",
+    hours: 72,
+  });
 
   useEffect(() => {
     try {
@@ -88,6 +93,8 @@ export default function PropertyOversiteOrderReviewPage() {
           title: `Property Oversite: ${taskTitle} - ${whereLocation}`,
           description: `Task: ${taskTitle}\nWhere: ${whereLocation}\nTime window: ${timeWindow}\nInstructions: ${instructions}\nReport: ${reportDelivery}`,
           priceNgn: totalFee,
+          requestedHours: turnaround.mode === "hours" ? turnaround.hours : undefined,
+          requestedDeliveryDate: turnaround.mode === "date" && turnaround.targetDate ? turnaround.targetDate : undefined,
         }),
       });
 
@@ -206,6 +213,16 @@ export default function PropertyOversiteOrderReviewPage() {
               ₦{charge.toLocaleString()}
             </span>
           </div>
+        </div>
+
+        {/* ── Card 3: Expected Delivery Turnaround ── */}
+        <div className="rounded-[22px] bg-(--bg-card) border border-(--border-color) p-5 mt-4 shadow-xs">
+          <TaskTurnaroundInput
+            defaultHours={72}
+            valueHours={turnaround.hours}
+            valueDate={turnaround.targetDate}
+            onChange={setTurnaround}
+          />
         </div>
       </div>
 

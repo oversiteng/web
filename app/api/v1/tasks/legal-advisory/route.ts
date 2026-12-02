@@ -24,6 +24,8 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       priceNgn,
       propertyId,
       formData,
+      requestedHours,
+      requestedDeliveryDate,
     } = body;
 
     const domain = legalDomain || formData?.legalDomain || "Property & Land Law";
@@ -61,6 +63,23 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       totalAmount: finalPrice,
     };
 
+    const now = new Date();
+    let promisedHours =
+      typeof requestedHours === "number" && Number.isFinite(requestedHours) && requestedHours >= 6
+        ? Math.round(requestedHours)
+        : 48;
+    let promisedDeliveryDate = new Date(now.getTime() + promisedHours * 60 * 60 * 1000);
+    if (requestedDeliveryDate && typeof requestedDeliveryDate === "string") {
+      const parsed = new Date(requestedDeliveryDate);
+      if (!Number.isNaN(parsed.getTime()) && parsed.getTime() > now.getTime()) {
+        promisedDeliveryDate = parsed;
+        promisedHours = Math.max(
+          6,
+          Math.round((parsed.getTime() - now.getTime()) / (60 * 60 * 1000))
+        );
+      }
+    }
+
     const [newTask] = await db
       .insert(tasks)
       .values({
@@ -72,6 +91,8 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
         title: taskTitle,
         description: summary,
         scheduledAt: scheduledDate,
+        clientPromisedHours: promisedHours,
+        clientPromisedDeliveryDate: promisedDeliveryDate,
         formData: {
           legalDomain: domain,
           legalType: entityType,

@@ -258,6 +258,8 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       isExpress = false,
       perimeterScale = "standard",
       requestedHours,
+      requestedTurnaroundHours,
+      requestedDeliveryDate,
       formData,
     } = body;
     if (!moduleType || !title) {
@@ -322,6 +324,32 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       );
     }
 
+    // Compute effective requested hours from explicit hours or target delivery date
+    const now = new Date();
+    let effectiveRequestedHours: number | undefined =
+      typeof requestedHours === "number" && Number.isFinite(requestedHours) && requestedHours >= 6
+        ? requestedHours
+        : typeof requestedTurnaroundHours === "number" &&
+            Number.isFinite(requestedTurnaroundHours) &&
+            requestedTurnaroundHours >= 6
+          ? requestedTurnaroundHours
+          : undefined;
+
+    let explicitDeliveryDate: Date | null = null;
+    if (requestedDeliveryDate && typeof requestedDeliveryDate === "string") {
+      const parsed = new Date(requestedDeliveryDate);
+      if (!Number.isNaN(parsed.getTime()) && parsed.getTime() > now.getTime()) {
+        explicitDeliveryDate = parsed;
+        const diffHours = Math.max(
+          6,
+          Math.round((parsed.getTime() - now.getTime()) / (60 * 60 * 1000))
+        );
+        if (!effectiveRequestedHours) {
+          effectiveRequestedHours = diffHours;
+        }
+      }
+    }
+
     // Automatically compute pricing and SLA parameters
     const quote = calculateTaskPricing({
       moduleType,
@@ -330,13 +358,12 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       requiresOfficialDocs,
       isExpress,
       perimeterScale,
-      requestedHours,
+      requestedHours: effectiveRequestedHours,
     });
 
-    const now = new Date();
-    const promisedDeliveryDate = new Date(
-      now.getTime() + quote.clientPromisedHours * 60 * 60 * 1000
-    );
+    const promisedDeliveryDate =
+      explicitDeliveryDate ??
+      new Date(now.getTime() + quote.clientPromisedHours * 60 * 60 * 1000);
 
     const [newTask] = await db
       .insert(tasks)
