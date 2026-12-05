@@ -486,6 +486,32 @@ export async function ensureDatabaseMigrated(): Promise<void> {
         `CREATE INDEX IF NOT EXISTS "credit_ledger_user_created_idx" ON "credit_ledger" ("user_id", "created_at");`,
         `CREATE INDEX IF NOT EXISTS "credit_ledger_task_idx" ON "credit_ledger" ("task_id");`,
 
+        // ─── 13b. Oversite Ads Network Campaigns ─────────────────────────────
+        `CREATE TABLE IF NOT EXISTS "ads_campaigns" (
+          "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+          "title" varchar(180) NOT NULL,
+          "subtitle" text,
+          "badge_text" varchar(60) DEFAULT 'Sponsored',
+          "sponsor_name" varchar(120),
+          "image_url" text NOT NULL,
+          "cta_label" varchar(60) DEFAULT 'Learn More',
+          "cta_url" text,
+          "audience" varchar(20) DEFAULT 'ALL' NOT NULL,
+          "placement" varchar(40) DEFAULT 'DASHBOARD_HERO' NOT NULL,
+          "status" varchar(20) DEFAULT 'ACTIVE' NOT NULL,
+          "priority" integer DEFAULT 10 NOT NULL,
+          "starts_at" timestamp with time zone,
+          "ends_at" timestamp with time zone,
+          "impressions_count" integer DEFAULT 0 NOT NULL,
+          "clicks_count" integer DEFAULT 0 NOT NULL,
+          "created_by" uuid REFERENCES "users"("id") ON DELETE SET NULL,
+          "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+          "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+        );`,
+        `CREATE INDEX IF NOT EXISTS "ads_campaigns_audience_status_idx" ON "ads_campaigns" ("audience", "status");`,
+        `CREATE INDEX IF NOT EXISTS "ads_campaigns_placement_idx" ON "ads_campaigns" ("placement");`,
+        `CREATE INDEX IF NOT EXISTS "ads_campaigns_priority_idx" ON "ads_campaigns" ("priority");`,
+
         // ─── 14. Email index & lowercasing ───────────────────────────────────
         `DO $$ BEGIN
           DELETE FROM "agent_profiles" WHERE "user_id" IN (

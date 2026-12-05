@@ -783,3 +783,38 @@ export const creditLedger = pgTable(
     index("credit_ledger_task_idx").on(table.taskId),
   ],
 );
+
+// Oversite Ads Network Campaigns (User & Agent targeted banners + Admin management)
+export const adsCampaigns = pgTable(
+  "ads_campaigns",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    title: varchar("title", { length: 180 }).notNull(),
+    subtitle: text("subtitle"),
+    badgeText: varchar("badge_text", { length: 60 }).default("Sponsored"),
+    sponsorName: varchar("sponsor_name", { length: 120 }),
+    imageUrl: text("image_url").notNull(),
+    ctaLabel: varchar("cta_label", { length: 60 }).default("Learn More"),
+    ctaUrl: text("cta_url"),
+    audience: varchar("audience", { length: 20 }).notNull().default("ALL"), // ALL | USER | AGENT
+    placement: varchar("placement", { length: 40 }).notNull().default("DASHBOARD_HERO"), // DASHBOARD_HERO | DASHBOARD_INLINE | TASKS_BANNER
+    status: varchar("status", { length: 20 }).notNull().default("ACTIVE"), // DRAFT | ACTIVE | PAUSED | EXPIRED
+    priority: integer("priority").notNull().default(10),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    impressionsCount: integer("impressions_count").notNull().default(0),
+    clicksCount: integer("clicks_count").notNull().default(0),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("ads_campaigns_audience_status_idx").on(table.audience, table.status),
+    index("ads_campaigns_placement_idx").on(table.placement),
+    index("ads_campaigns_priority_idx").on(table.priority),
+  ],
+);

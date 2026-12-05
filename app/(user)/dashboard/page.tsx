@@ -18,6 +18,7 @@ import { Task } from "@/lib/types/task";
 import { formatTimeAgo, getModuleName } from "@/lib/utils";
 import { DynamicLoadingState } from "@/components/ui/DynamicLoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { AdBannerCarousel } from "@/components/ads/AdBannerCarousel";
 
 function getActivityStatusConfig(status?: string | null) {
   switch (status) {
@@ -282,37 +283,18 @@ export default function UserDashboard() {
         );
       })()}
 
-      {/* Hero Image Carousel */}
-      <div className="relative w-full h-[160px] sm:h-[220px] rounded-[24px] overflow-hidden bg-slate-900 group">
-        {CAROUSEL_IMAGES.map((img, idx) => (
-          <Image
-            key={img}
-            src={img}
-            alt={`Ad slide ${idx + 1}`}
-            fill
-            className={`object-cover w-full h-full transition-opacity duration-1000 ${idx === currentSlide ? "opacity-60" : "opacity-0"
-              }`}
-          />
-        ))}
-
-        {/* Ad Content */}
-        <div className="absolute inset-0 p-4 sm:p-6 flex flex-col justify-center">
-          <span className="px-2.5 py-1 bg-[var(--primary)] text-white text-[10px] font-bold uppercase tracking-wider rounded-full w-fit mb-2">Featured</span>
-          <h3 className="text-white text-lg sm:text-2xl font-bold max-w-[200px] sm:max-w-[300px] leading-tight">Simplify your real estate projects</h3>
-          <p className="text-white/80 text-[11px] sm:text-sm mt-1 max-w-[200px] sm:max-w-[300px]">Get accurate updates in real time.</p>
-        </div>
-
-        <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 z-10">
-          {CAROUSEL_IMAGES.map((_, idx) => (
-            <button
-              key={idx}
-              onClick={() => setCurrentSlide(idx)}
-              className={`h-1.5 rounded-full transition-all ${idx === currentSlide ? "w-4 bg-[var(--primary)]" : "w-1.5 bg-white/60 hover:bg-white/80"
-                }`}
-            />
-          ))}
-        </div>
-      </div>
+      {/* Live Oversite Ads Network Hero Carousel (with fallback) */}
+      <AdBannerCarousel
+        audience="USER"
+        placement="DASHBOARD_HERO"
+        heightClassName="h-[160px] sm:h-[220px]"
+        fallbackSlides={CAROUSEL_IMAGES.map((img) => ({
+          title: "Simplify your real estate projects",
+          subtitle: "Get accurate updates in real time.",
+          badgeText: "Featured",
+          imageUrl: img,
+        }))}
+      />
 
       {/* Quick Actions Grid */}
       <div>

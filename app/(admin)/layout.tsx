@@ -20,6 +20,7 @@ import {
   CreditCard,
   Settings,
   Megaphone,
+  Sparkles,
   Headphones,
   UserCog,
   Bell,
@@ -116,6 +117,14 @@ const ADMIN_NAV: NavItem[] = [
     section: "OPERATIONS",
   },
   {
+    moduleId: "communications",
+    label: "Ads Network",
+    href: "/admin/ads",
+    icon: Sparkles,
+    badgeKey: null,
+    section: "OPERATIONS",
+  },
+  {
     moduleId: "team",
     label: "Team & Access",
     href: "/admin/team",
@@ -152,6 +161,7 @@ function resolveModuleFromPath(pathname: string): string {
   if (pathname.startsWith("/admin/finance")) return "finance";
   if (pathname.startsWith("/admin/pricing")) return "finance";
   if (pathname.startsWith("/admin/communications")) return "communications";
+  if (pathname.startsWith("/admin/ads")) return "communications";
   if (pathname.startsWith("/admin/settings")) return "settings";
   return "dashboard";
 }

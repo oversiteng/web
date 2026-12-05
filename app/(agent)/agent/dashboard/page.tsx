@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { formatCurrency, formatTimeAgo, getModuleName, stripTaskModulePrefix } from "@/lib/utils";
 import { AgentTopNav } from "@/components/agent/AgentTopNav";
+import { AdBannerCarousel } from "@/components/ads/AdBannerCarousel";
 import {
   Bell,
   Clock,
@@ -728,56 +729,20 @@ export default function AgentDashboardPage() {
         })()}
       </div>
 
-      {/* ── 3B. Operative Insights & Promo Carousel ── */}
-      {(() => {
-        const slide = AGENT_PROMO_SLIDES[promoSlideIndex] || AGENT_PROMO_SLIDES[0];
-        return (
-          <div className="relative rounded-xl overflow-hidden border border-[var(--border-color)] bg-[var(--bg-card)] shadow-xs">
-            <div className="relative p-4 sm:p-5 flex items-center justify-between gap-4 bg-gradient-to-r from-[#062E22] via-[#0B3B2D] to-[#114B3A] text-white">
-              <div className="space-y-1.5 max-w-[72%]">
-                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
-                  {slide.badge}
-                </span>
-                <h4 className="text-sm sm:text-base font-bold leading-snug text-white">
-                  {slide.title}
-                </h4>
-                <p className="text-[11px] sm:text-xs text-white/80 leading-relaxed line-clamp-2">
-                  {slide.desc}
-                </p>
-                <div className="pt-1 flex items-center gap-3">
-                  <Link
-                    href={slide.href}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold transition-colors shadow-xs"
-                  >
-                    <span>{slide.cta}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                  <div className="flex items-center gap-1.5">
-                    {AGENT_PROMO_SLIDES.map((_, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => setPromoSlideIndex(i)}
-                        aria-label={`Slide ${i + 1}`}
-                        className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                          i === promoSlideIndex ? "w-5 bg-emerald-400" : "w-1.5 bg-white/35"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-white/15 shrink-0 hidden xs:block">
-                <img
-                  src={slide.image}
-                  alt={slide.title}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {/* ── 3B. Live Oversite Ads Network Carousel (Operative Audience with Fallback) ── */}
+      <AdBannerCarousel
+        audience="AGENT"
+        placement="DASHBOARD_HERO"
+        heightClassName="h-[175px] sm:h-[205px]"
+        fallbackSlides={AGENT_PROMO_SLIDES.map((s) => ({
+          title: s.title,
+          subtitle: s.desc,
+          badgeText: s.badge,
+          imageUrl: s.image,
+          ctaLabel: s.cta,
+          ctaUrl: s.href,
+        }))}
+      />
 
       {/* ── 4. Available to Withdraw (Wallet Card) ── */}
       <div className="bg-[var(--bg-card)] border border-[var(--border-color)]/60 rounded-[24px] p-5 space-y-3 shadow-[0_0_10px_rgba(0,0,0,0.03)]">
