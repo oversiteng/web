@@ -5,6 +5,7 @@ import { getDbReady } from "@/lib/db/client";
 import { tasks, taskReports, taskMilestones, payments, agentWallets, notifications, properties } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { resolveTaskDualPricing } from "@/lib/services/pricing";
+import { notifyUser } from "@/lib/services/notificationService";
 import { parsePropertyDescriptionMeta } from "@/lib/services/propertyTaskService";
 
 // POST /api/v1/tasks/:id/reports/:reportId/approve — Final Report Approval & Agent Task Pay Credit
@@ -250,22 +251,32 @@ export const POST = withAuth<{ id: string; reportId: string }>(
         }
 
         // Notify Operative with their exact Agent Task Pay
-        await db.insert(notifications).values({
+        await notifyUser({
           userId: task.agentId,
           type: "PAYMENT",
-          title: "Task Pay Credited to Wallet",
+          title: "Report Approved & Task Pay Credited",
           body: `₦${agentCreditNgn.toLocaleString()} has been credited to your Oversite wallet for completing "${task.title}".`,
           taskId: task.id,
+          sendEmail: true,
+          emailTemplate: "TASK_REPORT",
+          emailBadgeText: "Wallet Credited",
+          actionPath: `/agent/wallet`,
+          ctaLabel: "View Wallet",
         });
       }
 
-      // Notify User
-      await db.insert(notifications).values({
+      // Notify User (SSE + Email with link to final report)
+      await notifyUser({
         userId: task.userId,
         type: "TASK_UPDATE",
-        title: "Task Completed & Certified",
-        body: `The deliverables for "${task.title}" have been certified and completed. Thank you for choosing Oversite.`,
+        title: "Final Report Ready & Task Completed",
+        body: `Your certified final report for "${task.title}" is now ready to view and download in your Oversite dashboard.`,
         taskId: task.id,
+        sendEmail: true,
+        emailTemplate: "TASK_REPORT",
+        emailBadgeText: "Report Ready",
+        actionPath: `/dashboard/tasks/${task.id}/report`,
+        ctaLabel: "View Final Report",
       });
 
       return NextResponse.json<ApiResponse<any>>({

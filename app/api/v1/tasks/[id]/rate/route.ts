@@ -4,6 +4,7 @@ import { ApiResponse } from "@/lib/types/api";
 import { getDbReady } from "@/lib/db/client";
 import { tasks, agentProfiles } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { notifyUser, notifyAdmins } from "@/lib/services/notificationService";
 
 // POST /api/v1/tasks/:id/rate — Client rates completed task & operative
 export const POST = withAuth<{ id: string }>(
@@ -142,6 +143,40 @@ export const POST = withAuth<{ id: string }>(
             .where(eq(agentProfiles.id, profile.id));
         }
       }
+
+      // Notify assigned operative & admins about the new client rating/feedback
+      const starSummary = `${rating}/5 ★`;
+      await Promise.all([
+        task.agentId
+          ? notifyUser({
+              userId: task.agentId,
+              type: "TASK_UPDATE",
+              title: `New Client Rating (${starSummary})`,
+              body: commentText
+                ? `You received a ${starSummary} rating on "${task.title}": "${commentText}"`
+                : `You received a ${starSummary} rating on "${task.title}".`,
+              taskId: task.id,
+              sendEmail: true,
+              emailTemplate: "TASK_FEEDBACK",
+              emailBadgeText: "Client Feedback",
+              actionPath: `/agent/tasks/${task.id}`,
+              ctaLabel: "View Task",
+            })
+          : Promise.resolve(),
+        notifyAdmins({
+          type: rating <= 2 ? "ALERT" : "TASK_UPDATE",
+          title: `Client Rated Task (${starSummary})`,
+          body: commentText
+            ? `Task "${task.title}" received ${starSummary} feedback: "${commentText}"`
+            : `Task "${task.title}" received a ${starSummary} client rating.`,
+          taskId: task.id,
+          sendEmail: rating <= 2,
+          emailTemplate: "TASK_FEEDBACK",
+          emailBadgeText: rating <= 2 ? "Low Rating Alert" : "Client Feedback",
+          actionPath: `/admin/tasks/${task.id}`,
+          ctaLabel: "Inspect Task",
+        }),
+      ]);
 
       return NextResponse.json<ApiResponse<{ taskId: string; rating: number; feedback: string }>>({
         success: true,

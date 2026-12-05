@@ -6,6 +6,7 @@ import { getDbReady } from "@/lib/db/client";
 import { taskReports, reportMedia, tasks, notifications, taskChats } from "@/db/schema";
 import { eq, desc, inArray } from "drizzle-orm";
 import crypto from "crypto";
+import { notifyAdmins } from "@/lib/services/notificationService";
 
 // POST /api/v1/tasks/:id/reports — Operative Dynamic Field Report Ingestion
 export const POST = withAuth<{ id: string }>(
@@ -155,6 +156,19 @@ export const POST = withAuth<{ id: string }>(
         message: cardPayload,
         moderationStatus: "PENDING_REVIEW",
         messageType: "MILESTONE_UPDATE",
+      });
+
+      // Alert Admins that a new field report is awaiting QA approval
+      await notifyAdmins({
+        type: "TASK_UPDATE",
+        title: `New Field Report Submitted: ${task.title}`,
+        body: `An operative submitted a field report for "${task.title}" (${attachedMedia.length} attachment${attachedMedia.length === 1 ? "" : "s"}). Review and approve for client delivery.`,
+        taskId,
+        sendEmail: true,
+        emailTemplate: "TASK_REPORT",
+        emailBadgeText: "Report Submitted",
+        actionPath: `/admin/reports`,
+        ctaLabel: "Review Field Report",
       });
 
       const responsePayload: TaskReport = {

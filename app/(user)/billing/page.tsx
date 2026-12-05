@@ -145,9 +145,6 @@ export default function BillingPage() {
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Monthly Credits
               </span>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                No Rollover
-              </span>
             </div>
             <div className="text-2xl font-bold text-[var(--text-heading)] mt-2">
               {creditWallet?.monthlyCreditsRemaining ?? 0}
@@ -166,9 +163,6 @@ export default function BillingPage() {
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Top-Up Credits
-              </span>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                Never Expire
               </span>
             </div>
             <div className="text-2xl font-bold text-[var(--primary)] mt-2">

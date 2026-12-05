@@ -7,6 +7,7 @@ import { taskChats, taskMilestones, taskReports, tasks, users, notifications } f
 import { eq, and } from "drizzle-orm";
 import { extractMilestoneMeta } from "@/app/api/v1/tasks/[id]/milestones/route";
 import { realtimeBridge } from "@/lib/realtime/websocketHandlers";
+import { notifyUser } from "@/lib/services/notificationService";
 
 // POST /api/v1/admin/chats/:messageId/moderate — Curate, Approve, Modify, or Reject intercepted message / milestone / report
 export const POST = withAuth<{ messageId: string }>(
@@ -320,7 +321,7 @@ export const POST = withAuth<{ messageId: string }>(
       }
 
       // Broadcast moderation event in realtime via Redis pub/sub + SSE stream
-      // When approved or refined, also publish as a live "message" event so recipients receive it immediately!
+      // When approved or refined, also publish as a live "message" event AND notify recipient!
       if (action === "APPROVE" || action === "REFINE") {
         realtimeBridge
           .publish({
@@ -329,6 +330,41 @@ export const POST = withAuth<{ messageId: string }>(
             payload: result,
           })
           .catch((err) => console.error("[Chat Moderate Stream] Publish message error:", err));
+
+        if (updatedMessage.receiverId && updatedMessage.receiverId !== updatedMessage.senderId) {
+          const [taskRow] = await db
+            .select({ id: tasks.id, title: tasks.title, agentId: tasks.agentId })
+            .from(tasks)
+            .where(eq(tasks.id, updatedMessage.taskId))
+            .limit(1);
+
+          const isToAgent = taskRow?.agentId === updatedMessage.receiverId;
+          const displayBody =
+            updatedMessage.moderatedMessage ||
+            updatedMessage.message ||
+            "You have a new message on your ongoing task.";
+          const preview =
+            displayBody.trim().startsWith("{")
+              ? `New task update card on "${taskRow?.title || "your task"}"`
+              : displayBody.length > 120
+                ? `${displayBody.slice(0, 117)}...`
+                : displayBody;
+
+          await notifyUser({
+            userId: updatedMessage.receiverId,
+            type: "CHAT",
+            title: `New Message: ${taskRow?.title || "Ongoing Task"}`,
+            body: preview,
+            taskId: updatedMessage.taskId,
+            sendEmail: true,
+            emailTemplate: "TASK_MESSAGE",
+            emailBadgeText: "New Message",
+            actionPath: isToAgent
+              ? `/agent/messages/${updatedMessage.taskId}`
+              : `/dashboard/tasks/${updatedMessage.taskId}/chat`,
+            ctaLabel: "View Message",
+          });
+        }
       }
 
       realtimeBridge

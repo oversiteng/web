@@ -4,6 +4,7 @@ import { ApiResponse } from "@/lib/types/api";
 import { getDbReady } from "@/lib/db/client";
 import { tasks, taskReports, notifications } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
+import { notifyUser, notifyAdmins } from "@/lib/services/notificationService";
 
 // POST /api/v1/tasks/:id/reports/:reportId/reject — Client Rejection / Dispute Initiation
 export const POST = withAuth<{ id: string; reportId: string }>(
@@ -95,14 +96,46 @@ export const POST = withAuth<{ id: string; reportId: string }>(
         .where(eq(tasks.id, taskId))
         .returning();
 
-      // Alert Task Control
-      await db.insert(notifications).values({
-        userId: task.userId,
-        type: "ALERT",
-        title: "Dispute Escalated to Task Control",
-        body: `Client requested rectification on "${task.title}". Reason: ${reason.trim()}. Central Operations is investigating under the Satisfaction Guarantee.`,
-        taskId: task.id,
-      });
+      // Alert Client, Assigned Operative, and Admins
+      await Promise.all([
+        notifyUser({
+          userId: task.userId,
+          type: "ALERT",
+          title: "Report Revision Requested",
+          body: `Your rectification request on "${task.title}" ("${reason.trim()}") has been logged. Oversite is reviewing the deliverables.`,
+          taskId: task.id,
+          sendEmail: true,
+          emailTemplate: "TASK_REPORT",
+          emailBadgeText: "Report Revision",
+          actionPath: `/dashboard/tasks/${task.id}`,
+          ctaLabel: "View Task",
+        }),
+        task.agentId
+          ? notifyUser({
+              userId: task.agentId,
+              type: "ALERT",
+              title: "Field Report Revision Required",
+              body: `Your submitted report for "${task.title}" requires revision: "${reason.trim()}". Please update and resubmit promptly.`,
+              taskId: task.id,
+              sendEmail: true,
+              emailTemplate: "TASK_REPORT",
+              emailBadgeText: "Revision Required",
+              actionPath: `/agent/tasks/${task.id}`,
+              ctaLabel: "Update Report",
+            })
+          : Promise.resolve(),
+        notifyAdmins({
+          type: "ALERT",
+          title: `Report Rejected / Disputed: ${task.title}`,
+          body: `Report on "${task.title}" was rejected with reason: "${reason.trim()}".`,
+          taskId: task.id,
+          sendEmail: true,
+          emailTemplate: "TASK_REPORT",
+          emailBadgeText: "Report Disputed",
+          actionPath: `/admin/reports`,
+          ctaLabel: "Review Report",
+        }),
+      ]);
 
       return NextResponse.json<ApiResponse<any>>({
         success: true,

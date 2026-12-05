@@ -246,13 +246,18 @@ export function renderEmailTemplate(
         payload.message || payload.body || JSON.stringify(payload, null, 2)
       );
       const actionLink = payload.actionLink ? String(payload.actionLink) : null;
-      const badgeLabel = template.startsWith("ADMIN_")
-        ? template.replace("ADMIN_", "")
-        : "Notification";
+      const ctaLabel = payload.ctaLabel ? String(payload.ctaLabel) : "View in Oversite";
+      const badgeLabel = payload.badgeText
+        ? String(payload.badgeText)
+        : template.startsWith("ADMIN_")
+          ? template.replace("ADMIN_", "")
+          : template.startsWith("TASK_")
+            ? template.replace(/_/g, " ")
+            : "Notification";
 
       const html = wrapBrandedLayout({
         badgeText: badgeLabel,
-        title: "Oversite.ng Update",
+        title: payload.title ? String(payload.title) : "Oversite.ng Update",
         bodyHtml: `
           ${
             payload.title
@@ -265,7 +270,7 @@ export function renderEmailTemplate(
           </p>
           ${
             actionLink
-              ? `<a href="${escapeHtml(actionLink)}" style="display: inline-block; background-color: #10b981; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 12px; font-size: 13px; font-weight: 700;">View in Oversite</a>`
+              ? `<a href="${escapeHtml(actionLink)}" style="display: inline-block; background-color: #10b981; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 12px; font-size: 13px; font-weight: 700;">${escapeHtml(ctaLabel)}</a>`
               : ""
           }
         `,

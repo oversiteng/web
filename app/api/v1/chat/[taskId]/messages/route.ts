@@ -6,6 +6,7 @@ import { getDbReady } from "@/lib/db/client";
 import { taskChats, tasks, properties, users } from "@/db/schema";
 import { eq, and, or, inArray, asc } from "drizzle-orm";
 import { realtimeBridge } from "@/lib/realtime/websocketHandlers";
+import { notifyUser, notifyAdmins } from "@/lib/services/notificationService";
 
 // GET /api/v1/chat/:taskId/messages — Role-aware, hub-and-spoke Admin-moderated thread retrieval
 export const GET = withAuth<{ taskId: string }>(
@@ -342,6 +343,30 @@ export const POST = withAuth<{ taskId: string }>(
             payload: createdChat,
           })
           .catch((err) => console.error("[Chat Stream] Publish error:", err));
+
+        // Notify recipient (client or assigned operative) of the new message on this ongoing task
+        if (receiverId && receiverId !== user.sub) {
+          const isToAgent = receiverId === task.agentId;
+          const preview = textMessage
+            ? textMessage.length > 120
+              ? `${textMessage.slice(0, 117)}...`
+              : textMessage
+            : "New attachment received";
+          await notifyUser({
+            userId: receiverId,
+            type: "CHAT",
+            title: `New Message on "${task.title}"`,
+            body: preview,
+            taskId,
+            sendEmail: true,
+            emailTemplate: "TASK_MESSAGE",
+            emailBadgeText: "New Message",
+            actionPath: isToAgent
+              ? `/agent/messages/${taskId}`
+              : `/dashboard/tasks/${taskId}/chat`,
+            ctaLabel: "Open Conversation",
+          });
+        }
       } else {
         realtimeBridge
           .publish({
@@ -350,6 +375,22 @@ export const POST = withAuth<{ taskId: string }>(
             payload: createdChat,
           })
           .catch((err) => console.error("[Admin Moderation Stream] Publish error:", err));
+
+        // Notify Admins in-app that a new task message is awaiting review
+        const senderLabel = isOwner ? "Client" : isAssignedAgent ? "Operative" : "Participant";
+        const preview = textMessage
+          ? textMessage.length > 100
+            ? `${textMessage.slice(0, 97)}...`
+            : textMessage
+          : "Attachment";
+        await notifyAdmins({
+          type: "CHAT",
+          title: `New Task Message (${senderLabel}): ${task.title}`,
+          body: preview,
+          taskId,
+          actionPath: `/admin/chat`,
+          ctaLabel: "Open Moderation Desk",
+        });
       }
 
       return NextResponse.json<ApiResponse<TaskChat & { deliveryStatus: string }>>(

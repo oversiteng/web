@@ -197,9 +197,8 @@ interface UrgencyTheme {
 }
 
 const URGENCY_SPECTRUM: UrgencyTheme[] = [
-  // 0: Today -> RED
   {
-    name: "Red (Urgent)",
+    name: "(Urgent)",
     border: "border-red-500",
     borderSelected: "border-red-500",
     text: "text-red-500",
@@ -210,9 +209,8 @@ const URGENCY_SPECTRUM: UrgencyTheme[] = [
     badgeBorder: "border-red-500/30",
     ring: "ring-2 ring-[var(--text-heading)] shadow-md",
   },
-  // 1: Tomorrow -> ORANGE
   {
-    name: "Orange (Imminent)",
+    name: "(Imminent)",
     border: "border-orange-500",
     borderSelected: "border-orange-500",
     text: "text-orange-500",
@@ -223,9 +221,8 @@ const URGENCY_SPECTRUM: UrgencyTheme[] = [
     badgeBorder: "border-orange-500/30",
     ring: "ring-2 ring-[var(--text-heading)] shadow-md",
   },
-  // 2: Day +2 -> YELLOW / AMBER
   {
-    name: "Yellow (Upcoming)",
+    name: "(Upcoming)",
     border: "border-amber-500",
     borderSelected: "border-amber-500",
     text: "text-amber-500",
@@ -236,9 +233,8 @@ const URGENCY_SPECTRUM: UrgencyTheme[] = [
     badgeBorder: "border-amber-500/30",
     ring: "ring-2 ring-[var(--text-heading)] shadow-md",
   },
-  // 3: Day +3 -> LIME
   {
-    name: "Lime (Scheduled)",
+    name: "(Scheduled)",
     border: "border-lime-500",
     borderSelected: "border-lime-500",
     text: "text-lime-600 dark:text-lime-400",
@@ -249,9 +245,8 @@ const URGENCY_SPECTRUM: UrgencyTheme[] = [
     badgeBorder: "border-lime-500/30",
     ring: "ring-2 ring-[var(--text-heading)] shadow-md",
   },
-  // 4: Day +4 -> TEAL
   {
-    name: "Teal (Moderate)",
+    name: "(Moderate)",
     border: "border-teal-500",
     borderSelected: "border-teal-500",
     text: "text-teal-600 dark:text-teal-400",
@@ -262,9 +257,8 @@ const URGENCY_SPECTRUM: UrgencyTheme[] = [
     badgeBorder: "border-teal-500/30",
     ring: "ring-2 ring-[var(--text-heading)] shadow-md",
   },
-  // 5: Day +5 -> GREEN
   {
-    name: "Green (Standard)",
+    name: "(Standard)",
     border: "border-[var(--primary)]",
     borderSelected: "border-[var(--primary)]",
     text: "text-[var(--primary)]",

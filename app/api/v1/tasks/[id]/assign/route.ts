@@ -4,6 +4,7 @@ import { ApiResponse } from "@/lib/types/api";
 import { getDb } from "@/lib/db/client";
 import { tasks } from "@/db/schema";
 import { eq, and, sql } from "drizzle-orm";
+import { notifyUser } from "@/lib/services/notificationService";
 
 const db = getDb();
 
@@ -70,6 +71,30 @@ export const PATCH = withAuth<{ id: string }>(
         })
         .where(eq(tasks.id, taskId))
         .returning();
+
+      // Notify Client & Agent
+      await Promise.all([
+        notifyUser({
+          userId: updatedTask.userId,
+          type: "TASK_UPDATE",
+          title: "Task Assigned & Active",
+          body: `Your task "${updatedTask.title}" has been assigned to an accredited Oversite field operative.`,
+          taskId: updatedTask.id,
+          sendEmail: true,
+          emailTemplate: "TASK_ASSIGNED",
+          emailBadgeText: "Task Assigned",
+          actionPath: `/dashboard/tasks/${updatedTask.id}`,
+          ctaLabel: "Track Task",
+        }),
+        notifyUser({
+          userId: user.sub,
+          type: "TASK_UPDATE",
+          title: "Task Assignment Confirmed",
+          body: `You are now assigned to "${updatedTask.title}". Review the brief and begin execution.`,
+          taskId: updatedTask.id,
+          actionPath: `/agent/tasks/${updatedTask.id}`,
+        }),
+      ]);
 
       return NextResponse.json<
         ApiResponse<{
@@ -157,6 +182,42 @@ export const POST = withAuth<{ id: string }>(
         })
         .where(eq(tasks.id, taskId))
         .returning();
+
+      const taskTitle = updatedTask?.title || existingTask?.title || "Oversite Task";
+      const deadlineDisplay = new Date(acceptanceDeadline).toLocaleString("en-NG", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
+
+      await Promise.all([
+        notifyUser({
+          userId: agentId,
+          type: "TASK_UPDATE",
+          title: "New Task Assigned to You",
+          body: `You have been assigned "${taskTitle}". Please review and accept by ${deadlineDisplay} (${effectiveWindowHrs}h window).`,
+          taskId,
+          sendEmail: true,
+          emailTemplate: "TASK_ASSIGNED",
+          emailBadgeText: "New Assignment",
+          actionPath: `/agent/tasks/${taskId}`,
+          ctaLabel: "Review & Accept Task",
+          metadata: { acceptanceDeadline, acceptanceWindowHours: effectiveWindowHrs },
+        }),
+        updatedTask?.userId
+          ? notifyUser({
+              userId: updatedTask.userId,
+              type: "TASK_UPDATE",
+              title: "Operative Assigned to Your Task",
+              body: `An accredited Oversite operative has been assigned to "${taskTitle}". You will be notified as progress begins.`,
+              taskId,
+              sendEmail: true,
+              emailTemplate: "TASK_ASSIGNED",
+              emailBadgeText: "Task Assigned",
+              actionPath: `/dashboard/tasks/${taskId}`,
+              ctaLabel: "View Task Progress",
+            })
+          : Promise.resolve(),
+      ]);
 
       return NextResponse.json<
         ApiResponse<{

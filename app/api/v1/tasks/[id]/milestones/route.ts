@@ -5,6 +5,7 @@ import { TaskMilestone } from "@/lib/types/task";
 import { getDbReady } from "@/lib/db/client";
 import { tasks, taskMilestones, taskChats } from "@/db/schema";
 import { eq, asc, and } from "drizzle-orm";
+import { notifyUser, notifyAdmins } from "@/lib/services/notificationService";
 
 export function extractMilestoneMeta(rawChecklist: unknown): {
   items: string[];
@@ -375,6 +376,34 @@ export const PATCH = withAuth<{ id: string }>(
           });
         } catch (chatErr) {
           console.warn("Could not insert milestone chat event:", chatErr);
+        }
+
+        // Dispatch live notifications for milestone progress / approval
+        if (isAdmin) {
+          await notifyUser({
+            userId: task.userId,
+            type: "TASK_UPDATE",
+            title: `Milestone Update: ${updated.title}`,
+            body:
+              effectiveStatus === "COMPLETED"
+                ? `Milestone "${updated.title}" on "${task.title}" has been completed (${pct}%).`
+                : `Milestone "${updated.title}" on "${task.title}" was updated (${pct}%).`,
+            taskId,
+            sendEmail: effectiveStatus === "COMPLETED",
+            emailTemplate: "TASK_UPDATE",
+            emailBadgeText: "Milestone Update",
+            actionPath: `/dashboard/tasks/${taskId}`,
+            ctaLabel: "View Progress",
+          });
+        } else {
+          await notifyAdmins({
+            type: "TASK_UPDATE",
+            title: `Milestone Submitted for Review: ${updated.title}`,
+            body: `An operative submitted milestone "${updated.title}" on "${task.title}" for approval.`,
+            taskId,
+            actionPath: `/admin/tasks/${taskId}`,
+            ctaLabel: "Review Milestone",
+          });
         }
       }
 

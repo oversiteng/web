@@ -9,6 +9,7 @@ import { extractMilestoneMeta } from "@/app/api/v1/tasks/[id]/milestones/route";
 import { resolveTaskDualPricing, formatOperativeCode } from "@/lib/services/pricing";
 import { extractAdminPolicy } from "@/lib/auth/adminPermissions";
 import { resolveTaskExecutionBlueprint } from "@/lib/services/taskBlueprints";
+import { notifyUser } from "@/lib/services/notificationService";
 
 // Module default milestones configuration generator
 function getDefaultMilestones(moduleType: string, taskId: string, taskDesc?: string | null) {
@@ -574,6 +575,7 @@ export const DELETE = withAuth<{ id: string }>(
         .select({
           id: tasks.id,
           userId: tasks.userId,
+          agentId: tasks.agentId,
           title: tasks.title,
           priceNgn: tasks.priceNgn,
           pricingMode: tasks.pricingMode,
@@ -636,21 +638,41 @@ export const DELETE = withAuth<{ id: string }>(
 
       await db.delete(tasks).where(eq(tasks.id, id));
 
-      // Notify the end user about task removal & any refunded credits
-      if (targetTask.userId) {
-        await db.insert(notifications).values({
-          userId: targetTask.userId,
-          type: "ALERT",
-          title:
-            creditsToRefund > 0
-              ? `Task Cancelled & ${creditsToRefund} Credits Refunded`
-              : `Task Removed by Central Operations`,
-          body:
-            creditsToRefund > 0
-              ? `Your task "${targetTask.title}" was cancelled by Central Operations. ${creditsToRefund} Oversite credits have been refunded to your credit balance.`
-              : `Your task "${targetTask.title}" was removed by Central Operations.`,
-        });
-      }
+      // Notify the end user (and assigned operative if any) about task cancellation & any refunded credits
+      await Promise.all([
+        targetTask.userId
+          ? notifyUser({
+              userId: targetTask.userId,
+              type: "ALERT",
+              title:
+                creditsToRefund > 0
+                  ? `Task Cancelled & ${creditsToRefund} Credits Refunded`
+                  : `Task Cancelled`,
+              body:
+                creditsToRefund > 0
+                  ? `Your task "${targetTask.title}" has been cancelled. ${creditsToRefund} Oversite credits have been refunded to your credit balance.`
+                  : `Your task "${targetTask.title}" has been cancelled.`,
+              sendEmail: true,
+              emailTemplate: "TASK_CANCELLED",
+              emailBadgeText: "Task Cancelled",
+              actionPath: "/dashboard/tasks",
+              ctaLabel: "View My Tasks",
+            })
+          : Promise.resolve(),
+        targetTask.agentId
+          ? notifyUser({
+              userId: targetTask.agentId,
+              type: "ALERT",
+              title: "Assigned Task Cancelled",
+              body: `Task "${targetTask.title}" has been cancelled. No further field action is required.`,
+              sendEmail: true,
+              emailTemplate: "TASK_CANCELLED",
+              emailBadgeText: "Task Cancelled",
+              actionPath: "/agent/tasks",
+              ctaLabel: "View Task Queue",
+            })
+          : Promise.resolve(),
+      ]);
 
       return NextResponse.json<ApiResponse<{ deleted: boolean; id: string; creditsRefunded: number }>>({
         success: true,

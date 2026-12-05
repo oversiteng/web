@@ -4,6 +4,7 @@ import { getDbReady } from "@/lib/db/client";
 import { taskReports, tasks, notifications } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { POST as rejectReportHandler } from "../reports/[reportId]/reject/route";
+import { notifyUser, notifyAdmins } from "@/lib/services/notificationService";
 
 // POST /api/v1/tasks/:id/dispute — Convenience forwarder for task-level dispute / issue report
 export const POST = withAuth<{ id: string }>(
@@ -69,13 +70,45 @@ export const POST = withAuth<{ id: string }>(
         .set({ status: "DISPUTED", updatedAt: new Date() })
         .where(eq(tasks.id, taskId));
 
-      await db.insert(notifications).values({
-        userId: taskRow.userId,
-        type: "ALERT",
-        title: "Issue Report Logged with Task Control",
-        body: `Your report on "${taskRow.title}" ("${issueReason}") has been logged for Central Operations review.`,
-        taskId: taskRow.id,
-      });
+      await Promise.all([
+        notifyUser({
+          userId: taskRow.userId,
+          type: "ALERT",
+          title: "Issue Report Logged",
+          body: `Your issue report on "${taskRow.title}" ("${issueReason}") has been logged for Oversite review.`,
+          taskId: taskRow.id,
+          sendEmail: true,
+          emailTemplate: "TASK_FEEDBACK",
+          emailBadgeText: "Issue Logged",
+          actionPath: `/dashboard/tasks/${taskRow.id}`,
+          ctaLabel: "View Task",
+        }),
+        taskRow.agentId
+          ? notifyUser({
+              userId: taskRow.agentId,
+              type: "ALERT",
+              title: "Client Issue Reported on Task",
+              body: `An issue has been flagged on "${taskRow.title}": "${issueReason}". Please await guidance from Oversite Operations.`,
+              taskId: taskRow.id,
+              sendEmail: true,
+              emailTemplate: "TASK_FEEDBACK",
+              emailBadgeText: "Task Issue",
+              actionPath: `/agent/tasks/${taskRow.id}`,
+              ctaLabel: "View Task",
+            })
+          : Promise.resolve(),
+        notifyAdmins({
+          type: "ALERT",
+          title: `Dispute Filed: ${taskRow.title}`,
+          body: `Client filed an issue report on "${taskRow.title}": "${issueReason}". Immediate operational review required.`,
+          taskId: taskRow.id,
+          sendEmail: true,
+          emailTemplate: "TASK_FEEDBACK",
+          emailBadgeText: "Urgent Dispute",
+          actionPath: `/admin/tasks/${taskRow.id}`,
+          ctaLabel: "Review Dispute",
+        }),
+      ]);
 
       return NextResponse.json({
         success: true,
