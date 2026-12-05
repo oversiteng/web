@@ -17,7 +17,7 @@ export interface UserSettings {
   twoFactorEnabled: boolean;
 }
 
-const DEFAULT_SETTINGS: UserSettings = {
+export const DEFAULT_USER_SETTINGS: UserSettings = {
   notifications: {
     push: true,
     email: true,
@@ -28,57 +28,97 @@ const DEFAULT_SETTINGS: UserSettings = {
   twoFactorEnabled: false,
 };
 
-const memorySettingsStore = new Map<string, UserSettings>();
+function mergeUserSettings(raw?: Partial<UserSettings> | null): UserSettings {
+  return {
+    notifications: {
+      push:
+        typeof raw?.notifications?.push === "boolean"
+          ? raw.notifications.push
+          : DEFAULT_USER_SETTINGS.notifications.push,
+      email:
+        typeof raw?.notifications?.email === "boolean"
+          ? raw.notifications.email
+          : DEFAULT_USER_SETTINGS.notifications.email,
+      sms:
+        typeof raw?.notifications?.sms === "boolean"
+          ? raw.notifications.sms
+          : DEFAULT_USER_SETTINGS.notifications.sms,
+    },
+    language:
+      typeof raw?.language === "string" && raw.language.trim()
+        ? raw.language
+        : DEFAULT_USER_SETTINGS.language,
+    theme:
+      raw?.theme === "light" || raw?.theme === "dark" || raw?.theme === "system"
+        ? raw.theme
+        : DEFAULT_USER_SETTINGS.theme,
+    twoFactorEnabled: Boolean(raw?.twoFactorEnabled),
+  };
+}
 
-async function getStoredSettings(userId: string): Promise<UserSettings> {
+async function getPersistedSettings(userId: string): Promise<{
+  settings: UserSettings;
+  existingDocs: Record<string, any>;
+}> {
+  const db = await getDbReady();
+  const [row] = await db
+    .select({
+      twoFactorEnabled: users.twoFactorEnabled,
+      accreditationDocuments: users.accreditationDocuments,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  const existingDocs =
+    row?.accreditationDocuments && typeof row.accreditationDocuments === "object"
+      ? { ...(row.accreditationDocuments as Record<string, any>) }
+      : {};
+
+  // Primary source of truth: PostgreSQL users.accreditationDocuments.userSettings
+  if (existingDocs.userSettings && typeof existingDocs.userSettings === "object") {
+    const merged = mergeUserSettings({
+      ...existingDocs.userSettings,
+      twoFactorEnabled: Boolean(row?.twoFactorEnabled),
+    });
+    return { settings: merged, existingDocs };
+  }
+
+  // Fallback to legacy Redis key if present (one-time migration path)
   const redis = getRedisClient();
-  const key = `user_settings:${userId}`;
-
   if (redis) {
     try {
-      const raw = await redis.get(key);
-      if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      const raw = await redis.get(`user_settings:${userId}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          settings: mergeUserSettings({
+            ...parsed,
+            twoFactorEnabled: Boolean(row?.twoFactorEnabled),
+          }),
+          existingDocs,
+        };
+      }
     } catch {
-      // Fallback to memory on Redis error
+      // Ignore Redis errors
     }
   }
 
-  return memorySettingsStore.get(userId) || { ...DEFAULT_SETTINGS };
+  return {
+    settings: mergeUserSettings({
+      twoFactorEnabled: Boolean(row?.twoFactorEnabled),
+    }),
+    existingDocs,
+  };
 }
 
-async function saveStoredSettings(userId: string, settings: UserSettings): Promise<void> {
-  const redis = getRedisClient();
-  const key = `user_settings:${userId}`;
-
-  memorySettingsStore.set(userId, settings);
-
-  if (redis) {
-    try {
-      await redis.set(key, JSON.stringify(settings));
-    } catch {
-      // Silently continue with memory store
-    }
-  }
-}
-
-export const GET = withAuth(async (req: NextRequest, { user }) => {
+export const GET = withAuth(async (_req: NextRequest, { user }) => {
   try {
-    const settings = await getStoredSettings(user.sub);
-    const db = await getDbReady();
-    const rows = await db
-      .select({ twoFactorEnabled: users.twoFactorEnabled })
-      .from(users)
-      .where(eq(users.id, user.sub))
-      .limit(1);
-
-    const liveTwoFactor = rows.length > 0 ? Boolean(rows[0].twoFactorEnabled) : settings.twoFactorEnabled;
+    const { settings } = await getPersistedSettings(user.sub);
 
     return NextResponse.json<ApiResponse<UserSettings>>({
       success: true,
-      data: {
-        ...settings,
-        twoFactorEnabled: liveTwoFactor,
-      },
+      data: settings,
       message: "User settings retrieved successfully",
     });
   } catch (error) {
@@ -95,9 +135,9 @@ export const GET = withAuth(async (req: NextRequest, { user }) => {
 export const PATCH = withAuth(async (req: NextRequest, { user }) => {
   try {
     const body = await req.json();
-    const current = await getStoredSettings(user.sub);
+    const { settings: current, existingDocs } = await getPersistedSettings(user.sub);
 
-    const updated: UserSettings = {
+    const updated: UserSettings = mergeUserSettings({
       ...current,
       notifications: {
         ...current.notifications,
@@ -106,21 +146,38 @@ export const PATCH = withAuth(async (req: NextRequest, { user }) => {
       language: body.language !== undefined ? String(body.language) : current.language,
       theme: body.theme !== undefined ? body.theme : current.theme,
       twoFactorEnabled:
-        body.twoFactorEnabled !== undefined ? Boolean(body.twoFactorEnabled) : current.twoFactorEnabled,
-    };
+        body.twoFactorEnabled !== undefined
+          ? Boolean(body.twoFactorEnabled)
+          : current.twoFactorEnabled,
+    });
 
-    await saveStoredSettings(user.sub, updated);
+    // Persist durably in PostgreSQL (and refresh Redis cache)
+    const db = await getDbReady();
+    await db
+      .update(users)
+      .set({
+        accreditationDocuments: {
+          ...existingDocs,
+          userSettings: {
+            notifications: updated.notifications,
+            language: updated.language,
+            theme: updated.theme,
+          },
+        },
+        ...(body.twoFactorEnabled !== undefined
+          ? { twoFactorEnabled: updated.twoFactorEnabled }
+          : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, user.sub));
 
-    // If 2FA setting was explicitly passed, sync to PostgreSQL users table
-    if (body.twoFactorEnabled !== undefined) {
-      const db = await getDbReady();
-      await db
-        .update(users)
-        .set({
-          twoFactorEnabled: Boolean(body.twoFactorEnabled),
-          updatedAt: new Date(),
-        })
-        .where(eq(users.id, user.sub));
+    const redis = getRedisClient();
+    if (redis) {
+      try {
+        await redis.set(`user_settings:${user.sub}`, JSON.stringify(updated));
+      } catch {
+        // Non-blocking cache update
+      }
     }
 
     return NextResponse.json<ApiResponse<UserSettings>>({

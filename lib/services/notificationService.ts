@@ -29,6 +29,8 @@ export interface NotifyUserInput {
   /** Optional pre-fetched recipient info to avoid extra DB lookup */
   recipientEmail?: string | null;
   recipientName?: string | null;
+  /** When true, bypasses user notification opt-outs (reserved for mandatory security/compliance alerts) */
+  forceDelivery?: boolean;
 }
 
 function resolveActionUrl(actionPath?: string): string | undefined {
@@ -54,78 +56,96 @@ export async function notifyUser(input: NotifyUserInput): Promise<void> {
     if (!input.userId) return;
     const db = await getDbReady();
 
+    // Load recipient info & persisted notification preferences from PostgreSQL
+    let toEmail = input.recipientEmail || null;
+    let toName = input.recipientName || null;
+    let allowPush = true;
+    let allowEmail = true;
+
+    const [userRow] = await db
+      .select({
+        email: users.email,
+        name: users.name,
+        accreditationDocuments: users.accreditationDocuments,
+      })
+      .from(users)
+      .where(eq(users.id, input.userId))
+      .limit(1);
+
+    if (userRow) {
+      toEmail = toEmail || userRow.email;
+      toName = toName || userRow.name || userRow.email.split("@")[0];
+      const docs =
+        userRow.accreditationDocuments && typeof userRow.accreditationDocuments === "object"
+          ? (userRow.accreditationDocuments as Record<string, any>)
+          : null;
+      const notifPrefs = docs?.userSettings?.notifications;
+      if (notifPrefs && typeof notifPrefs === "object") {
+        if (typeof notifPrefs.push === "boolean") allowPush = notifPrefs.push;
+        if (typeof notifPrefs.email === "boolean") allowEmail = notifPrefs.email;
+      }
+    }
+
+    const shouldSendInApp = Boolean(input.forceDelivery) || allowPush;
+    const shouldSendEmail = Boolean(input.sendEmail) && (Boolean(input.forceDelivery) || allowEmail);
+
     const meta = {
       ...(input.metadata || {}),
       ...(input.actionPath ? { actionPath: input.actionPath } : {}),
     };
 
-    const [created] = await db
-      .insert(notifications)
-      .values({
-        userId: input.userId,
-        type: input.type,
-        title: input.title.slice(0, 255),
-        body: input.body,
-        taskId: input.taskId || null,
-        metadata: Object.keys(meta).length > 0 ? meta : null,
-      })
-      .returning();
-
-    // Push live to connected SSE clients (web & mobile)
-    if (created) {
-      realtimeBridge
-        .publish({
-          channel: `notifications:user:${input.userId}`,
-          event: "notification",
-          payload: {
-            id: created.id,
-            userId: created.userId,
-            type: created.type,
-            title: created.title,
-            body: created.body,
-            isRead: created.isRead,
-            taskId: created.taskId,
-            metadata: created.metadata,
-            createdAt: created.createdAt.toISOString(),
-          },
+    if (shouldSendInApp) {
+      const [created] = await db
+        .insert(notifications)
+        .values({
+          userId: input.userId,
+          type: input.type,
+          title: input.title.slice(0, 255),
+          body: input.body,
+          taskId: input.taskId || null,
+          metadata: Object.keys(meta).length > 0 ? meta : null,
         })
-        .catch((err) =>
-          console.error("[notifyUser] SSE publish error:", err)
-        );
+        .returning();
+
+      // Push live to connected SSE clients (web & mobile)
+      if (created) {
+        realtimeBridge
+          .publish({
+            channel: `notifications:user:${input.userId}`,
+            event: "notification",
+            payload: {
+              id: created.id,
+              userId: created.userId,
+              type: created.type,
+              title: created.title,
+              body: created.body,
+              isRead: created.isRead,
+              taskId: created.taskId,
+              metadata: created.metadata,
+              createdAt: created.createdAt.toISOString(),
+            },
+          })
+          .catch((err) =>
+            console.error("[notifyUser] SSE publish error:", err)
+          );
+      }
     }
 
-    // Optionally dispatch formal email
-    if (input.sendEmail) {
-      let toEmail = input.recipientEmail || null;
-      let toName = input.recipientName || null;
-
-      if (!toEmail || !toName) {
-        const [u] = await db
-          .select({ email: users.email, name: users.name })
-          .from(users)
-          .where(eq(users.id, input.userId))
-          .limit(1);
-        if (u) {
-          toEmail = toEmail || u.email;
-          toName = toName || u.name || u.email.split("@")[0];
-        }
-      }
-
-      if (toEmail) {
-        await sendEmailAsync({
-          to: toEmail,
-          subject: input.emailSubject || input.title,
-          template: input.emailTemplate || "TASK_NOTIFICATION",
-          payload: {
-            recipientName: toName || "Valued Customer",
-            title: input.title,
-            message: input.body,
-            badgeText: input.emailBadgeText || "Task Update",
-            actionLink: resolveActionUrl(input.actionPath),
-            ctaLabel: input.ctaLabel || "Open in Oversite",
-          },
-        });
-      }
+    // Optionally dispatch formal email (respecting user's email toggle)
+    if (shouldSendEmail && toEmail) {
+      await sendEmailAsync({
+        to: toEmail,
+        subject: input.emailSubject || input.title,
+        template: input.emailTemplate || "TASK_NOTIFICATION",
+        payload: {
+          recipientName: toName || "Valued Customer",
+          title: input.title,
+          message: input.body,
+          badgeText: input.emailBadgeText || "Task Update",
+          actionLink: resolveActionUrl(input.actionPath),
+          ctaLabel: input.ctaLabel || "Open in Oversite",
+        },
+      });
     }
   } catch (error) {
     console.error("[notifyUser] Failed to dispatch notification:", error);

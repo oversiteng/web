@@ -85,7 +85,7 @@ export default function SettingsPage() {
   // States
   const [notificationsOpen, setNotificationsOpen] = useState(true);
   const [pushEnabled, setPushEnabled] = useState(true);
-  const [emailEnabled, setEmailEnabled] = useState(false);
+  const [emailEnabled, setEmailEnabled] = useState(true);
   const [smsEnabled, setSmsEnabled] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState("English");
   const [languageDrawerOpen, setLanguageDrawerOpen] = useState(false);
@@ -170,6 +170,8 @@ export default function SettingsPage() {
     if (key === "email") setEmailEnabled(nextVal);
     if (key === "sms") setSmsEnabled(nextVal);
     persistSettings({ notifications: updated });
+    const label = key === "push" ? "Push & in-app notifications" : key === "email" ? "Email notifications" : "SMS notifications";
+    showToast(`${label} ${nextVal ? "enabled" : "disabled"}`);
   };
 
   const handleSelectLanguage = (lang: { code: string; label: string }) => {
