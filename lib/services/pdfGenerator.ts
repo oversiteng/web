@@ -9,7 +9,7 @@ function resolveWatermarkLogoPath(): string | null {
     path.join(process.cwd(), "public", "assets", "images", "logo", "app-logo.png"),
   ];
   for (const p of candidates) {
-    if (fs.existsSync(p)) return p;
+    if (fs.existsSync(/*turbopackIgnore: true*/ p)) return p;
   }
   return null;
 }

@@ -30,6 +30,7 @@ COPY . .
 RUN rm -rf .next
 ENV DATABASE_URL="postgres://dummy:dummy@localhost:5432/dummy"
 ENV JWT_SECRET="dummy_secret_for_build"
+ENV NODE_OPTIONS="--max-old-space-size=3072"
 RUN npm run build
 
 # ==========================================
