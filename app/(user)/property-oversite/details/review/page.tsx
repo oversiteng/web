@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ChevronRight } from "lucide-react";
 import { TaskTurnaroundInput } from "@/components/tasks/TaskTurnaroundInput";
+import { CreditOrderSummaryCard } from "@/components/tasks/CreditOrderSummaryCard";
 
 interface PropertyOversiteDraft {
   reportId?: string;
@@ -32,6 +33,7 @@ export default function PropertyOversiteOrderReviewPage() {
     mode: "hours",
     hours: 72,
   });
+  const [creditsRequired, setCreditsRequired] = useState(200);
 
   useEffect(() => {
     try {
@@ -184,36 +186,12 @@ export default function PropertyOversiteOrderReviewPage() {
           </div>
         </div>
 
-        {/* ── Card 2: Fee Breakdown Card ── */}
-        <div className="rounded-[22px] bg-(--bg-card) border border-(--border-color) p-5 mt-4 shadow-xs">
-          {/* Row 1: Service fee */}
-          <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-(--text-muted)">Service fee</span>
-            <span className="font-semibold text-(--text-heading)">
-              ₦{serviceFee.toLocaleString()}
-            </span>
-          </div>
-
-          <div className="border-b border-(--border-color) my-3.5" />
-
-          {/* Row 2: Travel & logistics */}
-          <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-(--text-muted)">Travel & logistics</span>
-            <span className="font-semibold text-(--text-heading)">
-              ₦{travelFee.toLocaleString()}
-            </span>
-          </div>
-
-          <div className="border-b border-(--border-color) my-3.5" />
-
-          {/* Row 3: Charge */}
-          <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-(--text-muted)">Charge</span>
-            <span className="font-semibold text-(--text-heading)">
-              ₦{charge.toLocaleString()}
-            </span>
-          </div>
-        </div>
+        {/* ── Card 2: Credit Cost Summary ── */}
+        <CreditOrderSummaryCard
+          moduleType="PROPERTY_OVERSITE"
+          fallbackCredits={200}
+          onCreditsLoaded={({ creditsRequired: cr }) => setCreditsRequired(cr)}
+        />
 
         {/* ── Card 3: Expected Delivery Turnaround ── */}
         <div className="rounded-[22px] bg-(--bg-card) border border-(--border-color) p-5 mt-4 shadow-xs">
@@ -234,7 +212,7 @@ export default function PropertyOversiteOrderReviewPage() {
           onClick={handlePay}
           className="w-full py-4 rounded-full bg-(--primary) hover:bg-(--primary-hover) text-white font-bold text-[16px] tracking-wide transition-all duration-200 shadow-md active:scale-[0.98] cursor-pointer disabled:opacity-50"
         >
-          {isSubmitting ? "Processing payment..." : `Pay ₦${totalFee.toLocaleString()}`}
+          {isSubmitting ? "Reserving credits..." : `Confirm & Reserve ${creditsRequired} Credits`}
         </button>
       </div>
 

@@ -20,6 +20,7 @@ import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { ResponsiveSelect } from "@/components/ui/ResponsiveSelect";
 import { calculateClientBufferedHours } from "@/lib/services/pricing";
 import { getAgentTypeLabel } from "@/lib/constants/agentTypes";
+import { AdminTaskReclassifyPanel } from "@/components/admin/AdminTaskReclassifyPanel";
 
 const TASK_STATUSES = [
   "DRAFT",
@@ -1105,6 +1106,17 @@ export default function AdminTaskDetailPage() {
               </button>
             </div>
           </div>
+
+          {/* Scope Re-Classification, Credit Quote Negotiation, Effort Weighting & House Agent */}
+          <AdminTaskReclassifyPanel
+            taskId={task.id}
+            currentModuleType={task.moduleType}
+            currentPriceNgn={task.clientPriceNgn ?? task.priceNgn}
+            currentFormData={task.formData}
+            onUpdated={() => {
+              if (typeof window !== "undefined") window.location.reload();
+            }}
+          />
 
           {/* Required Agent Field Inputs Builder */}
           <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 space-y-3">

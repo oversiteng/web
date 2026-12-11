@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ChevronRight } from "lucide-react";
 import { TaskTurnaroundInput } from "@/components/tasks/TaskTurnaroundInput";
+import { CreditOrderSummaryCard } from "@/components/tasks/CreditOrderSummaryCard";
 
 interface EnforcementDraft {
   fullName?: string;
@@ -42,6 +43,7 @@ export default function LawEnforcementReviewPage() {
     mode: "hours",
     hours: 48,
   });
+  const [creditsRequired, setCreditsRequired] = useState(60);
 
   useEffect(() => {
     try {
@@ -331,31 +333,12 @@ export default function LawEnforcementReviewPage() {
             </div>
           </div>
 
-          {/* ── Card 2: Fee Breakdown Card ── */}
-          <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 mt-4 shadow-xs">
-            {/* Row 1: Service fee */}
-            <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-              <span className="text-[var(--text-muted)] font-medium">Service fee</span>
-              <span className="font-bold text-[var(--text-heading)]">
-                ₦{serviceFee.toLocaleString()}
-              </span>
-            </div>
-
-            {/* Row 2: Emergency engagement (2-hr SLA) */}
-            {draft?.emergencyEngagement && (
-              <>
-                <div className="border-b border-[var(--border-color)] my-3.5" />
-                <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-                  <span className="text-[var(--text-muted)] font-medium leading-snug max-w-[200px]">
-                    Emergency engagement (2-hr SLA)
-                  </span>
-                  <span className="font-bold text-[var(--text-heading)]">
-                    ₦{emergencyFee.toLocaleString()}
-                  </span>
-                </div>
-              </>
-            )}
-          </div>
+          {/* ── Card 2: Credit Cost Summary ── */}
+          <CreditOrderSummaryCard
+            moduleType="LAW_ENFORCEMENT"
+            fallbackCredits={60}
+            onCreditsLoaded={({ creditsRequired: cr }) => setCreditsRequired(cr)}
+          />
 
           {/* ── Card 3: Expected Delivery Turnaround ── */}
           <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 mt-4 shadow-xs">
@@ -376,7 +359,7 @@ export default function LawEnforcementReviewPage() {
             onClick={handlePay}
             className="w-full py-3.5 sm:py-4 rounded-full bg-[#85e19e] hover:bg-[#74d38e] text-zinc-950 font-bold text-[16px] tracking-wide transition-all duration-200 shadow-md active:scale-[0.98] cursor-pointer disabled:opacity-50"
           >
-            {isSubmitting ? "Processing filing..." : `Pay ₦${totalFee.toLocaleString()}`}
+            {isSubmitting ? "Reserving credits..." : `Confirm & Reserve ${creditsRequired} Credits`}
           </button>
         </div>
       </div>

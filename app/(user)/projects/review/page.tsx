@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ChevronRight } from "lucide-react";
 import { TaskTurnaroundInput } from "@/components/tasks/TaskTurnaroundInput";
+import { CreditOrderSummaryCard } from "@/components/tasks/CreditOrderSummaryCard";
 
 interface Milestone {
   id: string;
@@ -38,6 +39,7 @@ export default function ProjectOrderReviewPage() {
     mode: "hours",
     hours: 72,
   });
+  const [creditsRequired, setCreditsRequired] = useState(100);
 
   useEffect(() => {
     try {
@@ -219,13 +221,12 @@ export default function ProjectOrderReviewPage() {
           )}
         </div>
 
-        {/* Card 2: Fee Breakdown Card */}
-        <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 mt-4 shadow-xs">
-          <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-[var(--text-muted)]">Service fee</span>
-            <span className="font-semibold text-[var(--text-heading)]">₦{priceNgn.toLocaleString()}</span>
-          </div>
-        </div>
+        {/* Card 2: Credit Cost Summary */}
+        <CreditOrderSummaryCard
+          moduleType="PROJECT_WATCH"
+          fallbackCredits={100}
+          onCreditsLoaded={({ creditsRequired: cr }) => setCreditsRequired(cr)}
+        />
 
         {/* Card 3: Expected Delivery Turnaround */}
         <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 mt-4 shadow-xs">
@@ -246,7 +247,7 @@ export default function ProjectOrderReviewPage() {
           onClick={handlePay}
           className="w-full py-4 rounded-full bg-[#85e19e] hover:bg-[#74d38e] text-zinc-950 font-semibold text-[16px] tracking-wide transition-all duration-200 shadow-md active:scale-[0.98] cursor-pointer disabled:opacity-50"
         >
-          {isSubmitting ? "Commissioning review..." : `Pay ₦${priceNgn.toLocaleString()}`}
+          {isSubmitting ? "Reserving credits..." : `Confirm & Reserve ${creditsRequired} Credits`}
         </button>
       </div>
 

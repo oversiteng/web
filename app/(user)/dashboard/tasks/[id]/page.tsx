@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getModuleName } from "@/lib/utils";
+import { ClientCreditQuoteBanner } from "@/components/tasks/ClientCreditQuoteBanner";
 import {
   FileText,
   Download,
@@ -966,6 +967,15 @@ export default function TaskDetailPage({
                   </Link>
                 </div>
               )}
+
+              {/* ── Pending Admin Credit Quote / Reclassification Approval Banner ── */}
+              <ClientCreditQuoteBanner
+                taskId={task.id}
+                pendingQuote={(task as any)?.formData?.pendingCreditQuote || null}
+                onResponded={() => {
+                  if (typeof window !== "undefined") window.location.reload();
+                }}
+              />
 
               {/* ── 4. Task Summary Breakdown Table Card (Exact Match to Screenshot 2) ── */}
               <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs">

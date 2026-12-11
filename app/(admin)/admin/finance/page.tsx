@@ -165,6 +165,83 @@ export default function AdminFinancePage() {
             </div>
           </div>
 
+          {/* 4-Bucket Treasury Waterfall, Fulfillment Reserve & House Account Separation */}
+          <div className="rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] overflow-hidden shadow-xs">
+            <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/40 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-heading)]">
+                Treasury Waterfall, Fulfillment Reserve &amp; House Account Split
+              </h2>
+              <Link
+                href="/admin/pricing"
+                className="text-[11px] font-bold text-[var(--primary)] hover:underline"
+              >
+                Adjust Split % in Pricing Engine →
+              </Link>
+            </div>
+
+            <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+              <div className="p-3 rounded-lg bg-[var(--bg-secondary)]/50 border border-amber-500/30">
+                <p className="text-[10px] font-semibold uppercase text-amber-500">
+                  Fulfillment Reserve (Liability)
+                </p>
+                <p className="text-base font-bold text-[var(--text-heading)] mt-1 tabular-nums">
+                  {formatCurrency(summary.fulfillmentReserveNgn || 0)}
+                </p>
+                <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                  Backs {(summary.totalUnspentCredits || 0).toLocaleString()} active unspent credits
+                </p>
+              </div>
+
+              <div className="p-3 rounded-lg bg-[var(--bg-secondary)]/50 border border-[var(--primary)]/30">
+                <p className="text-[10px] font-semibold uppercase text-[var(--primary)]">
+                  House Account Retained
+                </p>
+                <p className="text-base font-bold text-[var(--primary)] mt-1 tabular-nums">
+                  {formatCurrency(summary.houseAccountRetainedNgn || 0)}
+                </p>
+                <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                  External Payable: {formatCurrency(summary.externalAgentPayableNgn || 0)}
+                </p>
+              </div>
+
+              <div className="p-3 rounded-lg bg-[var(--bg-secondary)]/50 border border-[var(--border-color)]">
+                <p className="text-[10px] font-semibold uppercase text-[var(--text-muted)]">
+                  Infrastructure ({summary.treasuryWaterfall?.infraReservePct ?? 20}%)
+                </p>
+                <p className="text-base font-bold text-[var(--text-heading)] mt-1 tabular-nums">
+                  {formatCurrency(summary.treasuryWaterfall?.infraReserveNgn || 0)}
+                </p>
+                <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                  AWS, S3, SES, Maps &amp; Paystack
+                </p>
+              </div>
+
+              <div className="p-3 rounded-lg bg-[var(--bg-secondary)]/50 border border-[var(--border-color)]">
+                <p className="text-[10px] font-semibold uppercase text-[var(--text-muted)]">
+                  Oversight Staff / QA ({summary.treasuryWaterfall?.oversightStaffPct ?? 35}%)
+                </p>
+                <p className="text-base font-bold text-[var(--text-heading)] mt-1 tabular-nums">
+                  {formatCurrency(summary.treasuryWaterfall?.oversightStaffPoolNgn || 0)}
+                </p>
+                <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                  Admins, Moderators &amp; Managers
+                </p>
+              </div>
+
+              <div className="p-3 rounded-lg bg-[var(--bg-secondary)]/50 border border-emerald-500/30">
+                <p className="text-[10px] font-semibold uppercase text-emerald-500">
+                  Net Retained Profit ({summary.treasuryWaterfall?.netProfitPct ?? 45}%)
+                </p>
+                <p className="text-base font-bold text-emerald-500 mt-1 tabular-nums">
+                  {formatCurrency(summary.treasuryWaterfall?.netRetainedProfitNgn || 0)}
+                </p>
+                <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                  + 100% Expired Credit Breakage
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Tabs */}
           <div className="flex items-center gap-2 overflow-x-auto">
             {[

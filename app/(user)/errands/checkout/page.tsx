@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ChevronRight, AlertCircle } from "lucide-react";
 import { TaskTurnaroundInput } from "@/components/tasks/TaskTurnaroundInput";
+import { CreditOrderSummaryCard } from "@/components/tasks/CreditOrderSummaryCard";
 
 // ── Checkout data shape stored in sessionStorage by the details page ──
 interface ErrandCheckoutData {
@@ -52,6 +53,7 @@ export default function ErrandCheckoutPage() {
     mode: "hours",
     hours: 24,
   });
+  const [creditsRequired, setCreditsRequired] = useState(20);
 
   // ── Load checkout data from sessionStorage ──
   useEffect(() => {
@@ -229,8 +231,8 @@ export default function ErrandCheckoutPage() {
   const payButtonLabel = isCreatingTask
     ? "Preparing order..."
     : isInitializingPayment
-      ? "Opening payment..."
-      : `Pay ₦${totalFee.toLocaleString()}`;
+      ? "Reserving credits..."
+      : `Confirm & Reserve ${creditsRequired} Credits`;
 
   // ── Success overlay (shown after payment confirmed in dev, or on return from gateway) ──
   if (showSuccess) {
@@ -307,21 +309,12 @@ export default function ErrandCheckoutPage() {
           <ReviewRow label="Receipt" value={receiptLabel} />
         </div>
 
-        {/* ── Fees Breakdown ── */}
-        <div className="rounded-2xl bg-[#F4F6F4] dark:bg-[var(--bg-card)] border border-[var(--border-color)]/60 px-4 py-1 shadow-xs">
-          <div className="flex items-center justify-between py-3 border-b border-[var(--border-color)]/50">
-            <span className="text-[13px] text-[var(--text-muted)]">Service fee</span>
-            <span className="text-[14px] font-semibold text-[var(--text-heading)]">
-              ₦{(baseFee + expressFee).toLocaleString()}
-            </span>
-          </div>
-          <div className="flex items-center justify-between py-3">
-            <span className="text-[13px] text-[var(--text-muted)]">Processing charge</span>
-            <span className="text-[14px] font-semibold text-[var(--text-heading)]">
-              ₦{processingFee.toLocaleString()}
-            </span>
-          </div>
-        </div>
+        {/* ── Credit Cost Summary ── */}
+        <CreditOrderSummaryCard
+          moduleType="QUICK_ERRANDS"
+          fallbackCredits={20}
+          onCreditsLoaded={({ creditsRequired: cr }) => setCreditsRequired(cr)}
+        />
 
         {/* ── Expected Delivery Turnaround ── */}
         <div className="rounded-2xl bg-[#F4F6F4] dark:bg-[var(--bg-card)] border border-[var(--border-color)]/60 p-4 mt-4 shadow-xs">

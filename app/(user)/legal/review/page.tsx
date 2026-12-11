@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ChevronRight, FileCheck } from "lucide-react";
 import { TaskTurnaroundInput } from "@/components/tasks/TaskTurnaroundInput";
+import { CreditOrderSummaryCard } from "@/components/tasks/CreditOrderSummaryCard";
 
 interface LegalConsent {
   accurateConfirmed?: boolean;
@@ -61,6 +62,7 @@ export default function LegalOrderReviewPage() {
     mode: "hours",
     hours: 48,
   });
+  const [creditsRequired, setCreditsRequired] = useState(40);
 
   useEffect(() => {
     // Read from sessionStorage or query parameters
@@ -279,30 +281,12 @@ export default function LegalOrderReviewPage() {
           </div>
         </div>
 
-        {/* Fee Card */}
-        <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 mt-4 shadow-xs">
-          <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-[var(--text-muted)]">Service fee ({workloadUnits} units)</span>
-            <span className="font-semibold text-[var(--text-heading)]">₦{serviceFee.toLocaleString()}</span>
-          </div>
-
-          <div className="border-b border-[var(--border-color)]/60 my-3.5" />
-
-          <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <div>
-              <span className="text-[var(--text-muted)] block">Document review</span>
-              <span className="text-[12px] text-[var(--text-muted)] block mt-0.5">base</span>
-            </div>
-            <span className="font-semibold text-[var(--text-heading)]">₦{documentReviewBase.toLocaleString()}</span>
-          </div>
-
-          <div className="border-b border-[var(--border-color)]/60 my-3.5" />
-
-          <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-[var(--text-muted)]">Charge</span>
-            <span className="font-semibold text-[var(--text-heading)]">₦{charge.toLocaleString()}</span>
-          </div>
-        </div>
+        {/* Credit Cost Summary */}
+        <CreditOrderSummaryCard
+          moduleType="LEGAL_ADVISORY"
+          fallbackCredits={40}
+          onCreditsLoaded={({ creditsRequired: cr }) => setCreditsRequired(cr)}
+        />
 
         {/* Expected Delivery Turnaround */}
         <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 mt-4 shadow-xs">
@@ -323,7 +307,7 @@ export default function LegalOrderReviewPage() {
           onClick={handlePay}
           className="w-full py-4 rounded-full bg-[#85e19e] hover:bg-[#74d38e] text-zinc-950 font-semibold text-[16px] tracking-wide transition-all duration-200 shadow-md active:scale-[0.98] cursor-pointer disabled:opacity-50"
         >
-          {isSubmitting ? "Processing booking..." : `Pay ₦${totalAmount.toLocaleString()}`}
+          {isSubmitting ? "Reserving credits..." : `Confirm & Reserve ${creditsRequired} Credits`}
         </button>
       </div>
 

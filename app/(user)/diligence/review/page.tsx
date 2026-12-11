@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ChevronRight } from "lucide-react";
 import { TaskTurnaroundInput } from "@/components/tasks/TaskTurnaroundInput";
+import { CreditOrderSummaryCard } from "@/components/tasks/CreditOrderSummaryCard";
 
 interface DiligenceDraft {
   subjectType?: "individual" | "business";
@@ -33,6 +34,7 @@ export default function DueDiligenceOrderReviewPage() {
     mode: "hours",
     hours: 48,
   });
+  const [creditsRequired, setCreditsRequired] = useState(100);
 
   useEffect(() => {
     try {
@@ -194,36 +196,12 @@ export default function DueDiligenceOrderReviewPage() {
           </div>
         </div>
 
-        {/* ── Card 2: Fee Breakdown Card ── */}
-        <div className="rounded-[22px] bg-(--bg-card) border border-(--border-color) p-5 mt-4 shadow-xs">
-          {/* Row 1: Service fee */}
-          <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-(--text-muted)">Service fee</span>
-            <span className="font-semibold text-(--text-heading)">
-              ₦{pricing.serviceFee.toLocaleString()}
-            </span>
-          </div>
-
-          <div className="border-b border-(--border-color) my-3.5" />
-
-          {/* Row 2: Database lookup fees */}
-          <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-(--text-muted)">Database lookup fees</span>
-            <span className="font-semibold text-(--text-heading)">
-              ₦{pricing.lookupFee.toLocaleString()}
-            </span>
-          </div>
-
-          <div className="border-b border-(--border-color) my-3.5" />
-
-          {/* Row 3: Charge */}
-          <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-(--text-muted)">Charge</span>
-            <span className="font-semibold text-(--text-heading)">
-              ₦{pricing.charge.toLocaleString()}
-            </span>
-          </div>
-        </div>
+        {/* ── Card 2: Credit Cost Summary (100% Credit-Only Client UX) ── */}
+        <CreditOrderSummaryCard
+          moduleType="DUE_DILIGENCE"
+          fallbackCredits={100}
+          onCreditsLoaded={({ creditsRequired: cr }) => setCreditsRequired(cr)}
+        />
 
         {/* ── Card 3: Expected Delivery Turnaround ── */}
         <div className="rounded-[22px] bg-(--bg-card) border border-(--border-color) p-5 mt-4 shadow-xs">
@@ -244,7 +222,7 @@ export default function DueDiligenceOrderReviewPage() {
           onClick={handlePay}
           className="w-full py-4 rounded-full bg-(--primary) hover:bg-(--primary-hover) text-white font-bold text-[16px] tracking-wide transition-all duration-200 shadow-md active:scale-[0.98] cursor-pointer disabled:opacity-50"
         >
-          {isSubmitting ? "Processing payment..." : `Pay ${totalFormatted}`}
+          {isSubmitting ? "Reserving credits..." : `Confirm & Reserve ${creditsRequired} Credits`}
         </button>
       </div>
 
