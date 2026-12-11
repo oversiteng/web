@@ -253,6 +253,7 @@ export const agentProfiles = pgTable(
     rating: numeric("rating", { precision: 3, scale: 2 }).default("0.00"),
     totalTasks: integer("total_tasks").notNull().default(0),
     isAvailable: boolean("is_available").notNull().default(false),
+    isHouseAccount: boolean("is_house_account").notNull().default(false),
     serviceAreaLat: numeric("service_area_lat", { precision: 10, scale: 7 }),
     serviceAreaLng: numeric("service_area_lng", { precision: 10, scale: 7 }),
     serviceRadiusKm: numeric("service_radius_km", { precision: 6, scale: 2 }).default("10.00"),

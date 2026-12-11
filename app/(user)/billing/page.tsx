@@ -143,7 +143,7 @@ export default function BillingPage() {
           <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] p-4">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Monthly Credits
+                Annual Plan Credits
               </span>
             </div>
             <div className="text-2xl font-bold text-[var(--text-heading)] mt-2">

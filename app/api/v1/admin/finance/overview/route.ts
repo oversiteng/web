@@ -11,10 +11,15 @@ import {
   agentProfiles,
   taskReports,
   notifications,
+  userSubscriptions,
 } from "@/db/schema";
 import { eq, desc, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { resolveTaskDualPricing, formatOperativeCode } from "@/lib/services/pricing";
+import {
+  getPlatformPricingConfig,
+  computeDerivedPricing,
+} from "@/lib/services/pricingConfigService";
 
 const clientUser = alias(users, "client_user");
 const agentUser = alias(users, "agent_user");
@@ -96,6 +101,7 @@ export const GET = withAuth(
           userName: users.name,
           userEmail: users.email,
           tier: agentProfiles.tier,
+          isHouseAccount: agentProfiles.isHouseAccount,
           bankCode: agentProfiles.bankCode,
           bankAccountNumber: agentProfiles.bankAccountNumber,
           bankAccountName: agentProfiles.bankAccountName,
@@ -112,6 +118,7 @@ export const GET = withAuth(
         agentName: w.userName || w.userEmail,
         agentEmail: w.userEmail,
         tier: w.tier || "GENERAL",
+        isHouseAccount: Boolean(w.isHouseAccount),
         balanceNgn: parseFloat(w.wallet.balanceNgn || "0"),
         totalEarnedNgn: parseFloat(w.wallet.totalEarnedNgn || "0"),
         bankCode: w.bankCode,
@@ -203,11 +210,54 @@ export const GET = withAuth(
         0
       );
 
+      const houseAccountRetainedNgn = agentWalletsLedger
+        .filter((w) => w.isHouseAccount)
+        .reduce((acc, curr) => acc + curr.totalEarnedNgn, 0);
+
+      const externalAgentCreditedNgn = agentWalletsLedger
+        .filter((w) => !w.isHouseAccount)
+        .reduce((acc, curr) => acc + curr.totalEarnedNgn, 0);
+
+      const externalAgentPayableNgn = agentWalletsLedger
+        .filter((w) => !w.isHouseAccount)
+        .reduce((acc, curr) => acc + curr.balanceNgn, 0);
+
       const totalBankWithdrawalsNgn = payoutTransactionsLedger
         .filter((p) => p.status === "COMPLETED")
         .reduce((acc, curr) => acc + curr.amountNgn, 0);
 
-      const netPlatformMarginNgn = Math.max(0, totalClientRevenueNgn - totalAgentCreditedNgn);
+      // Compute Fulfillment Reserve Liability & 4-Bucket Treasury Split from live parametric config
+      const pricingConfig = await getPlatformPricingConfig();
+      const derivedPricing = computeDerivedPricing(pricingConfig);
+      const subRows = await db
+        .select({
+          planRemaining: userSubscriptions.monthlyCreditsRemaining,
+          packRemaining: userSubscriptions.topUpCreditsBalance,
+        })
+        .from(userSubscriptions);
+
+      const totalUnspentCredits = subRows.reduce(
+        (acc, r) => acc + Number(r.planRemaining || 0) + Number(r.packRemaining || 0),
+        0
+      );
+      const fulfillmentReserveNgn =
+        totalUnspentCredits * derivedPricing.fulfillmentReservePerCreditNgn;
+
+      // Net gross margin retains House Account earnings since internal staff are salaried from Bucket 3
+      const netPlatformMarginNgn = Math.max(
+        0,
+        totalClientRevenueNgn - externalAgentCreditedNgn
+      );
+      const infraReserveNgn = Math.round(
+        netPlatformMarginNgn * (pricingConfig.treasurySplit.infraReservePct / 100)
+      );
+      const oversightStaffPoolNgn = Math.round(
+        netPlatformMarginNgn * (pricingConfig.treasurySplit.oversightStaffPct / 100)
+      );
+      const netRetainedProfitNgn = Math.max(
+        0,
+        netPlatformMarginNgn - infraReserveNgn - oversightStaffPoolNgn
+      );
 
       return NextResponse.json<ApiResponse<any>>({
         success: true,
@@ -215,9 +265,22 @@ export const GET = withAuth(
           summary: {
             totalClientRevenueNgn,
             totalAgentCreditedNgn,
+            externalAgentCreditedNgn,
+            externalAgentPayableNgn,
+            houseAccountRetainedNgn,
             netPlatformMarginNgn,
             totalBankWithdrawalsNgn,
             totalRefundedNgn,
+            totalUnspentCredits,
+            fulfillmentReserveNgn,
+            treasuryWaterfall: {
+              infraReservePct: pricingConfig.treasurySplit.infraReservePct,
+              infraReserveNgn,
+              oversightStaffPct: pricingConfig.treasurySplit.oversightStaffPct,
+              oversightStaffPoolNgn,
+              netProfitPct: pricingConfig.treasurySplit.netProfitPct,
+              netRetainedProfitNgn,
+            },
           },
           taskRevenueLedger,
           agentWalletsLedger,

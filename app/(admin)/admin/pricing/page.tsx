@@ -1,204 +1,506 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Sliders, Save, ShieldCheck, Coins, Clock, Loader2 } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  Sliders,
+  Save,
+  RefreshCw,
+  CheckCircle2,
+  AlertTriangle,
+  Building2,
+  Coins,
+  Layers,
+  ShieldCheck,
+  PieChart,
+  Package,
+} from "lucide-react";
+import {
+  DEFAULT_PARAMETRIC_PRICING_CONFIG,
+  ParametricPricingConfig,
+  computeDerivedPricing,
+} from "@/lib/services/pricingCalculator";
 
-interface ModulePricing {
-  moduleType: string;
-  label: string;
-  clientCredits: number;
-  baseCostNgn: number;
-  agentPayoutNgn: number;
-  defaultTurnaroundHours: number;
-}
-
-interface SubTier {
-  tier: string;
-  label: string;
-  monthlyCredits: number;
-  rolloverAllowed: boolean;
-  includesPersonalManager: boolean;
-  monthlyPriceNgn: number;
-}
-
-interface PricingConfig {
-  creditUnitPriceNgn: number;
-  modules: ModulePricing[];
-  cancellationPolicy: {
-    fullRefundWindowHours: number;
-    inProgressRefundPct: number;
-    agentMobilizationCompPct: number;
-  };
-  subscriptionTiers: SubTier[];
-  updatedAt: string;
-}
-
-export default function AdminPricingDashboardPage() {
-  const [config, setConfig] = useState<PricingConfig | null>(null);
+export default function AdminPricingConsolePage() {
+  const [config, setConfig] = useState<ParametricPricingConfig>(
+    DEFAULT_PARAMETRIC_PRICING_CONFIG
+  );
+  const [houseAgent, setHouseAgent] = useState<{
+    userId: string;
+    name: string;
+    email: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 3500);
+    setTimeout(() => setToast(null), 4000);
+  };
+
+  const getHeaders = (json = false): Record<string, string> => {
+    const token =
+      typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+    const h: Record<string, string> = {};
+    if (json) h["Content-Type"] = "application/json";
+    if (token) h["Authorization"] = `Bearer ${token}`;
+    return h;
+  };
+
+  const loadConfig = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/v1/admin/pricing", {
+        credentials: "include",
+        headers: getHeaders(),
+      });
+      const json = await res.json();
+      if (json.success && json.data) {
+        if (json.data.config) setConfig(json.data.config);
+        if (json.data.houseAgent) setHouseAgent(json.data.houseAgent);
+      }
+    } catch (err) {
+      console.error("Failed to load pricing config:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
-    async function load() {
-      try {
-        const res = await fetch("/api/v1/admin/pricing", { credentials: "include" });
-        const json = await res.json();
-        if (json.success && json.data) setConfig(json.data);
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
+    loadConfig();
   }, []);
 
+  // Live instant recalculation of EVERY dependent table whenever any input changes!
+  const derived = useMemo(() => computeDerivedPricing(config), [config]);
+
+  const splitSum =
+    Number(config.treasurySplit.infraReservePct || 0) +
+    Number(config.treasurySplit.oversightStaffPct || 0) +
+    Number(config.treasurySplit.netProfitPct || 0);
+  const splitValid = Math.abs(splitSum - 100) < 0.01;
+
   const handleSave = async () => {
-    if (!config) return;
+    if (!splitValid) {
+      showToast(`Treasury split must sum to 100% (currently ${splitSum}%).`);
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/v1/admin/pricing", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         credentials: "include",
+        headers: getHeaders(true),
         body: JSON.stringify(config),
       });
       const json = await res.json();
-      if (json.success) {
-        setConfig(json.data);
-        showToast("Pricing, credits & cancellation policy saved.");
+      if (json.success && json.data?.config) {
+        setConfig(json.data.config);
+        showToast(json.message || "Parametric pricing saved & recalculated live!");
       } else {
-        showToast(json.error?.message || "Failed to save pricing");
+        showToast(json?.error?.message || "Failed to save pricing config");
       }
+    } catch {
+      showToast("Network error while saving pricing config");
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading || !config) {
-    return (
-      <div className="flex items-center justify-center py-20 text-xs text-[var(--text-muted)] gap-2">
-        <Loader2 className="w-4 h-4 animate-spin" />
-        <span>Loading pricing configuration...</span>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {toast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-md bg-[var(--bg-card)] border border-[var(--primary)]/40 text-xs font-semibold text-[var(--text-heading)] shadow-xl">
-          {toast}
+        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 bg-[var(--bg-card)] border border-[var(--primary)]/40 text-[var(--text-heading)] px-4 py-2.5 rounded-lg shadow-xl text-xs font-semibold">
+          <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0" />
+          <span>{toast}</span>
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[var(--border-color)]">
         <div>
-          <h1 className="text-xl font-bold text-[var(--text-heading)] flex items-center gap-2">
-            <Sliders className="w-5 h-5 text-[var(--primary)]" />
-            Pricing, Credits &amp; Cancellation Policy
+          <p className="text-[10.5px] font-semibold uppercase tracking-widest text-[var(--primary)] flex items-center gap-1.5">
+            <Sliders className="w-3.5 h-3.5" />
+            Parametric Credit &amp; Revenue Engine
+          </p>
+          <h1 className="text-xl font-bold text-[var(--text-heading)] tracking-tight mt-0.5">
+            Live Pricing, Credits, Agent Pay &amp; Treasury Controls
           </h1>
-          <p className="text-xs text-[var(--text-muted)] mt-1">
-            Configure service credits, Agent Task Pay, default turnaround times, subscription tiers, and refund windows.
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            Edit any variable below — every subscription credit allotment, pack price, module payout, and margin recalculates in real time.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={saving}
-          className="inline-flex items-center gap-2 px-4 h-9 rounded-md bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
-        >
-          {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-          <span>Save All Changes</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={loadConfig}
+            className="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer"
+            title="Reload saved config"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving || !splitValid}
+            className="px-4 py-2 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>{saving ? "Publishing..." : "Save & Publish Live"}</span>
+          </button>
+        </div>
       </div>
 
-      {/* 1. Module Service Costs & Agent Pay */}
+      {/* Live Master Summary Strip + House Agent Indicator */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="p-3.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]">
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Base Credit Value
+          </p>
+          <p className="text-xl font-bold text-[var(--primary)] mt-1 tabular-nums">
+            ₦{config.creditValueNgn.toLocaleString()} / cr
+          </p>
+        </div>
+        <div className="p-3.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]">
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Fulfillment Reserve / Credit
+          </p>
+          <p className="text-xl font-bold text-[var(--text-heading)] mt-1 tabular-nums">
+            ₦{derived.fulfillmentReservePerCreditNgn.toLocaleString()}
+            <span className="text-xs font-normal text-[var(--text-muted)] ml-1">
+              ({config.defaultAgentPayoutPct}%)
+            </span>
+          </p>
+        </div>
+        <div className="p-3.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]">
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Agent Pay Ceiling Guardrail
+          </p>
+          <p className="text-xl font-bold text-amber-500 mt-1 tabular-nums">
+            {config.maxAgentPayoutCeilingPct}% max
+          </p>
+        </div>
+        <div className="p-3.5 rounded-lg bg-[var(--bg-card)] border border-[var(--primary)]/30">
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--primary)] flex items-center gap-1">
+            <Building2 className="w-3 h-3" />
+            House Account (Internal Staff)
+          </p>
+          <p className="text-xs font-bold text-[var(--text-heading)] mt-1 truncate">
+            {houseAgent?.name || "Oversite Operations"}
+          </p>
+          <p className="text-[10.5px] text-[var(--text-muted)] truncate">
+            {houseAgent?.email || "ops-agent@oversite.ng"}
+          </p>
+        </div>
+      </div>
+
+      {/* Section 1: Global Master Variables */}
       <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[var(--border-color)] flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[var(--text-heading)]">
-            Service Module Pricing &amp; Turnaround Defaults
+        <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/40">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
+            <Coins className="w-3.5 h-3.5 text-[var(--primary)]" />
+            1. Global Master Variables (Recalculates Everything Below)
           </h2>
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-[var(--text-muted)]">1 Credit =</span>
+        </div>
+        <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div>
+            <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
+              1 Credit Value (₦)
+            </label>
             <input
               type="number"
-              value={config.creditUnitPriceNgn}
+              min={50}
+              value={config.creditValueNgn}
               onChange={(e) =>
-                setConfig({ ...config, creditUnitPriceNgn: Number(e.target.value) || 0 })
+                setConfig({ ...config, creditValueNgn: Math.max(50, Number(e.target.value) || 0) })
               }
-              className="w-24 h-8 px-2 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-heading)]"
+              className="w-full h-9 px-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-bold text-[var(--primary)]"
             />
-            <span className="text-[var(--text-muted)]">NGN</span>
+          </div>
+          <div>
+            <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
+              Single-Task Rate (₦/cr)
+            </label>
+            <input
+              type="number"
+              min={50}
+              value={config.singleTaskCreditRateNgn}
+              onChange={(e) =>
+                setConfig({ ...config, singleTaskCreditRateNgn: Number(e.target.value) || 0 })
+              }
+              className="w-full h-9 px-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-heading)]"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
+              Default Agent Pay (%)
+            </label>
+            <input
+              type="number"
+              min={10}
+              max={80}
+              value={config.defaultAgentPayoutPct}
+              onChange={(e) =>
+                setConfig({ ...config, defaultAgentPayoutPct: Number(e.target.value) || 0 })
+              }
+              className="w-full h-9 px-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-heading)]"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
+              Max Agent Ceiling (%)
+            </label>
+            <input
+              type="number"
+              min={20}
+              max={85}
+              value={config.maxAgentPayoutCeilingPct}
+              onChange={(e) =>
+                setConfig({ ...config, maxAgentPayoutCeilingPct: Number(e.target.value) || 0 })
+              }
+              className="w-full h-9 px-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-bold text-amber-500"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
+              Outer Zone Multiplier
+            </label>
+            <input
+              type="number"
+              step="0.1"
+              min={1}
+              value={config.outerZoneMultiplier}
+              onChange={(e) =>
+                setConfig({ ...config, outerZoneMultiplier: Number(e.target.value) || 1 })
+              }
+              className="w-full h-9 px-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-heading)]"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
+              Complexity Multiplier
+            </label>
+            <input
+              type="number"
+              step="0.1"
+              min={1}
+              value={config.complexityMultiplier}
+              onChange={(e) =>
+                setConfig({ ...config, complexityMultiplier: Number(e.target.value) || 1 })
+              }
+              className="w-full h-9 px-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-heading)]"
+            />
           </div>
         </div>
+      </div>
 
+      {/* Section 2: Yearly Subscription Tiers (Live Auto-Calculated Credits & Profit) */}
+      <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/40">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-[var(--primary)]" />
+            2. Yearly Subscription Tiers (No Monthly Billing)
+          </h2>
+        </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[var(--bg-secondary)] text-[var(--text-muted)] uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="px-4 py-3">Module</th>
-                <th className="px-4 py-3">Client Credits</th>
-                <th className="px-4 py-3">Base Cost (₦)</th>
-                <th className="px-4 py-3">Agent Pay (₦)</th>
-                <th className="px-4 py-3">Default Turnaround (Hrs)</th>
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/30 text-[10px] uppercase text-[var(--text-muted)]">
+                <th className="text-left p-3">Tier</th>
+                <th className="text-right p-3">Yearly Price (₦)</th>
+                <th className="text-right p-3">Platform Fee (₦)</th>
+                <th className="text-right p-3">Auto Credits / Yr</th>
+                <th className="text-right p-3">Pack Disc %</th>
+                <th className="text-right p-3">Vuln Disc %</th>
+                <th className="text-right p-3">Max Props</th>
+                <th className="text-right p-3">Max Agent Cost</th>
+                <th className="text-right p-3">Guaranteed Profit</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-color)]">
-              {config.modules.map((m, idx) => (
-                <tr key={m.moduleType}>
-                  <td className="px-4 py-3 font-semibold text-[var(--text-heading)]">{m.label}</td>
-                  <td className="px-4 py-3">
+              {derived.tiers.map((tier, idx) => (
+                <tr key={tier.tier} className="hover:bg-[var(--bg-secondary)]/20">
+                  <td className="p-3 font-bold text-[var(--text-heading)]">{tier.label}</td>
+                  <td className="p-2 text-right">
                     <input
                       type="number"
-                      value={m.clientCredits}
+                      disabled={tier.tier === "FREE"}
+                      value={tier.yearlyPriceNgn}
                       onChange={(e) => {
-                        const next = [...config.modules];
-                        next[idx] = { ...m, clientCredits: Number(e.target.value) || 0 };
-                        setConfig({ ...config, modules: next });
+                        const next = [...config.tiers];
+                        next[idx] = { ...next[idx], yearlyPriceNgn: Number(e.target.value) || 0 };
+                        setConfig({ ...config, tiers: next });
                       }}
-                      className="w-24 h-8 px-2 rounded bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-semibold"
+                      className="w-24 h-8 px-2 text-right rounded bg-[var(--bg-secondary)] border border-[var(--border-color)] font-bold disabled:opacity-50"
                     />
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="p-2 text-right">
                     <input
                       type="number"
-                      value={m.baseCostNgn}
+                      disabled={tier.tier === "FREE"}
+                      value={tier.platformFeeNgn}
                       onChange={(e) => {
-                        const next = [...config.modules];
-                        next[idx] = { ...m, baseCostNgn: Number(e.target.value) || 0 };
-                        setConfig({ ...config, modules: next });
+                        const next = [...config.tiers];
+                        next[idx] = { ...next[idx], platformFeeNgn: Number(e.target.value) || 0 };
+                        setConfig({ ...config, tiers: next });
                       }}
-                      className="w-28 h-8 px-2 rounded bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-semibold"
+                      className="w-24 h-8 px-2 text-right rounded bg-[var(--bg-secondary)] border border-[var(--border-color)] font-bold text-[var(--primary)] disabled:opacity-50"
                     />
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="p-3 text-right font-bold tabular-nums text-[var(--text-heading)]">
+                    {tier.includedCredits} cr
+                    <span className="block text-[10px] font-normal text-[var(--text-muted)]">
+                      ₦{tier.includedCreditsValueNgn.toLocaleString()}
+                    </span>
+                  </td>
+                  <td className="p-2 text-right">
                     <input
                       type="number"
-                      value={m.agentPayoutNgn}
+                      min={0}
+                      max={50}
+                      value={tier.topUpDiscountPct}
                       onChange={(e) => {
-                        const next = [...config.modules];
-                        next[idx] = { ...m, agentPayoutNgn: Number(e.target.value) || 0 };
-                        setConfig({ ...config, modules: next });
+                        const next = [...config.tiers];
+                        next[idx] = { ...next[idx], topUpDiscountPct: Number(e.target.value) || 0 };
+                        setConfig({ ...config, tiers: next });
                       }}
-                      className="w-28 h-8 px-2 rounded bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--primary)]"
+                      className="w-16 h-8 px-2 text-right rounded bg-[var(--bg-secondary)] border border-[var(--border-color)] font-bold"
                     />
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="p-2 text-right">
                     <input
                       type="number"
-                      value={m.defaultTurnaroundHours}
+                      min={0}
+                      max={50}
+                      value={tier.vulnTestDiscountPct}
+                      onChange={(e) => {
+                        const next = [...config.tiers];
+                        next[idx] = {
+                          ...next[idx],
+                          vulnTestDiscountPct: Number(e.target.value) || 0,
+                        };
+                        setConfig({ ...config, tiers: next });
+                      }}
+                      className="w-16 h-8 px-2 text-right rounded bg-[var(--bg-secondary)] border border-[var(--border-color)] font-bold"
+                    />
+                  </td>
+                  <td className="p-2 text-right">
+                    <input
+                      type="number"
+                      min={0}
+                      value={tier.maxListedProperties}
+                      onChange={(e) => {
+                        const next = [...config.tiers];
+                        next[idx] = {
+                          ...next[idx],
+                          maxListedProperties: Number(e.target.value) || 0,
+                        };
+                        setConfig({ ...config, tiers: next });
+                      }}
+                      className="w-14 h-8 px-2 text-right rounded bg-[var(--bg-secondary)] border border-[var(--border-color)] font-bold"
+                    />
+                  </td>
+                  <td className="p-3 text-right tabular-nums text-[var(--text-muted)]">
+                    ₦{tier.maxAgentLiabilityNgn.toLocaleString()}
+                  </td>
+                  <td className="p-3 text-right font-bold tabular-nums text-emerald-500">
+                    ₦{tier.totalOversiteProfitNgn.toLocaleString()}
+                    <span className="block text-[10px] font-semibold">
+                      {tier.grossMarginPct}% margin
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Section 3: Service Module Credit Weights & Auto Agent Pay */}
+      <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/40">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
+            <Layers className="w-3.5 h-3.5 text-[var(--primary)]" />
+            3. Service Module Credit Weights &amp; Fair Agent Payouts
+          </h2>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/30 text-[10px] uppercase text-[var(--text-muted)]">
+                <th className="text-left p-3">Module</th>
+                <th className="text-right p-3">Client Credits</th>
+                <th className="text-right p-3">Implied Value (₦)</th>
+                <th className="text-right p-3">Agent Pay Override (₦)</th>
+                <th className="text-right p-3">Effective Agent Pay</th>
+                <th className="text-right p-3">Oversite Margin</th>
+                <th className="text-right p-3">Default SLA (h)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-color)]">
+              {derived.modules.map((mod, idx) => (
+                <tr key={mod.moduleType} className="hover:bg-[var(--bg-secondary)]/20">
+                  <td className="p-3 font-semibold text-[var(--text-heading)]">
+                    {mod.label}
+                    {mod.supportsTierDiscount && (
+                      <span className="block text-[10px] font-normal text-[var(--primary)]">
+                        Std: {mod.standardDiscountedCredits} cr · Prem: {mod.premiumDiscountedCredits} cr
+                      </span>
+                    )}
+                  </td>
+                  <td className="p-2 text-right">
+                    <input
+                      type="number"
+                      min={1}
+                      value={mod.clientCredits}
                       onChange={(e) => {
                         const next = [...config.modules];
-                        next[idx] = { ...m, defaultTurnaroundHours: Number(e.target.value) || 24 };
+                        next[idx] = { ...next[idx], clientCredits: Number(e.target.value) || 1 };
                         setConfig({ ...config, modules: next });
                       }}
-                      className="w-20 h-8 px-2 rounded bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-semibold"
+                      className="w-20 h-8 px-2 text-right rounded bg-[var(--bg-secondary)] border border-[var(--border-color)] font-bold text-[var(--primary)]"
+                    />
+                  </td>
+                  <td className="p-3 text-right tabular-nums font-medium">
+                    ₦{mod.impliedNgnValue.toLocaleString()}
+                  </td>
+                  <td className="p-2 text-right">
+                    <input
+                      type="number"
+                      placeholder="Auto"
+                      value={mod.agentPayOverrideNgn ?? ""}
+                      onChange={(e) => {
+                        const next = [...config.modules];
+                        const val = e.target.value.trim();
+                        next[idx] = {
+                          ...next[idx],
+                          agentPayOverrideNgn: val ? Number(val) : null,
+                        };
+                        setConfig({ ...config, modules: next });
+                      }}
+                      className="w-24 h-8 px-2 text-right rounded bg-[var(--bg-secondary)] border border-[var(--border-color)]"
+                    />
+                  </td>
+                  <td className="p-3 text-right font-bold tabular-nums text-[var(--text-heading)]">
+                    ₦{mod.defaultAgentPayoutNgn.toLocaleString()}
+                  </td>
+                  <td className="p-3 text-right font-bold tabular-nums text-emerald-500">
+                    ₦{mod.oversiteGrossMarginNgn.toLocaleString()} ({mod.grossMarginPct}%)
+                  </td>
+                  <td className="p-2 text-right">
+                    <input
+                      type="number"
+                      min={6}
+                      value={mod.defaultTurnaroundHours}
+                      onChange={(e) => {
+                        const next = [...config.modules];
+                        next[idx] = {
+                          ...next[idx],
+                          defaultTurnaroundHours: Number(e.target.value) || 24,
+                        };
+                        setConfig({ ...config, modules: next });
+                      }}
+                      className="w-16 h-8 px-2 text-right rounded bg-[var(--bg-secondary)] border border-[var(--border-color)]"
                     />
                   </td>
                 </tr>
@@ -208,138 +510,225 @@ export default function AdminPricingDashboardPage() {
         </div>
       </div>
 
-      {/* 2. Subscription Tiers (Monthly Non-Rollover Credits & Personal Manager) */}
-      <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <Coins className="w-4 h-4 text-[var(--primary)]" />
-          <h2 className="text-sm font-semibold text-[var(--text-heading)]">
-            Subscription Plans (Monthly Credits — Non-Rollover vs. Top-Up Credits)
+      {/* Section 4: Prepaid Credit Packs (Live Tier Discount Matrix) */}
+      <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/40">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
+            <Package className="w-3.5 h-3.5 text-[var(--primary)]" />
+            4. Prepaid Credit Packs (Auto-Calculated Across All Tiers)
           </h2>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {config.subscriptionTiers.map((t, idx) => (
-            <div
-              key={t.tier}
-              className="rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] p-4 space-y-3 text-xs"
-            >
-              <div className="flex items-center justify-between">
-                <strong className="text-sm text-[var(--text-heading)]">{t.label}</strong>
-                <span className="px-2 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] text-[10px] font-bold">
-                  No Rollover
-                </span>
-              </div>
-              <div className="space-y-2">
-                <label className="block text-[11px] text-[var(--text-muted)]">
-                  Monthly Price (₦)
-                  <input
-                    type="number"
-                    value={t.monthlyPriceNgn}
-                    onChange={(e) => {
-                      const next = [...config.subscriptionTiers];
-                      next[idx] = { ...t, monthlyPriceNgn: Number(e.target.value) || 0 };
-                      setConfig({ ...config, subscriptionTiers: next });
-                    }}
-                    className="mt-1 w-full h-8 px-2 rounded bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-heading)]"
-                  />
-                </label>
-                <label className="block text-[11px] text-[var(--text-muted)]">
-                  Monthly Credits Included
-                  <input
-                    type="number"
-                    value={t.monthlyCredits}
-                    onChange={(e) => {
-                      const next = [...config.subscriptionTiers];
-                      next[idx] = { ...t, monthlyCredits: Number(e.target.value) || 0 };
-                      setConfig({ ...config, subscriptionTiers: next });
-                    }}
-                    className="mt-1 w-full h-8 px-2 rounded bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-heading)]"
-                  />
-                </label>
-                <label className="flex items-center gap-2 pt-1 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={t.includesPersonalManager}
-                    onChange={(e) => {
-                      const next = [...config.subscriptionTiers];
-                      next[idx] = { ...t, includesPersonalManager: e.target.checked };
-                      setConfig({ ...config, subscriptionTiers: next });
-                    }}
-                  />
-                  <span className="font-medium text-[var(--text-heading)]">
-                    Includes Dedicated Personal Manager
-                  </span>
-                </label>
-              </div>
-            </div>
-          ))}
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/30 text-[10px] uppercase text-[var(--text-muted)]">
+                <th className="text-left p-3">Pack</th>
+                <th className="text-right p-3">Credits</th>
+                <th className="text-right p-3">Free (0% off)</th>
+                <th className="text-right p-3">Basic</th>
+                <th className="text-right p-3">Standard</th>
+                <th className="text-right p-3">Premium</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-color)]">
+              {derived.packs.map((pack, idx) => (
+                <tr key={pack.id} className="hover:bg-[var(--bg-secondary)]/20">
+                  <td className="p-3 font-bold text-[var(--text-heading)]">{pack.label}</td>
+                  <td className="p-2 text-right">
+                    <input
+                      type="number"
+                      min={10}
+                      value={pack.credits}
+                      onChange={(e) => {
+                        const next = [...config.packs];
+                        next[idx] = { ...next[idx], credits: Number(e.target.value) || 10 };
+                        setConfig({ ...config, packs: next });
+                      }}
+                      className="w-20 h-8 px-2 text-right rounded bg-[var(--bg-secondary)] border border-[var(--border-color)] font-bold"
+                    />
+                  </td>
+                  <td className="p-3 text-right tabular-nums">
+                    ₦{(pack.pricesByTier.FREE || pack.basePriceNgn).toLocaleString()}
+                  </td>
+                  <td className="p-3 text-right tabular-nums text-[var(--primary)] font-semibold">
+                    ₦{(pack.pricesByTier.BASIC || pack.basePriceNgn).toLocaleString()}
+                  </td>
+                  <td className="p-3 text-right tabular-nums text-[var(--primary)] font-semibold">
+                    ₦{(pack.pricesByTier.STANDARD || pack.basePriceNgn).toLocaleString()}
+                  </td>
+                  <td className="p-3 text-right tabular-nums text-emerald-500 font-bold">
+                    ₦{(pack.pricesByTier.PREMIUM || pack.basePriceNgn).toLocaleString()}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
-      {/* 3. Task Cancellation & Refund Policy */}
-      <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <Clock className="w-4 h-4 text-[var(--primary)]" />
-          <h2 className="text-sm font-semibold text-[var(--text-heading)]">
-            Task Cancellation &amp; Refund Policy
-          </h2>
+      {/* Section 5: 4-Bucket Treasury Margin Split & Cancellation Policy */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] overflow-hidden">
+          <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/40 flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
+              <PieChart className="w-3.5 h-3.5 text-[var(--primary)]" />
+              5. Gross Margin 3-Way Treasury Split (After Agent Pay)
+            </h2>
+            <span
+              className={`text-[10.5px] font-bold px-2 py-0.5 rounded ${
+                splitValid
+                  ? "bg-emerald-500/15 text-emerald-500"
+                  : "bg-red-500/15 text-red-500"
+              }`}
+            >
+              Total: {splitSum}%
+            </span>
+          </div>
+          <div className="p-4 grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
+                Infrastructure (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={config.treasurySplit.infraReservePct}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    treasurySplit: {
+                      ...config.treasurySplit,
+                      infraReservePct: Number(e.target.value) || 0,
+                    },
+                  })
+                }
+                className="w-full h-9 px-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-bold"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
+                Internal Staff / QA (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={config.treasurySplit.oversightStaffPct}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    treasurySplit: {
+                      ...config.treasurySplit,
+                      oversightStaffPct: Number(e.target.value) || 0,
+                    },
+                  })
+                }
+                className="w-full h-9 px-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-bold"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
+                Net Platform Profit (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={config.treasurySplit.netProfitPct}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    treasurySplit: {
+                      ...config.treasurySplit,
+                      netProfitPct: Number(e.target.value) || 0,
+                    },
+                  })
+                }
+                className="w-full h-9 px-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-bold text-emerald-500"
+              />
+            </div>
+          </div>
+          {!splitValid && (
+            <div className="px-4 pb-3 flex items-center gap-1.5 text-xs text-red-500 font-medium">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>Infrastructure + Internal Staff + Net Profit must equal exactly 100%.</span>
+            </div>
+          )}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-          <label className="block">
-            <span className="text-[var(--text-muted)] block mb-1">Full Refund Window (Hours)</span>
-            <input
-              type="number"
-              value={config.cancellationPolicy.fullRefundWindowHours}
-              onChange={(e) =>
-                setConfig({
-                  ...config,
-                  cancellationPolicy: {
-                    ...config.cancellationPolicy,
-                    fullRefundWindowHours: Number(e.target.value) || 0,
-                  },
-                })
-              }
-              className="w-full h-9 px-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] font-semibold"
-            />
-          </label>
-          <label className="block">
-            <span className="text-[var(--text-muted)] block mb-1">In-Progress Client Partial Refund (%)</span>
-            <input
-              type="number"
-              value={config.cancellationPolicy.inProgressRefundPct}
-              onChange={(e) =>
-                setConfig({
-                  ...config,
-                  cancellationPolicy: {
-                    ...config.cancellationPolicy,
-                    inProgressRefundPct: Number(e.target.value) || 0,
-                  },
-                })
-              }
-              className="w-full h-9 px-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] font-semibold"
-            />
-          </label>
-          <label className="block">
-            <span className="text-[var(--text-muted)] block mb-1">Agent Mobilization Compensation (%)</span>
-            <input
-              type="number"
-              value={config.cancellationPolicy.agentMobilizationCompPct}
-              onChange={(e) =>
-                setConfig({
-                  ...config,
-                  cancellationPolicy: {
-                    ...config.cancellationPolicy,
-                    agentMobilizationCompPct: Number(e.target.value) || 0,
-                  },
-                })
-              }
-              className="w-full h-9 px-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] font-semibold"
-            />
-          </label>
+
+        <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] overflow-hidden">
+          <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/40">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-heading)]">
+              6. Cancellation Credit Refund Policy
+            </h2>
+          </div>
+          <div className="p-4 grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
+                Pre-Assign Refund (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={config.cancellationPolicy.preAssignRefundPct}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    cancellationPolicy: {
+                      ...config.cancellationPolicy,
+                      preAssignRefundPct: Number(e.target.value) || 0,
+                    },
+                  })
+                }
+                className="w-full h-9 px-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-bold"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
+                Dispatched Refund (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={config.cancellationPolicy.dispatchedRefundPct}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    cancellationPolicy: {
+                      ...config.cancellationPolicy,
+                      dispatchedRefundPct: Number(e.target.value) || 0,
+                    },
+                  })
+                }
+                className="w-full h-9 px-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-bold"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
+                Completed Refund (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={config.cancellationPolicy.completedRefundPct}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    cancellationPolicy: {
+                      ...config.cancellationPolicy,
+                      completedRefundPct: Number(e.target.value) || 0,
+                    },
+                  })
+                }
+                className="w-full h-9 px-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-bold"
+              />
+            </div>
+          </div>
         </div>
-        <p className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-          Top-up credits purchased separately never expire; monthly subscription credits reset at each billing cycle.
-        </p>
       </div>
     </div>
   );

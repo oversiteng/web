@@ -1,69 +1,68 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/middleware";
 import { ApiResponse } from "@/lib/types/api";
-import { getDbReady } from "@/lib/db/client";
-import { users, notifications } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import {
+  activateSubscription,
+  normalizeTierKey,
+} from "@/lib/services/creditLedgerService";
+import {
+  getPlatformPricingConfig,
+  computeDerivedPricing,
+} from "@/lib/services/pricingConfigService";
+import { notifyUser } from "@/lib/services/notificationService";
 
-// POST /api/v1/subscriptions/upgrade — Upgrade or change subscription plan tier
+// POST /api/v1/subscriptions/upgrade — Activate or upgrade a YEARLY subscription plan
 export const POST = withAuth(async (req: NextRequest, { user }) => {
   try {
     const body = await req.json();
-    const { planId, tier } = body; // tier: 'STARTER' | 'PRO' | 'ENTERPRISE'
+    const rawTier = body.tier || body.planId || "";
+    const normalizedTier = normalizeTierKey(
+      String(rawTier).replace(/^plan-/i, "")
+    );
 
-    const targetTier = (tier || (planId?.includes("pro") ? "PRO" : planId?.includes("enterprise") ? "ENTERPRISE" : "STARTER")).toUpperCase();
-
-    if (!["STARTER", "PRO", "ENTERPRISE"].includes(targetTier)) {
+    if (!["FREE", "BASIC", "STANDARD", "PREMIUM"].includes(normalizedTier)) {
       return NextResponse.json(
         {
           success: false,
           error: {
             code: "VALIDATION_ERROR",
-            message: "Invalid plan tier. Must be STARTER, PRO, or ENTERPRISE.",
+            message: "Invalid plan tier. Must be FREE, BASIC, STANDARD, or PREMIUM.",
           },
         },
         { status: 400 }
       );
     }
 
-    const db = await getDbReady();
-    const foundUsers = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, user.sub))
-      .limit(1);
+    const config = await getPlatformPricingConfig();
+    const derived = computeDerivedPricing(config);
+    const tierInfo = derived.tiers.find((t) => t.tier === normalizedTier);
 
-    if (foundUsers.length === 0) {
-      return NextResponse.json(
-        { success: false, error: { code: "NOT_FOUND", message: "User not found" } },
-        { status: 404 }
-      );
-    }
+    const wallet = await activateSubscription({
+      userId: user.sub,
+      tier: normalizedTier,
+    });
 
-    const dbUser = foundUsers[0];
-    const now = new Date();
-    const renewal = new Date();
-    renewal.setMonth(renewal.getMonth() + 1);
-
-    const priceNgn = targetTier === "ENTERPRISE" ? 150000 : targetTier === "PRO" ? 15000 : 5000;
-
-    // Send institutional notification
-    await db.insert(notifications).values({
-      userId: dbUser.id,
+    await notifyUser({
+      userId: user.sub,
       type: "PAYMENT",
-      title: targetTier === "ENTERPRISE" ? "Enterprise Inquiry Received" : "Subscription Plan Upgraded",
-      body:
-        targetTier === "ENTERPRISE"
-          ? "Our institutional accounts team has received your Enterprise request and will contact you shortly."
-          : `Your subscription has been upgraded to the ${targetTier} plan. You now enjoy priority dispatch and discounted rates.`,
+      title: `${tierInfo?.label || normalizedTier} Yearly Plan Activated`,
+      body: `Your Oversite ${tierInfo?.label || normalizedTier} yearly subscription is now active with ${wallet.annualCreditsAllowance} included annual credits and ${tierInfo?.topUpDiscountPct || 0}% off Credit Pack top-ups.`,
+      sendEmail: true,
+      emailTemplate: "TASK_UPDATE",
+      emailBadgeText: "Subscription Active",
+      actionPath: "/billing",
+      ctaLabel: "View Credit Wallet",
     });
 
     return NextResponse.json<
       ApiResponse<{
         planId: string;
         tier: string;
+        billingCycle: "YEARLY";
         status: string;
-        priceNgn: number;
+        yearlyPriceNgn: number;
+        platformFeeNgn: number;
+        includedCredits: number;
         currency: string;
         effectiveDate: string;
         renewalDate: string;
@@ -71,24 +70,26 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
     >({
       success: true,
       data: {
-        planId: `plan-${targetTier.toLowerCase()}`,
-        tier: targetTier,
+        planId: `plan-${normalizedTier.toLowerCase()}`,
+        tier: normalizedTier,
+        billingCycle: "YEARLY",
         status: "ACTIVE",
-        priceNgn,
+        yearlyPriceNgn: tierInfo?.yearlyPriceNgn ?? 0,
+        platformFeeNgn: tierInfo?.platformFeeNgn ?? 0,
+        includedCredits: wallet.annualCreditsAllowance,
         currency: "NGN",
-        effectiveDate: now.toISOString(),
-        renewalDate: renewal.toISOString(),
+        effectiveDate: wallet.currentPeriodStart,
+        renewalDate: wallet.currentPeriodEnd,
       },
-      message:
-        targetTier === "ENTERPRISE"
-          ? "Enterprise inquiry logged. An account executive will reach out to you."
-          : `Successfully upgraded to ${targetTier} plan!`,
+      message: `Successfully activated ${tierInfo?.label || normalizedTier} yearly plan (${wallet.annualCreditsAllowance} credits included).`,
     });
   } catch (error) {
     return NextResponse.json(
-      { success: false, error: { code: "INTERNAL_ERROR", message: (error as Error).message } },
+      {
+        success: false,
+        error: { code: "INTERNAL_ERROR", message: (error as Error).message },
+      },
       { status: 500 }
     );
   }
 });
-

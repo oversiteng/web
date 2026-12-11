@@ -511,6 +511,7 @@ export async function ensureDatabaseMigrated(): Promise<void> {
         `CREATE INDEX IF NOT EXISTS "ads_campaigns_audience_status_idx" ON "ads_campaigns" ("audience", "status");`,
         `CREATE INDEX IF NOT EXISTS "ads_campaigns_placement_idx" ON "ads_campaigns" ("placement");`,
         `CREATE INDEX IF NOT EXISTS "ads_campaigns_priority_idx" ON "ads_campaigns" ("priority");`,
+        `ALTER TABLE "agent_profiles" ADD COLUMN IF NOT EXISTS "is_house_account" boolean DEFAULT false NOT NULL;`,
 
         // ─── 14. Email index & lowercasing ───────────────────────────────────
         `DO $$ BEGIN

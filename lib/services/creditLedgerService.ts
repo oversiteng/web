@@ -1,23 +1,29 @@
 import { getDbReady } from "@/lib/db/client";
 import { userSubscriptions, creditLedger } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
+import {
+  getPlatformPricingConfig,
+  computeDerivedPricing,
+} from "@/lib/services/pricingConfigService";
 
-export const TIER_MONTHLY_CREDITS: Record<string, number> = {
-  FREE: 0,
-  BASIC: 15,
-  PRO: 50,
-  ENTERPRISE: 150,
-};
+export type SubscriptionTierKey = "FREE" | "BASIC" | "STANDARD" | "PREMIUM";
+
+export function normalizeTierKey(raw?: string | null): SubscriptionTierKey {
+  const upper = String(raw || "FREE").toUpperCase();
+  if (upper === "BASIC") return "BASIC";
+  if (upper === "STANDARD" || upper === "PRO") return "STANDARD";
+  if (upper === "PREMIUM" || upper === "ENTERPRISE") return "PREMIUM";
+  return "FREE";
+}
 
 function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
 }
 
 /**
- * Fetches or initializes a user's subscription & dual-pool credit wallet.
- * Automatically enforces the NON-ROLLOVER rule when currentPeriodEnd has passed:
- * unused monthly credits expire (MONTHLY_EXPIRY), and active paid tiers receive
- * their fresh monthly grant (SUBSCRIPTION_GRANT). Top-up credits NEVER expire.
+ * Fetches or initializes a user's yearly subscription & dual-pool credit wallet.
+ * Plan credits expire at the end of the 365-day annual cycle (non-rollover reset);
+ * purchased Credit Packs expire 12 months from purchase (FIFO).
  */
 export async function getOrCreateCreditWallet(userId: string) {
   const db = await getDbReady();
@@ -40,13 +46,13 @@ export async function getOrCreateCreditWallet(userId: string) {
         monthlyCreditsRemaining: 0,
         topUpCreditsBalance: 0,
         currentPeriodStart: now,
-        currentPeriodEnd: addDays(now, 30),
+        currentPeriodEnd: addDays(now, 365),
         autoRenew: true,
       })
       .returning();
     sub = created;
   } else if (sub.currentPeriodEnd && new Date(sub.currentPeriodEnd) < now) {
-    // Billing cycle rolled over -> expire unused monthly credits (non-rollover)
+    // Annual billing cycle ended -> expire unused annual plan credits
     if (sub.monthlyCreditsRemaining > 0) {
       await db.insert(creditLedger).values({
         userId,
@@ -54,7 +60,7 @@ export async function getOrCreateCreditWallet(userId: string) {
         entryType: "MONTHLY_EXPIRY",
         delta: -sub.monthlyCreditsRemaining,
         balanceAfter: 0,
-        note: `Expired ${sub.monthlyCreditsRemaining} unused monthly credits (non-rollover cycle reset).`,
+        note: `Expired ${sub.monthlyCreditsRemaining} unused annual plan credits at cycle end.`,
       });
     }
 
@@ -66,7 +72,7 @@ export async function getOrCreateCreditWallet(userId: string) {
       .set({
         monthlyCreditsRemaining: nextGrant,
         currentPeriodStart: now,
-        currentPeriodEnd: addDays(now, 30),
+        currentPeriodEnd: addDays(now, 365),
         updatedAt: now,
       })
       .where(eq(userSubscriptions.id, sub.id))
@@ -80,7 +86,7 @@ export async function getOrCreateCreditWallet(userId: string) {
         entryType: "SUBSCRIPTION_GRANT",
         delta: nextGrant,
         balanceAfter: nextGrant,
-        note: `Monthly ${sub.tier} subscription credit grant (${nextGrant} credits, non-rollover).`,
+        note: `Annual ${normalizeTierKey(sub.tier)} plan credit grant (${nextGrant} credits).`,
       });
     }
   }
@@ -92,17 +98,23 @@ export async function getOrCreateCreditWallet(userId: string) {
     .orderBy(desc(creditLedger.createdAt))
     .limit(50);
 
+  const normalizedTier = normalizeTierKey(sub.tier);
+
   return {
     id: sub.id,
     userId: sub.userId,
-    tier: sub.tier,
+    tier: normalizedTier,
     status: sub.status,
+    // Keep field names backward-compatible while exposing annual semantics
     monthlyCreditsAllowance: sub.monthlyCreditsAllowance,
     monthlyCreditsRemaining: sub.monthlyCreditsRemaining,
+    annualCreditsAllowance: sub.monthlyCreditsAllowance,
+    annualCreditsRemaining: sub.monthlyCreditsRemaining,
     topUpCreditsBalance: sub.topUpCreditsBalance,
     totalAvailableCredits: sub.monthlyCreditsRemaining + sub.topUpCreditsBalance,
     currentPeriodStart: sub.currentPeriodStart.toISOString(),
     currentPeriodEnd: sub.currentPeriodEnd.toISOString(),
+    billingCycle: "YEARLY" as const,
     autoRenew: sub.autoRenew,
     recentLedger: recentLedger.map((l) => ({
       ...l,
@@ -112,9 +124,9 @@ export async function getOrCreateCreditWallet(userId: string) {
 }
 
 /**
- * Spends credits for a task:
- * 1. Consumes monthly non-rollover credits FIRST.
- * 2. Consumes top-up credits ONLY for any remainder.
+ * Spends or reserves credits for a task:
+ * 1. Consumes annual plan credits FIRST (they expire sooner).
+ * 2. Consumes purchased credit pack balance ONLY for any remainder.
  */
 export async function spendCredits(params: {
   userId: string;
@@ -129,7 +141,7 @@ export async function spendCredits(params: {
   if (wallet.totalAvailableCredits < amount) {
     return {
       success: false,
-      error: `Insufficient credits. Need ${amount}, available ${wallet.totalAvailableCredits} (${wallet.monthlyCreditsRemaining} monthly + ${wallet.topUpCreditsBalance} top-up).`,
+      error: `Insufficient credits. Need ${amount} credits, available ${wallet.totalAvailableCredits} (${wallet.annualCreditsRemaining} plan + ${wallet.topUpCreditsBalance} pack credits).`,
     };
   }
 
@@ -156,7 +168,7 @@ export async function spendCredits(params: {
       delta: -spentMonthly,
       balanceAfter: nextMonthly,
       taskId: taskId || null,
-      note: note || `Spent ${spentMonthly} monthly credit(s) on task.`,
+      note: note || `Reserved/spent ${spentMonthly} plan credit(s) on task.`,
     });
   }
 
@@ -168,7 +180,7 @@ export async function spendCredits(params: {
       delta: -spentTopUp,
       balanceAfter: nextTopUp,
       taskId: taskId || null,
-      note: note || `Spent ${spentTopUp} top-up credit(s) on task.`,
+      note: note || `Reserved/spent ${spentTopUp} pack credit(s) on task.`,
     });
   }
 
@@ -183,7 +195,7 @@ export async function spendCredits(params: {
 }
 
 /**
- * Credits acquired top-up credits (never expire).
+ * Credits purchased pack credits or refunds to the user's top-up pool.
  */
 export async function topUpCredits(params: {
   userId: string;
@@ -193,7 +205,14 @@ export async function topUpCredits(params: {
   entryType?: "TOP_UP_PURCHASE" | "TASK_REFUND" | "ADMIN_ADJUSTMENT";
   taskId?: string | null;
 }) {
-  const { userId, amount, reference, note, entryType = "TOP_UP_PURCHASE", taskId } = params;
+  const {
+    userId,
+    amount,
+    reference,
+    note,
+    entryType = "TOP_UP_PURCHASE",
+    taskId,
+  } = params;
   const wallet = await getOrCreateCreditWallet(userId);
   const db = await getDbReady();
   const nextTopUp = wallet.topUpCreditsBalance + amount;
@@ -214,7 +233,7 @@ export async function topUpCredits(params: {
     balanceAfter: nextTopUp,
     taskId: taskId || null,
     reference: reference || null,
-    note: note || `Credited ${amount} top-up credit(s).`,
+    note: note || `Credited ${amount} pack credit(s).`,
   });
 
   return {
@@ -225,56 +244,103 @@ export async function topUpCredits(params: {
 }
 
 /**
- * Activates or upgrades a user's subscription tier and grants fresh monthly non-rollover credits.
+ * Refunds task credits according to live parametric cancellation policy:
+ * - PRE_ASSIGN (before agent assigned): 100% refund
+ * - DISPATCHED (after agent assigned/en route): 50% refund
+ * - COMPLETED: 0% refund
+ */
+export async function refundTaskCredits(params: {
+  userId: string;
+  taskId: string;
+  creditsSpent: number;
+  stage: "PRE_ASSIGN" | "DISPATCHED" | "COMPLETED";
+  reason?: string;
+}) {
+  const config = await getPlatformPricingConfig();
+  const policy = config.cancellationPolicy;
+
+  const pct =
+    params.stage === "PRE_ASSIGN"
+      ? policy.preAssignRefundPct
+      : params.stage === "DISPATCHED"
+        ? policy.dispatchedRefundPct
+        : policy.completedRefundPct;
+
+  const refundAmount = Math.max(0, Math.round(params.creditsSpent * (pct / 100)));
+  if (refundAmount <= 0) {
+    return { refundedCredits: 0, refundPct: pct };
+  }
+
+  await topUpCredits({
+    userId: params.userId,
+    amount: refundAmount,
+    taskId: params.taskId,
+    entryType: "TASK_REFUND",
+    note:
+      params.reason ||
+      `Cancellation refund (${pct}% — ${refundAmount} credits) for task.`,
+  });
+
+  return { refundedCredits: refundAmount, refundPct: pct };
+}
+
+/**
+ * Activates or upgrades a user's YEARLY subscription tier and grants
+ * live-calculated annual included credits from pricingConfigService.
  */
 export async function activateSubscription(params: {
   userId: string;
-  tier: "FREE" | "BASIC" | "PRO" | "ENTERPRISE";
-  monthlyCreditsOverride?: number;
+  tier: string;
+  creditsOverride?: number;
 }) {
-  const { userId, tier, monthlyCreditsOverride } = params;
-  const wallet = await getOrCreateCreditWallet(userId);
+  const normalizedTier = normalizeTierKey(params.tier);
+  const wallet = await getOrCreateCreditWallet(params.userId);
+  const config = await getPlatformPricingConfig();
+  const derived = computeDerivedPricing(config);
+  const tierInfo = derived.tiers.find((t) => t.tier === normalizedTier);
+
+  const allowance =
+    params.creditsOverride !== undefined
+      ? params.creditsOverride
+      : (tierInfo?.includedCredits ?? 0);
+
   const db = await getDbReady();
   const now = new Date();
-  const allowance =
-    monthlyCreditsOverride !== undefined
-      ? monthlyCreditsOverride
-      : (TIER_MONTHLY_CREDITS[tier] ?? 0);
 
   if (wallet.monthlyCreditsRemaining > 0) {
     await db.insert(creditLedger).values({
-      userId,
+      userId: params.userId,
       pool: "MONTHLY",
       entryType: "MONTHLY_EXPIRY",
       delta: -wallet.monthlyCreditsRemaining,
       balanceAfter: 0,
-      note: `Reset previous ${wallet.tier} monthly balance on plan switch to ${tier}.`,
+      note: `Reset previous ${wallet.tier} plan credit balance on switch to ${normalizedTier}.`,
     });
   }
 
   await db
     .update(userSubscriptions)
     .set({
-      tier,
+      tier: normalizedTier,
       status: "ACTIVE",
       monthlyCreditsAllowance: allowance,
       monthlyCreditsRemaining: allowance,
       currentPeriodStart: now,
-      currentPeriodEnd: addDays(now, 30),
+      currentPeriodEnd: addDays(now, 365),
       updatedAt: now,
     })
     .where(eq(userSubscriptions.id, wallet.id));
 
   if (allowance > 0) {
     await db.insert(creditLedger).values({
-      userId,
+      userId: params.userId,
       pool: "MONTHLY",
       entryType: "SUBSCRIPTION_GRANT",
       delta: allowance,
       balanceAfter: allowance,
-      note: `Activated ${tier} plan — granted ${allowance} monthly credits (non-rollover).`,
+      note: `Activated ${normalizedTier} yearly plan — granted ${allowance} included annual credits.`,
     });
   }
 
-  return getOrCreateCreditWallet(userId);
+  return getOrCreateCreditWallet(params.userId);
 }
