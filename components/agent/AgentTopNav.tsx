@@ -111,8 +111,8 @@ export function AgentTopNav({
   const agentIdCode = rawId.slice(-5).toUpperCase() || "12344";
   const agentIdDisplay = `Agent #OS-${agentIdCode}`;
 
-  const rating = user?.agentProfile?.rating ? parseFloat(user.agentProfile.rating).toFixed(1) : "4.9";
-  const totalTasks = typeof user?.agentProfile?.totalTasks === "number" ? user.agentProfile.totalTasks : 128;
+  const rating = user?.agentProfile?.rating ? parseFloat(user.agentProfile.rating).toFixed(1) : "0.0";
+  const totalTasks = typeof user?.agentProfile?.totalTasks === "number" ? user.agentProfile.totalTasks : 0;
   const avatarImage = user?.avatarUrl || user?.avatar || null;
 
   return (

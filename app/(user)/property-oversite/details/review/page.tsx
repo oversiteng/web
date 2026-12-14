@@ -48,7 +48,7 @@ export default function PropertyOversiteOrderReviewPage() {
 
     // Fallback from query params matching Screenshot 4
     const task = searchParams.get("task") || "Site visit report";
-    const where = searchParams.get("where") || "4 Bourdillon Close, Ikoyi";
+    const where = searchParams.get("where") || "Not specified";
     const window = searchParams.get("window") || "Scheduled";
     const instructions = searchParams.get("instructions") || "None";
 
@@ -65,7 +65,7 @@ export default function PropertyOversiteOrderReviewPage() {
   }, [searchParams]);
 
   const taskTitle = draft?.taskTitle || "Site visit report";
-  const whereLocation = draft?.propertyAddress || "4 Bourdillon Close, Ikoyi";
+  const whereLocation = draft?.propertyAddress || "Not specified";
   const timeWindow = draft?.timeWindow || "Scheduled";
   const instructions = draft?.instructions || "None";
   const reportDelivery = "Document vault & email";

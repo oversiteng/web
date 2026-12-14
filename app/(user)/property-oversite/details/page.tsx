@@ -12,10 +12,22 @@ import {
 } from "lucide-react";
 import { PropertySelectDrawer, PropertyOption } from "@/components/PropertySelectDrawer";
 
-const DEFAULT_PROPERTIES: PropertyOption[] = [
-  { id: "prop-1", title: "Plot 12, Lekki Phase 1", address: "Plot 12, Lekki Phase 1" },
-  { id: "prop-2", title: "4 Bourdillon Close, Ikoyi", address: "4 Bourdillon Close, Ikoyi" },
-];
+function buildUpcomingTimeWindows(): string[] {
+  const now = new Date();
+  const slots: string[] = [];
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+  for (let offset = 1; offset <= 3; offset++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    const label = fmt.format(d);
+    slots.push(`${label}, 10:00 - 13:00`);
+    if (offset < 3) slots.push(`${label}, 14:00 - 17:00`);
+  }
+  return slots;
+}
 
 const REPORT_TITLES: Record<string, string> = {
   "site-visit-report": "Site visit report",
@@ -31,11 +43,13 @@ export default function PropertyOversiteDetailsPage() {
   const reportId = searchParams.get("report") || "site-visit-report";
   const headerTitle = REPORT_TITLES[reportId] || "Site visit report";
 
+  const upcomingSlots = buildUpcomingTimeWindows();
+
   // Form State
-  const [selectedProperty, setSelectedProperty] = useState<PropertyOption | null>(DEFAULT_PROPERTIES[0]);
-  const [properties, setProperties] = useState<PropertyOption[]>(DEFAULT_PROPERTIES);
+  const [selectedProperty, setSelectedProperty] = useState<PropertyOption | null>(null);
+  const [properties, setProperties] = useState<PropertyOption[]>([]);
   const [whenOption, setWhenOption] = useState<"asap" | "scheduled">("asap");
-  const [timeWindow, setTimeWindow] = useState("Fri 25 Sep, 10:00 - 13:00");
+  const [timeWindow, setTimeWindow] = useState(upcomingSlots[0] || "Next available morning (10:00 - 13:00)");
   const [instructions, setInstructions] = useState("");
 
   // Drawer state (z-[80] above bottom nav)
@@ -59,9 +73,6 @@ export default function PropertyOversiteDetailsPage() {
           setProperties(json.data);
           const found = json.data.find((p: PropertyOption) => p.id === propIdParam);
           setSelectedProperty(found || json.data[0]);
-        } else if (propIdParam) {
-          const defaultFound = DEFAULT_PROPERTIES.find((p) => p.id === propIdParam);
-          if (defaultFound) setSelectedProperty(defaultFound);
         }
       } catch (err) {
         console.error("Failed to load properties:", err);
@@ -74,23 +85,20 @@ export default function PropertyOversiteDetailsPage() {
     const draft = {
       reportId,
       taskTitle: headerTitle,
-      propertyAddress: selectedProperty?.address || "4 Bourdillon Close, Ikoyi",
-      propertyTitle: selectedProperty?.title || "4 Bourdillon Close, Ikoyi",
+      propertyId: selectedProperty?.id || undefined,
+      propertyAddress: selectedProperty?.address || "",
+      propertyTitle: selectedProperty?.title || "",
       whenOption,
       timeWindow: whenOption === "asap" ? "As soon as possible" : timeWindow,
       instructions: instructions.trim() || "None",
-      serviceFee: 22000,
-      travelFee: 4000,
-      charge: 100,
-      totalFee: 26100,
     };
 
     sessionStorage.setItem("oversite_property_oversite_draft", JSON.stringify(draft));
 
     const query = new URLSearchParams({
       task: headerTitle,
-      where: selectedProperty?.address || "4 Bourdillon Close, Ikoyi",
-      window: whenOption === "asap" ? "Scheduled" : timeWindow,
+      where: selectedProperty?.address || "",
+      window: whenOption === "asap" ? "As soon as possible" : timeWindow,
       instructions: instructions.trim() || "None",
     });
 
@@ -235,13 +243,7 @@ export default function PropertyOversiteDetailsPage() {
             </h3>
 
             <div className="divide-y divide-(--border-color)">
-              {[
-                "Fri 25 Sep, 10:00 - 13:00",
-                "Fri 25 Sep, 14:00 - 17:00",
-                "Sat 26 Sep, 09:00 - 12:00",
-                "Sat 26 Sep, 13:00 - 16:00",
-                "Mon 28 Sep, 10:00 - 13:00",
-              ].map((slot) => (
+              {upcomingSlots.map((slot) => (
                 <button
                   key={slot}
                   type="button"

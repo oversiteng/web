@@ -49,16 +49,16 @@ export default function DueDiligenceOrderReviewPage() {
 
     // Fallback from query parameters
     const type = (searchParams.get("type") as "individual" | "business") || "business";
-    const name = searchParams.get("name") || "Plot 12, Lekki Phase 1";
+    const name = searchParams.get("name") || "Not specified";
     const tier = searchParams.get("tier") || "tier-2";
 
     setDraft({
       subjectType: type,
       targetName: name,
       tierId: tier,
-      tierTitle: "Tier 2 - Business & Vendor Inte",
+      tierTitle: "Due Diligence Verification",
       tierTurnaround: "24–48 hrs",
-      location: "Plot 12, Lekki Phase 1",
+      location: name,
     });
   }, [searchParams]);
 
@@ -71,7 +71,7 @@ export default function DueDiligenceOrderReviewPage() {
   const locationWhere =
     draft?.targetName && draft.targetName.trim().length > 0
       ? draft.targetName
-      : "Plot 12, Lekki Phase 1";
+      : "Not specified";
 
   const timeWindow = draft?.tierTurnaround || "24–48 hrs";
   const reportDelivery = "Document vault & email";

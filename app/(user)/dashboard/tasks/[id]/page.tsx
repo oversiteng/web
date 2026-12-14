@@ -130,12 +130,6 @@ const STATUS_LABELS: Record<string, string> = {
   DISPUTED: "Disputed",
 };
 
-const SAMPLE_STAGE_PHOTOS = [
-  "/assets/images/tasks/site-worker.jpg",
-  "/assets/images/tasks/foundation.jpg",
-  "/assets/images/tasks/blueprints.jpg",
-];
-
 export default function TaskDetailPage({
   params,
 }: {
@@ -208,19 +202,9 @@ export default function TaskDetailPage({
 
         const t = json.data;
 
-        // Map Milestones with mediaUrls (including uploaded milestone photos or sample stage photos when completed/in-progress)
+        // Map Milestones with uploaded mediaUrls
         const rawMilestones: MilestoneItem[] = Array.isArray(t.milestones)
           ? t.milestones.map((m: any, idx: number) => {
-              const rawUrls: string[] = Array.isArray(m.mediaUrls)
-                ? m.mediaUrls.filter(Boolean)
-                : [];
-              const fallbackUrls =
-                rawUrls.length > 0
-                  ? rawUrls
-                  : m.status === "COMPLETED" || m.status === "IN_PROGRESS" || idx === 1
-                    ? [SAMPLE_STAGE_PHOTOS[idx % SAMPLE_STAGE_PHOTOS.length]]
-                    : [];
-
               const rawTitle = m.title || `Milestone ${idx + 1}`;
               const formattedTitle = /^\d+\./.test(rawTitle.trim())
                 ? rawTitle.trim()

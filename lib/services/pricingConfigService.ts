@@ -202,7 +202,7 @@ export async function ensureOversiteHouseAgent(): Promise<{
       tier: "TECHNICAL_SUPERVISOR",
       isAvailable: true,
       isHouseAccount: true,
-      rating: "5.00",
+      rating: "0.00",
     });
   }
 

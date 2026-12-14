@@ -116,8 +116,8 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
   const rawId = (user?.id || "12344").replace(/[^a-zA-Z0-9]/g, "");
   const agentIdCode = rawId.slice(-5).toUpperCase() || "12344";
   const agentIdDisplay = `Agent #OS-${agentIdCode}`;
-  const rating = user?.agentProfile?.rating ? parseFloat(user.agentProfile.rating).toFixed(1) : "4.9";
-  const totalTasks = typeof user?.agentProfile?.totalTasks === "number" ? user.agentProfile.totalTasks : 128;
+  const rating = user?.agentProfile?.rating ? parseFloat(user.agentProfile.rating).toFixed(1) : "0.0";
+  const totalTasks = typeof user?.agentProfile?.totalTasks === "number" ? user.agentProfile.totalTasks : 0;
 
   const isAgentNavActive = (href: string, isMobile = false) => {
     if (href === "/agent/more" || href === "/more") {

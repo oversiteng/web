@@ -15,36 +15,10 @@ interface PropertyOversiteItem {
   imageUrl: string;
 }
 
-const DEFAULT_LISTED_PROPERTIES: PropertyOversiteItem[] = [
-  {
-    id: "prop-1",
-    title: "Plot 12, Lekki Phase 1",
-    address: "Lekki Peninsula, Lagos",
-    statusText: "Site visit report · 2h ago",
-    statusDot: "bg-emerald-500",
-    imageUrl: "/images/oversite/prop_1.jpg",
-  },
-  {
-    id: "prop-2",
-    title: "4 Bourdillon Close, Ikoyi",
-    address: "Ikoyi, Lagos",
-    statusText: "Ownership verification · yesterday",
-    statusDot: "bg-emerald-500",
-    imageUrl: "/images/oversite/prop_2.jpg",
-  },
-  {
-    id: "prop-3",
-    title: "Block 7, Guzape Hills",
-    address: "Guzape District, Abuja FCT",
-    statusText: "Boundary audit · 3 days ago",
-    statusDot: "bg-amber-500",
-    imageUrl: "/images/oversite/prop_3.jpg",
-  },
-];
-
 export default function PropertyOversitePage() {
   const router = useRouter();
-  const [properties, setProperties] = useState<PropertyOversiteItem[]>(DEFAULT_LISTED_PROPERTIES);
+  const [properties, setProperties] = useState<PropertyOversiteItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     async function loadProperties() {
@@ -58,7 +32,7 @@ export default function PropertyOversitePage() {
 
         const res = await fetch("/api/v1/properties", { headers });
         const json = await res.json();
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+        if (json.success && Array.isArray(json.data)) {
           const fallbackImages = [
             "/images/oversite/prop_1.jpg",
             "/images/oversite/prop_2.jpg",
@@ -67,17 +41,17 @@ export default function PropertyOversitePage() {
           const mapped: PropertyOversiteItem[] = json.data.map((p: any, idx: number) => ({
             id: p.id,
             title: p.title || p.address || `Property ${idx + 1}`,
-            address: p.address || "Lagos, Nigeria",
-            statusText:
-              p.currentTask?.formattedDisplay ||
-              (idx === 2 ? "Boundary audit · 3 days ago" : idx === 1 ? "Ownership verification · yesterday" : "Site visit report · 2h ago"),
-            statusDot: idx === 2 ? "bg-amber-500" : "bg-emerald-500",
+            address: p.address || "Address not specified",
+            statusText: p.currentTask?.formattedDisplay || "Ready for inspection",
+            statusDot: p.currentTask ? "bg-amber-500" : "bg-emerald-500",
             imageUrl: fallbackImages[idx % fallbackImages.length],
           }));
           setProperties(mapped);
         }
       } catch (e) {
         console.error("Failed to load properties for oversite:", e);
+      } finally {
+        setIsLoading(false);
       }
     }
     loadProperties();
@@ -123,7 +97,21 @@ export default function PropertyOversitePage() {
 
           {/* ── Property Cards List ── */}
           <div className="space-y-3.5">
-            {properties.map((item) => (
+            {isLoading ? (
+              <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)]/70 p-6 text-center text-[13px] text-[var(--text-muted)]">
+                Loading your listed properties...
+              </div>
+            ) : properties.length === 0 ? (
+              <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)]/70 p-6 text-center space-y-2">
+                <p className="text-[14px] font-semibold text-[var(--text-heading)]">
+                  No properties listed yet
+                </p>
+                <p className="text-[12.5px] text-[var(--text-muted)]">
+                  Tap &ldquo;List Property&rdquo; above to add your first property for geospatial monitoring and field visits.
+                </p>
+              </div>
+            ) : (
+              properties.map((item) => (
               <Link
                 key={item.id}
                 href={`/property-oversite/details?propertyId=${item.id}&report=site-visit-report`}
@@ -157,7 +145,8 @@ export default function PropertyOversitePage() {
                 {/* Right Arrow */}
                 <ChevronRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] group-hover:translate-x-0.5 transition-all shrink-0" />
               </Link>
-            ))}
+              ))
+            )}
           </div>
 
           {/* ── Continuous Geospatial Monitoring Card ── */}

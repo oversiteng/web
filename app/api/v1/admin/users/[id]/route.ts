@@ -299,7 +299,7 @@ export const GET = withAuth<{ id: string }>(
                   maturedScores.reduce((acc, s) => acc + s, 0) / maturedScores.length
                 ).toFixed(2)
               )
-            : parseFloat(agentRecords[0]?.rating || "5.0");
+            : 0;
 
         userProfile.ratingsAndReports = ratingsAndReports;
         userProfile.disciplinaryLog = Array.isArray(rawDocs.disciplinaryLog)

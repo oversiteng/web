@@ -85,7 +85,7 @@ export const POST = withAuth<{ id: string }>(
           agentEmail: agentUserRows[0]?.email || "",
           agentTier: agentProfRows[0]?.tier || "GENERAL",
           agentTypeLabel: getAgentTypeLabel(agentProfRows[0]?.tier),
-          rating: agentProfRows[0]?.rating || "5.0",
+          rating: agentProfRows[0]?.rating || "0.00",
           reason:
             (typeof reason === "string" && reason.trim()) ||
             "Available in corridor and ready for immediate mobilization.",

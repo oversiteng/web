@@ -45,7 +45,7 @@ export const GET = withAuth(async (req: NextRequest) => {
     email: l.email,
     avatarUrl: l.avatarUrl,
     nbaNumber: l.nbaNumber,
-    rating: parseFloat(l.rating || "5.00"),
+    rating: parseFloat(l.rating || "0.00"),
     totalTasks: l.totalTasks,
     isAvailable: l.isAvailable,
     specialization: "Property Law, Land Title Verification & Dispute Litigation",

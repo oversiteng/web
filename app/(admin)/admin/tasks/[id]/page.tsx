@@ -673,9 +673,9 @@ export default function AdminTaskDetailPage() {
           : [];
 
         const computeReliabilityPct = (agent: any) => {
-          const rating = parseFloat(agent.rating || "4.8");
-          const base = Math.round((Math.min(5, Math.max(3.5, rating)) / 5) * 100);
-          return Math.min(100, Math.max(78, base));
+          const rating = parseFloat(agent.rating || "0");
+          if (!Number.isFinite(rating) || rating <= 0) return 0;
+          return Math.min(100, Math.round((Math.min(5, rating) / 5) * 100));
         };
 
         const MODULE_SPECIALTY_MAP: Record<string, string[]> = {
@@ -731,7 +731,10 @@ export default function AdminTaskDetailPage() {
             : 8;
 
           // Credibility / Rating score (0-20 pts)
-          const ratingNum = Math.min(5, Math.max(1, parseFloat(agent.rating || "4.8")));
+          const rawRating = parseFloat(agent.rating || "0");
+          const ratingNum = Number.isFinite(rawRating)
+            ? Math.min(5, Math.max(0, rawRating))
+            : 0;
           const credibilityPoints = Math.round((ratingNum / 5) * 20);
 
           // Tasks completed experience (0-15 pts)
