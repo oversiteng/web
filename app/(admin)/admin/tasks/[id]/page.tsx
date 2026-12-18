@@ -533,6 +533,73 @@ export default function AdminTaskDetailPage() {
         </div>
       </div>
 
+      {/* Client Submitted Request Brief & Selections (1-to-1 with User View) */}
+      {(task.description ||
+        task.formData?.describeProject ||
+        task.formData?.keyOutcomes ||
+        task.formData?.buildingType ||
+        task.formData?.reviewScope ||
+        task.formData?.supervisorExpertise ||
+        task.formData?.instructions) && (
+        <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-4 space-y-2.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-heading)]">
+              Client Submitted Brief &amp; Selections
+            </h2>
+            {typeof task.formData?.creditsRequired === "number" && (
+              <span className="px-2 py-0.5 rounded bg-[var(--primary)]/10 text-[var(--primary)] font-bold text-[11px]">
+                {task.formData.creditsRequired} Credits Reserved
+              </span>
+            )}
+          </div>
+          {(task.formData?.describeProject || task.description) && (
+            <p className="text-[var(--text-muted)] whitespace-pre-line leading-relaxed">
+              {task.formData?.describeProject || task.description}
+            </p>
+          )}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+            {task.formData?.buildingType && (
+              <div className="rounded bg-[var(--bg-secondary)] px-2.5 py-1.5">
+                <span className="text-[10px] text-[var(--text-muted)] block">Building Type</span>
+                <span className="font-semibold text-[var(--text-heading)]">{task.formData.buildingType}</span>
+              </div>
+            )}
+            {task.formData?.reviewScope && (
+              <div className="rounded bg-[var(--bg-secondary)] px-2.5 py-1.5">
+                <span className="text-[10px] text-[var(--text-muted)] block">Review Scope</span>
+                <span className="font-semibold text-[var(--text-heading)]">{task.formData.reviewScope}</span>
+              </div>
+            )}
+            {task.formData?.supervisorExpertise && (
+              <div className="rounded bg-[var(--bg-secondary)] px-2.5 py-1.5">
+                <span className="text-[10px] text-[var(--text-muted)] block">Supervisor Expertise</span>
+                <span className="font-semibold text-[var(--text-heading)]">{task.formData.supervisorExpertise}</span>
+              </div>
+            )}
+            {task.formData?.targetCompletion &&
+              task.formData.targetCompletion !== "DD/MM/YYYY" &&
+              task.formData.targetCompletion !== "TBD" && (
+                <div className="rounded bg-[var(--bg-secondary)] px-2.5 py-1.5">
+                  <span className="text-[10px] text-[var(--text-muted)] block">Target Completion</span>
+                  <span className="font-semibold text-[var(--text-heading)]">{task.formData.targetCompletion}</span>
+                </div>
+              )}
+          </div>
+          {task.formData?.keyOutcomes && (
+            <div className="rounded bg-[var(--bg-secondary)] px-2.5 py-1.5">
+              <span className="text-[10px] text-[var(--text-muted)] block">Key Outcomes</span>
+              <span className="font-medium text-[var(--text-heading)]">{task.formData.keyOutcomes}</span>
+            </div>
+          )}
+          {task.formData?.instructions && task.formData.instructions !== "None" && (
+            <div className="rounded bg-[var(--bg-secondary)] px-2.5 py-1.5">
+              <span className="text-[10px] text-[var(--text-muted)] block">Client Instructions</span>
+              <span className="font-medium text-[var(--text-heading)]">{task.formData.instructions}</span>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Clean Underline Tabs */}
       <div className="flex items-center gap-6 border-b border-[var(--border-color)] overflow-x-auto">
         {[

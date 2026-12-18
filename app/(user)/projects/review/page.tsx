@@ -33,6 +33,8 @@ export default function ProjectOrderReviewPage() {
 
   const [draft, setDraft] = useState<ProjectDraft | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [needsTopUp, setNeedsTopUp] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [createdTaskId, setCreatedTaskId] = useState<string | null>(null);
   const [turnaround, setTurnaround] = useState<{ mode: "hours" | "date"; hours?: number; targetDate?: string }>({
@@ -88,6 +90,8 @@ export default function ProjectOrderReviewPage() {
 
   const handlePay = async () => {
     setIsSubmitting(true);
+    setSubmitError(null);
+    setNeedsTopUp(false);
     try {
       const token =
         typeof window !== "undefined"
@@ -138,17 +142,21 @@ export default function ProjectOrderReviewPage() {
       });
 
       const json = await res.json();
-      if (json.success) {
-        setCreatedTaskId(json.data?.id || "proj-task");
+      if (res.ok && json.success) {
+        setCreatedTaskId(json.data?.id || null);
+        sessionStorage.removeItem("oversite_project_draft");
+        setIsSuccessModalOpen(true);
       } else {
-        setCreatedTaskId("proj-" + Date.now().toString().slice(-4));
+        if (res.status === 402 || json?.error?.code === "INSUFFICIENT_CREDITS") {
+          setNeedsTopUp(true);
+        }
+        setSubmitError(
+          json?.error?.message || "Could not submit your project request. Please try again."
+        );
       }
-
-      sessionStorage.removeItem("oversite_project_draft");
-      setIsSuccessModalOpen(true);
     } catch (err) {
       console.error("Booking payment error:", err);
-      setIsSuccessModalOpen(true);
+      setSubmitError("Network error while submitting your request. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -292,7 +300,20 @@ export default function ProjectOrderReviewPage() {
       </div>
 
       {/* Bottom Sticky Action Button */}
-      <div className="pt-6 pb-4 sticky bottom-[68px] md:bottom-0 bg-[var(--bg-body)]/95 backdrop-blur-md z-40 mt-6 border-t border-[var(--border-color)] -mx-2 sm:-mx-4 px-2 sm:px-4">
+      <div className="pt-6 pb-4 sticky bottom-[68px] md:bottom-0 bg-[var(--bg-body)]/95 backdrop-blur-md z-40 mt-6 border-t border-[var(--border-color)] -mx-2 sm:-mx-4 px-2 sm:px-4 space-y-3">
+        {submitError && (
+          <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-3 text-xs text-red-500 space-y-2">
+            <p className="font-semibold">{submitError}</p>
+            {needsTopUp && (
+              <Link
+                href="/billing/plans"
+                className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[var(--primary)] text-white font-bold text-xs"
+              >
+                Top Up Credit Pack →
+              </Link>
+            )}
+          </div>
+        )}
         <button
           type="button"
           disabled={isSubmitting}

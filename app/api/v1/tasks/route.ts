@@ -12,6 +12,15 @@ import {
   formatOperativeCode,
 } from "@/lib/services/pricing";
 import { resolveTaskExecutionBlueprint } from "@/lib/services/taskBlueprints";
+import {
+  getPlatformPricingConfig,
+  computeDerivedPricing,
+} from "@/lib/services/pricingConfigService";
+import {
+  getOrCreateCreditWallet,
+  spendCredits,
+} from "@/lib/services/creditLedgerService";
+import { notifyAdmins } from "@/lib/services/notificationService";
 
 const clientUserAlias = alias(users, "client_user");
 
@@ -351,7 +360,7 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       }
     }
 
-    // Automatically compute pricing and SLA parameters
+    // Automatically compute SLA parameters & live V3 parametric credit requirement
     const quote = calculateTaskPricing({
       moduleType,
       waypoints,
@@ -362,9 +371,48 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       requestedHours: effectiveRequestedHours,
     });
 
+    const pricingConfig = await getPlatformPricingConfig();
+    const derivedPricing = computeDerivedPricing(pricingConfig);
+    const matchedModule = derivedPricing.modules.find((m) => m.moduleType === moduleType);
+    const creditsRequired =
+      matchedModule?.clientCredits ??
+      Math.max(1, Math.round(quote.totalNgn / Math.max(1, pricingConfig.creditValueNgn)));
+    const impliedNgn = creditsRequired * pricingConfig.creditValueNgn;
+
+    // Enforce upfront credit reservation for client submissions (Admins bypass for manual seeding)
+    const shouldChargeCredits = user.role === "USER" && creditsRequired > 0;
+    if (shouldChargeCredits) {
+      const wallet = await getOrCreateCreditWallet(user.sub);
+      const totalAvailable =
+        Number(wallet.monthlyCreditsRemaining || 0) +
+        Number(wallet.topUpCreditsBalance || 0);
+      if (totalAvailable < creditsRequired) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: {
+              code: "INSUFFICIENT_CREDITS",
+              message: `Insufficient credits: this request requires ${creditsRequired} credits, but your balance is ${totalAvailable} credits. Please purchase a Credit Pack or upgrade your plan.`,
+            },
+            data: {
+              creditsRequired,
+              creditsAvailable: totalAvailable,
+            },
+          },
+          { status: 402 }
+        );
+      }
+    }
+
     const promisedDeliveryDate =
       explicitDeliveryDate ??
       new Date(now.getTime() + quote.clientPromisedHours * 60 * 60 * 1000);
+
+    const enrichedFormData = {
+      ...(formData && typeof formData === "object" ? (formData as Record<string, any>) : {}),
+      creditsRequired,
+      creditsSpent: shouldChargeCredits ? creditsRequired : 0,
+    };
 
     const [newTask] = await db
       .insert(tasks)
@@ -388,10 +436,19 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
         purchaseItems: purchaseItems.length > 0 ? purchaseItems : null,
         requiresOfficialDocs,
         pricingBreakdown: quote,
-        formData,
-        priceNgn: String(quote.totalNgn),
+        formData: enrichedFormData,
+        priceNgn: String(impliedNgn),
       })
       .returning();
+
+    if (shouldChargeCredits) {
+      await spendCredits({
+        userId: user.sub,
+        amount: creditsRequired,
+        taskId: newTask.id,
+        note: `Reserved ${creditsRequired} credits for "${newTask.title}" (${moduleType}).`,
+      });
+    }
 
     // Persist any user-entered milestones directly into task_milestones (never seed mock milestones)
     const rawUserMilestones: any[] = Array.isArray(bodyMilestones) && bodyMilestones.length > 0
@@ -441,6 +498,20 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       if (milestoneRows.length > 0) {
         await db.insert(taskMilestones).values(milestoneRows);
       }
+    }
+
+    // Notify Admins that a new task has been submitted for triage / scope review / dispatch
+    try {
+      await notifyAdmins({
+        type: "TASK_UPDATE",
+        title: `New Task for Admin Review: ${newTask.title}`,
+        body: `A client submitted "${newTask.title}" (${String(moduleType).replace(/_/g, " ")} · ${creditsRequired} Credits reserved). Review scope, edit milestones if needed, or assign an operative.`,
+        taskId: newTask.id,
+        actionPath: `/admin/tasks/${newTask.id}`,
+        ctaLabel: "Review Task",
+      });
+    } catch {
+      // Non-blocking notification failure
     }
 
     const createdTask: Task = {
