@@ -47,10 +47,16 @@ export function AdminTaskReclassifyPanel({
   const [revisedLocationAddress, setRevisedLocationAddress] = useState(currentLocationAddress || "");
   const [revisedDescription, setRevisedDescription] = useState(currentDescription || "");
   const [selectedModule, setSelectedModule] = useState(currentModuleType);
-  const [revisedCredits, setRevisedCredits] = useState<number>(
-    typeof currentFormData?.creditsRequired === "number"
+  const explicitCredits =
+    typeof currentFormData?.creditsRequired === "number" && currentFormData.creditsRequired > 0
       ? currentFormData.creditsRequired
-      : Math.max(10, Math.round(Number(currentPriceNgn || 10000) / 500))
+      : typeof currentFormData?.creditsSpent === "number" && currentFormData.creditsSpent > 0
+        ? currentFormData.creditsSpent
+        : null;
+  const initialCreditVal = Number(currentFormData?.creditValueNgn || 500);
+
+  const [revisedCredits, setRevisedCredits] = useState<number>(
+    explicitCredits ?? Math.max(1, Math.round(Number(currentPriceNgn || 10000) / Math.max(1, initialCreditVal)))
   );
   const [clientExplanation, setClientExplanation] = useState("");
   const [effortWeight, setEffortWeight] = useState<"LIGHT" | "STANDARD" | "HEAVY">(
@@ -84,7 +90,8 @@ export function AdminTaskReclassifyPanel({
         });
         const json = await res.json();
         if (json.success && json.data) {
-          setModules(json.data.modules || []);
+          const loadedModules: PricingModule[] = json.data.modules || [];
+          setModules(loadedModules);
           if (json.data.config?.creditValueNgn) {
             setCreditValueNgn(json.data.config.creditValueNgn);
           }
@@ -93,6 +100,12 @@ export function AdminTaskReclassifyPanel({
           }
           if (json.data.houseAgent?.name) {
             setHouseAgentName(json.data.houseAgent.name);
+          }
+          if (explicitCredits === null) {
+            const matched = loadedModules.find((m) => m.moduleType === currentModuleType);
+            if (matched && matched.clientCredits > 0) {
+              setRevisedCredits(matched.clientCredits);
+            }
           }
         }
       } catch {

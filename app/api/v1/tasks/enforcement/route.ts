@@ -5,7 +5,7 @@ import { Task } from "@/lib/types/task";
 import { getDbReady } from "@/lib/db/client";
 import { tasks, properties } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { calculateTaskPricing } from "@/lib/services/pricing";
+import { resolveV3TaskPricing } from "@/lib/services/pricingConfigService";
 
 // POST /api/v1/tasks/enforcement — Emergency Law Enforcement Liaison & Rapid Security Dispatch
 export const POST = withAuth(async (req: NextRequest, { user }) => {
@@ -56,7 +56,7 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
 
     const taskTitle = title?.trim() || `Security Enforcement: ${incidentType} (${agency})`;
 
-    const quote = calculateTaskPricing({
+    const quote = await resolveV3TaskPricing({
       moduleType: "LAW_ENFORCEMENT",
       isExpress: true,
     });
@@ -83,13 +83,16 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
         agentTargetHours: 2,
         clientPromisedHours: 2,
         clientPromisedDeliveryDate: deliveryDate,
-        priceNgn: String(quote.totalNgn || 75000),
+        priceNgn: String(quote.totalNgn),
         pricingBreakdown: quote,
         formData: {
           agency,
           incidentType,
           urgency,
           slaHours: 2,
+          creditsRequired: quote.creditsRequired,
+          creditValueNgn: quote.creditValueNgn,
+          agentPayoutNgn: quote.agentPayoutNgn,
           ...formData,
         },
       })

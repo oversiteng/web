@@ -7,6 +7,11 @@ import {
   ParametricPricingConfig,
   computeDerivedPricing,
 } from "@/lib/services/pricingCalculator";
+import {
+  calculateTaskPricing,
+  PricingCalculationInput,
+  PricingBreakdown,
+} from "@/lib/services/pricing";
 
 export {
   DEFAULT_PARAMETRIC_PRICING_CONFIG,
@@ -225,5 +230,43 @@ export async function ensureOversiteHouseAgent(): Promise<{
     name: houseUser.name || "Oversite Operations",
     email: houseUser.email,
     isHouseAccount: true,
+  };
+}
+
+/**
+ * Resolves live V3 task pricing (creditsRequired, creditValueNgn, totalNgn, default agentPayoutNgn)
+ * from the Admin-configurable `platform_pricing_config` table, combined with SLA turnaround math.
+ * Nothing is hardcoded — changing any weight or payout % in `/admin/pricing` updates new tasks immediately.
+ */
+export async function resolveV3TaskPricing(
+  input: Omit<PricingCalculationInput, "v3Override">
+): Promise<PricingBreakdown & { creditsRequired: number; creditValueNgn: number; agentPayoutNgn: number }> {
+  const config = await getPlatformPricingConfig();
+  const derived = computeDerivedPricing(config);
+  const mod =
+    derived.modules.find((m) => m.moduleType === input.moduleType) ||
+    derived.modules.find((m) => m.moduleType === "QUICK_ERRANDS") ||
+    derived.modules[0];
+
+  const creditsRequired = mod ? mod.clientCredits : 20;
+  const creditValueNgn = config.creditValueNgn || 500;
+  const agentPayoutNgn = mod
+    ? mod.defaultAgentPayoutNgn
+    : Math.round(creditsRequired * creditValueNgn * ((config.defaultAgentPayoutPct || 40) / 100));
+
+  const quote = calculateTaskPricing({
+    ...input,
+    v3Override: {
+      creditsRequired,
+      creditValueNgn,
+      agentPayoutNgn,
+    },
+  });
+
+  return {
+    ...quote,
+    creditsRequired,
+    creditValueNgn,
+    agentPayoutNgn,
   };
 }

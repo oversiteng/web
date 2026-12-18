@@ -5,7 +5,7 @@ import { Task } from "@/lib/types/task";
 import { getDbReady } from "@/lib/db/client";
 import { tasks, taskMilestones, properties } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { calculateTaskPricing } from "@/lib/services/pricing";
+import { resolveV3TaskPricing } from "@/lib/services/pricingConfigService";
 
 // POST /api/v1/tasks/project-watch — Book ongoing construction / project monitoring
 export const POST = withAuth(async (req: NextRequest, { user }) => {
@@ -55,7 +55,7 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       );
     }
 
-    const quote = calculateTaskPricing({
+    const quote = await resolveV3TaskPricing({
       moduleType: "PROJECT_WATCH",
       waypoints: [],
     });
@@ -87,6 +87,9 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
           projectStage,
           inspectionFrequency,
           milestones,
+          creditsRequired: quote.creditsRequired,
+          creditValueNgn: quote.creditValueNgn,
+          agentPayoutNgn: quote.agentPayoutNgn,
           ...formData,
         },
       })

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/middleware";
 import { ApiResponse } from "@/lib/types/api";
-import { calculateTaskPricing, PricingCalculationInput, PricingBreakdown } from "@/lib/services/pricing";
+import { PricingCalculationInput, PricingBreakdown } from "@/lib/services/pricing";
+import { resolveV3TaskPricing } from "@/lib/services/pricingConfigService";
 
 // POST /api/v1/tasks/quote
 // Computes instant itemized quote & progressive SLA buffer preview
@@ -19,7 +20,7 @@ export const POST = withAuth(async (req: NextRequest) => {
       );
     }
 
-    const breakdown: PricingBreakdown = calculateTaskPricing(body);
+    const breakdown: PricingBreakdown = await resolveV3TaskPricing(body);
 
     return NextResponse.json<ApiResponse<PricingBreakdown>>({
       success: true,

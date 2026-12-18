@@ -60,8 +60,12 @@ function isSubscriptionTask(task: Task): boolean {
 function getCreditsUsed(task: Task): number {
   if (isSubscriptionTask(task)) return 0;
   const fd = (task.formData as Record<string, any>) || {};
-  if (typeof fd.creditsSpent === "number") return fd.creditsSpent;
-  return Math.round(Number(task.clientPriceNgn ?? task.priceNgn ?? 0) / 1000);
+  const pb = (task.pricingBreakdown as Record<string, any>) || {};
+  if (typeof fd.creditsSpent === "number" && fd.creditsSpent > 0) return fd.creditsSpent;
+  if (typeof fd.creditsRequired === "number" && fd.creditsRequired > 0) return fd.creditsRequired;
+  if (typeof pb.creditsRequired === "number" && pb.creditsRequired > 0) return pb.creditsRequired;
+  const creditVal = Number(fd.creditValueNgn || pb.creditValueNgn || 500);
+  return Math.round(Number(task.clientPriceNgn ?? task.priceNgn ?? 0) / Math.max(1, creditVal));
 }
 
 interface SwipeableTaskCardProps {

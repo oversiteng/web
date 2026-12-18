@@ -5,7 +5,7 @@ import { Task } from "@/lib/types/task";
 import { getDbReady } from "@/lib/db/client";
 import { tasks, properties } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { calculateTaskPricing } from "@/lib/services/pricing";
+import { resolveV3TaskPricing } from "@/lib/services/pricingConfigService";
 
 // POST /api/v1/tasks/property-oversite — Book physical property inspection & boundary audit
 export const POST = withAuth(async (req: NextRequest, { user }) => {
@@ -57,8 +57,8 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       );
     }
 
-    // Dynamic pricing calculation
-    const quote = calculateTaskPricing({
+    // Dynamic V3 parametric pricing calculation
+    const quote = await resolveV3TaskPricing({
       moduleType: "PROPERTY_OVERSITE",
       isExpress,
       perimeterScale,
@@ -92,6 +92,9 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
           inspectionType,
           checklist,
           isExpress,
+          creditsRequired: quote.creditsRequired,
+          creditValueNgn: quote.creditValueNgn,
+          agentPayoutNgn: quote.agentPayoutNgn,
           ...formData,
         },
       })

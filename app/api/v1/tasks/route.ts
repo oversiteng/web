@@ -7,14 +7,12 @@ import { tasks, properties, users, payments, taskMilestones } from "@/db/schema"
 import { eq, and, sql, desc, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
-  calculateTaskPricing,
   resolveTaskDualPricing,
   formatOperativeCode,
 } from "@/lib/services/pricing";
 import { resolveTaskExecutionBlueprint } from "@/lib/services/taskBlueprints";
 import {
-  getPlatformPricingConfig,
-  computeDerivedPricing,
+  resolveV3TaskPricing,
 } from "@/lib/services/pricingConfigService";
 import {
   getOrCreateCreditWallet,
@@ -361,7 +359,7 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
     }
 
     // Automatically compute SLA parameters & live V3 parametric credit requirement
-    const quote = calculateTaskPricing({
+    const quote = await resolveV3TaskPricing({
       moduleType,
       waypoints,
       purchaseItems,
@@ -371,13 +369,9 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       requestedHours: effectiveRequestedHours,
     });
 
-    const pricingConfig = await getPlatformPricingConfig();
-    const derivedPricing = computeDerivedPricing(pricingConfig);
-    const matchedModule = derivedPricing.modules.find((m) => m.moduleType === moduleType);
-    const creditsRequired =
-      matchedModule?.clientCredits ??
-      Math.max(1, Math.round(quote.totalNgn / Math.max(1, pricingConfig.creditValueNgn)));
-    const impliedNgn = creditsRequired * pricingConfig.creditValueNgn;
+    const creditsRequired = quote.creditsRequired;
+    const creditValueNgn = quote.creditValueNgn;
+    const impliedNgn = quote.totalNgn;
 
     // Enforce upfront credit reservation for client submissions (Admins bypass for manual seeding)
     const shouldChargeCredits = user.role === "USER" && creditsRequired > 0;
@@ -412,6 +406,8 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       ...(formData && typeof formData === "object" ? (formData as Record<string, any>) : {}),
       creditsRequired,
       creditsSpent: shouldChargeCredits ? creditsRequired : 0,
+      creditValueNgn,
+      agentPayoutNgn: quote.agentPayoutNgn,
     };
 
     const [newTask] = await db

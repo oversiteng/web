@@ -63,6 +63,11 @@ export interface PricingCalculationInput {
   purchaseItems?: PurchaseItem[];
   isExpress?: boolean;
   perimeterScale?: "standard" | "large" | "estate"; // for land/property
+  v3Override?: {
+    creditsRequired: number;
+    creditValueNgn: number;
+    agentPayoutNgn: number;
+  };
 }
 
 export interface PricingBreakdown {
@@ -74,6 +79,8 @@ export interface PricingBreakdown {
   urgencyMultiplier: number;
   urgencySurcharge: number;
   totalNgn: number;
+  creditsRequired?: number;
+  creditValueNgn?: number;
   agentPayoutNgn?: number;
   pricingMode: "AUTOMATED" | "MANUAL_QUOTE";
   agentTargetHours: number;
@@ -101,9 +108,9 @@ export const OFFICIAL_DOCS_FEE = 15000; // Registry & certification filing fee a
 /**
  * Default platform margin / deduction percentage when auto-suggesting Agent Task Pay
  * before Admin sets an explicit custom `agentPayoutNgn`.
- * E.g. Client pays ₦1,000 -> default 30% deduction -> Agent Task Pay defaults to ₦700 until Admin overrides.
+ * Aligned with V3 default 40% Agent Payout -> 60% platform gross margin.
  */
-export const DEFAULT_PLATFORM_DEDUCTION_PCT = 30;
+export const DEFAULT_PLATFORM_DEDUCTION_PCT = 60;
 
 /**
  * Resolves the Dual-Pricing values for a task:
@@ -205,14 +212,24 @@ export function calculateTaskPricing(input: PricingCalculationInput): PricingBre
     perimeterScale = "standard",
   } = input;
 
-  // 1. Enforce minimum turnaround floor
+  // 1. Enforce minimum turnaround floor & inward QA buffer when client specifies turnaround
   const minFloor = SERVICE_MINIMUM_HOURS[moduleType] || 8;
-  const agentTargetHours = Math.max(input.requestedHours || minFloor, minFloor);
-  const clientPromisedHours = calculateClientBufferedHours(agentTargetHours);
+  let agentTargetHours: number;
+  let clientPromisedHours: number;
 
-  // 2. Base Fee + Scale Adjustments
-  let baseFee = BASE_FEES[moduleType] || 20000;
-  if (moduleType === "PROPERTY_OVERSITE") {
+  if (typeof input.requestedHours === "number" && Number.isFinite(input.requestedHours) && input.requestedHours > 0) {
+    // Client explicitly chose their target SLA (e.g. 72h): honor it and buffer agent turnaround inward (~70%)
+    clientPromisedHours = Math.max(Math.round(input.requestedHours), minFloor);
+    agentTargetHours = Math.max(6, Math.round(clientPromisedHours * 0.7));
+  } else {
+    agentTargetHours = minFloor;
+    clientPromisedHours = calculateClientBufferedHours(agentTargetHours);
+  }
+
+  // 2. Base Fee + Scale Adjustments (prefer live V3 parametric config when provided)
+  const v3 = input.v3Override;
+  let baseFee = v3 ? v3.creditsRequired * v3.creditValueNgn : BASE_FEES[moduleType] || 20000;
+  if (!v3 && moduleType === "PROPERTY_OVERSITE") {
     if (perimeterScale === "large") baseFee += 15000;
     if (perimeterScale === "estate") baseFee += 40000;
   }
@@ -220,12 +237,12 @@ export function calculateTaskPricing(input: PricingCalculationInput): PricingBre
   // 3. Multi-Stop Transit Fees (first stop is included in base fee)
   const stopsCount = Math.max(waypoints.length, 1);
   const extraStops = Math.max(0, stopsCount - 1);
-  const transitFee = extraStops * EXTRA_STOP_FEE;
+  const transitFee = v3 ? 0 : extraStops * EXTRA_STOP_FEE;
 
   // 4. Official Docs & Government Verification
-  const officialDocsFee = requiresOfficialDocs ? OFFICIAL_DOCS_FEE : 0;
+  const officialDocsFee = v3 ? 0 : requiresOfficialDocs ? OFFICIAL_DOCS_FEE : 0;
 
-  // 5. Purchase Items Total
+  // 5. Purchase Items Total (pass-through procurement cost)
   const purchaseItemsTotal = purchaseItems.reduce((acc, item) => {
     const cost = item.estimatedCostNgn || 0;
     const qty = item.quantity || 1;
@@ -235,7 +252,7 @@ export function calculateTaskPricing(input: PricingCalculationInput): PricingBre
   // 6. Urgency Surcharge
   const urgencyMultiplier = isExpress ? 1.3 : 1.0;
   const subtotal = baseFee + transitFee + officialDocsFee;
-  const urgencySurcharge = isExpress ? Math.round(subtotal * 0.3) : 0;
+  const urgencySurcharge = !v3 && isExpress ? Math.round(subtotal * 0.3) : 0;
 
   // 7. Check if task needs Manual Admin Pricing Review
   let requiresAdminQuote = false;
@@ -253,7 +270,9 @@ export function calculateTaskPricing(input: PricingCalculationInput): PricingBre
   }
 
   const totalNgn = subtotal + urgencySurcharge + purchaseItemsTotal;
-  const agentPayoutNgn = Math.round(totalNgn * ((100 - DEFAULT_PLATFORM_DEDUCTION_PCT) / 100));
+  const agentPayoutNgn = v3
+    ? v3.agentPayoutNgn
+    : Math.round(totalNgn * ((100 - DEFAULT_PLATFORM_DEDUCTION_PCT) / 100));
 
   return {
     baseFee,
@@ -264,6 +283,8 @@ export function calculateTaskPricing(input: PricingCalculationInput): PricingBre
     urgencyMultiplier,
     urgencySurcharge,
     totalNgn,
+    creditsRequired: v3 ? v3.creditsRequired : Math.max(1, Math.round(totalNgn / 500)),
+    creditValueNgn: v3 ? v3.creditValueNgn : 500,
     agentPayoutNgn,
     pricingMode: requiresAdminQuote ? "MANUAL_QUOTE" : "AUTOMATED",
     agentTargetHours,
