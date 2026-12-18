@@ -44,6 +44,7 @@ export default function ProjectReviewFormPage() {
 
   // Form State
   const [projectTitle, setProjectTitle] = useState("");
+  const [siteLocation, setSiteLocation] = useState("");
   const [describeProject, setDescribeProject] = useState("");
   const [keyOutcomes, setKeyOutcomes] = useState("");
   const [buildingType, setBuildingType] = useState("Residential");
@@ -124,15 +125,15 @@ export default function ProjectReviewFormPage() {
     const draft = {
       projectTitle: titleValue,
       projectName: titleValue,
+      siteLocation: siteLocation.trim(),
       describeProject: describeProject.trim(),
       keyOutcomes: keyOutcomes.trim(),
       buildingType,
-      targetCompletion: targetCompletion || "DD/MM/YYYY",
+      targetCompletion: targetCompletion || "",
       targetCompletionRaw,
       reviewScope,
       supervisorExpertise,
       milestones,
-      priceNgn: 12000,
     };
     sessionStorage.setItem("oversite_project_draft", JSON.stringify(draft));
 
@@ -178,6 +179,20 @@ export default function ProjectReviewFormPage() {
                 value={projectTitle}
                 onChange={(e) => setProjectTitle(e.target.value)}
                 placeholder="e.g. 4-Bedroom Duplex Construction"
+                className="w-full bg-[var(--bg-card)] rounded-[18px] px-4 py-3.5 text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] border border-[var(--border-color)] focus:border-[var(--primary)] focus:outline-none transition-all shadow-xs"
+              />
+            </div>
+
+            {/* Field 1b: Site Address / Location */}
+            <div>
+              <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
+                Project Site Location
+              </label>
+              <input
+                type="text"
+                value={siteLocation}
+                onChange={(e) => setSiteLocation(e.target.value)}
+                placeholder="Enter project site address, estate, or landmark"
                 className="w-full bg-[var(--bg-card)] rounded-[18px] px-4 py-3.5 text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] border border-[var(--border-color)] focus:border-[var(--primary)] focus:outline-none transition-all shadow-xs"
               />
             </div>

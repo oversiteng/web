@@ -212,13 +212,16 @@ export const PATCH = withAuth<{ id: string }>(
       const body = await req.json();
       const {
         milestoneId,
+        title,
         status,
         description,
+        targetDate,
         note,
         mediaUrls,
         structuredData,
         feedbackType = "SUBMISSION", // "REPORT" | "SUBMISSION" | "FINAL_SUBMISSION"
         completionPct,
+        silentEdit = false,
       } = body;
 
       if (!milestoneId) {
@@ -303,13 +306,27 @@ export const PATCH = withAuth<{ id: string }>(
         pdfGenerated: prevMeta.pdfGenerated || false,
       };
 
+      const parsedTargetDate =
+        isAdmin && targetDate !== undefined
+          ? targetDate
+            ? new Date(targetDate)
+            : null
+          : undefined;
+
       const [updated] = await db
         .update(taskMilestones)
         .set({
           status: effectiveStatus as any,
           completionPct: pct,
-          ...(isAdmin && typeof description === "string" && description.trim()
-            ? { description: description.trim() }
+          ...(isAdmin && typeof title === "string" && title.trim()
+            ? { title: title.trim() }
+            : {}),
+          ...(isAdmin && typeof description === "string"
+            ? { description: description.trim() || null }
+            : {}),
+          ...(parsedTargetDate !== undefined &&
+          (parsedTargetDate === null || !Number.isNaN(parsedTargetDate.getTime()))
+            ? { targetDate: parsedTargetDate }
             : {}),
           checklist: nextChecklist,
           updatedAt: new Date(),
@@ -318,7 +335,7 @@ export const PATCH = withAuth<{ id: string }>(
         .returning();
 
       // Emit a reference card into taskChats (routed to Admin as PENDING_REVIEW unless caller is Admin)
-      if (updated) {
+      if (updated && !(isAdmin && silentEdit)) {
         const isReport = feedbackType === "REPORT";
         const isFinal = feedbackType === "FINAL_SUBMISSION";
         const cardType = isReport
@@ -437,4 +454,57 @@ export const PATCH = withAuth<{ id: string }>(
       );
     }
   }
+);
+
+// DELETE /api/v1/tasks/:id/milestones?milestoneId=... — Admin deletes a milestone
+export const DELETE = withAuth<{ id: string }>(
+  async (req: NextRequest, { params }) => {
+    try {
+      const { id: taskId } = await params;
+      const urlMilestoneId = req.nextUrl.searchParams.get("milestoneId");
+      let milestoneId = urlMilestoneId;
+      if (!milestoneId) {
+        const body = await req.json().catch(() => ({}));
+        milestoneId = body?.milestoneId || null;
+      }
+
+      if (!milestoneId) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: { code: "VALIDATION_ERROR", message: "milestoneId is required." },
+          },
+          { status: 400 }
+        );
+      }
+
+      const db = await getDbReady();
+      const deleted = await db
+        .delete(taskMilestones)
+        .where(and(eq(taskMilestones.id, milestoneId), eq(taskMilestones.taskId, taskId)))
+        .returning({ id: taskMilestones.id });
+
+      if (deleted.length === 0) {
+        return NextResponse.json(
+          { success: false, error: { code: "NOT_FOUND", message: "Milestone not found." } },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        data: { deletedId: milestoneId },
+        message: "Milestone deleted.",
+      });
+    } catch (error) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: { code: "INTERNAL_ERROR", message: (error as Error).message },
+        },
+        { status: 500 }
+      );
+    }
+  },
+  { roles: ["ADMIN", "SUPER_ADMIN"] }
 );

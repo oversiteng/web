@@ -79,6 +79,10 @@ export default function AdminTaskDetailPage() {
   const [newMilestoneTitle, setNewMilestoneTitle] = useState("");
   const [newMilestoneDesc, setNewMilestoneDesc] = useState("");
   const [isSavingMilestone, setIsSavingMilestone] = useState(false);
+  const [editingMilestoneId, setEditingMilestoneId] = useState<string | null>(null);
+  const [editMilestoneTitle, setEditMilestoneTitle] = useState("");
+  const [editMilestoneDesc, setEditMilestoneDesc] = useState("");
+  const [deletingMilestoneId, setDeletingMilestoneId] = useState<string | null>(null);
 
   // Admin Task Structuring Blueprint state
   const [bpUsesMilestones, setBpUsesMilestones] = useState(false);
@@ -275,6 +279,61 @@ export default function AdminTaskDetailPage() {
       showToast("Failed to add milestone");
     } finally {
       setIsSavingMilestone(false);
+    }
+  };
+
+  const handleUpdateMilestone = async (milestoneId: string) => {
+    if (!editMilestoneTitle.trim()) return;
+    setIsSavingMilestone(true);
+    try {
+      const res = await fetch(`/api/v1/tasks/${taskId}/milestones`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: getAuthHeaders(true),
+        body: JSON.stringify({
+          milestoneId,
+          title: editMilestoneTitle.trim(),
+          description: editMilestoneDesc.trim(),
+          silentEdit: true,
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setEditingMilestoneId(null);
+        showToast("Milestone updated");
+        loadTaskData();
+      } else {
+        showToast(json.error?.message || "Failed to update milestone");
+      }
+    } catch {
+      showToast("Failed to update milestone");
+    } finally {
+      setIsSavingMilestone(false);
+    }
+  };
+
+  const handleDeleteMilestone = async (milestoneId: string) => {
+    setDeletingMilestoneId(milestoneId);
+    try {
+      const res = await fetch(
+        `/api/v1/tasks/${taskId}/milestones?milestoneId=${encodeURIComponent(milestoneId)}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+          headers: getAuthHeaders(true),
+        }
+      );
+      const json = await res.json();
+      if (json.success) {
+        showToast("Milestone deleted");
+        loadTaskData();
+      } else {
+        showToast(json.error?.message || "Failed to delete milestone");
+      }
+    } catch {
+      showToast("Failed to delete milestone");
+    } finally {
+      setDeletingMilestoneId(null);
     }
   };
 
@@ -978,16 +1037,75 @@ export default function AdminTaskDetailPage() {
               </p>
             ) : (
               task.milestones.map((m: any) => (
-                <div key={m.id} className="p-4 flex items-start justify-between gap-3 text-xs">
-                  <div className="space-y-1">
-                    <p className="font-semibold text-[var(--text-heading)]">{m.title}</p>
-                    {m.description && (
-                      <p className="text-[var(--text-muted)]">{m.description}</p>
-                    )}
-                  </div>
-                  <span className="px-2 py-0.5 rounded text-[10.5px] font-semibold bg-[var(--bg-secondary)] text-[var(--text-heading)] shrink-0">
-                    {m.status}
-                  </span>
+                <div key={m.id} className="p-4 text-xs space-y-2">
+                  {editingMilestoneId === m.id ? (
+                    <div className="space-y-2">
+                      <input
+                        type="text"
+                        value={editMilestoneTitle}
+                        onChange={(e) => setEditMilestoneTitle(e.target.value)}
+                        className="w-full h-9 px-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)] font-semibold"
+                        placeholder="Milestone title"
+                      />
+                      <textarea
+                        rows={2}
+                        value={editMilestoneDesc}
+                        onChange={(e) => setEditMilestoneDesc(e.target.value)}
+                        className="w-full p-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)]"
+                        placeholder="Deliverable instructions (optional)"
+                      />
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingMilestoneId(null)}
+                          className="px-3 h-8 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-heading)] text-[11px] font-semibold cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isSavingMilestone}
+                          onClick={() => handleUpdateMilestone(m.id)}
+                          className="px-3 h-8 rounded-md bg-[var(--primary)] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          {isSavingMilestone ? "Saving..." : "Save Milestone"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1 min-w-0 flex-1">
+                        <p className="font-semibold text-[var(--text-heading)]">{m.title}</p>
+                        {m.description && (
+                          <p className="text-[var(--text-muted)]">{m.description}</p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="px-2 py-0.5 rounded text-[10.5px] font-semibold bg-[var(--bg-secondary)] text-[var(--text-heading)]">
+                          {m.status}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingMilestoneId(m.id);
+                            setEditMilestoneTitle(m.title || "");
+                            setEditMilestoneDesc(m.description || "");
+                          }}
+                          className="px-2.5 py-1 rounded bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[11px] font-semibold text-[var(--text-heading)] hover:border-[var(--primary)] cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingMilestoneId === m.id}
+                          onClick={() => handleDeleteMilestone(m.id)}
+                          className="px-2.5 py-1 rounded bg-red-500/10 text-red-500 hover:bg-red-500/20 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          {deletingMilestoneId === m.id ? "..." : "Delete"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))
             )}
@@ -1114,6 +1232,9 @@ export default function AdminTaskDetailPage() {
           <AdminTaskReclassifyPanel
             taskId={task.id}
             currentModuleType={task.moduleType}
+            currentTitle={task.title}
+            currentDescription={task.description}
+            currentLocationAddress={task.locationAddress}
             currentPriceNgn={task.clientPriceNgn ?? task.priceNgn}
             currentFormData={task.formData}
             onUpdated={() => {

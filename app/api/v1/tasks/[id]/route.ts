@@ -11,134 +11,18 @@ import { extractAdminPolicy } from "@/lib/auth/adminPermissions";
 import { resolveTaskExecutionBlueprint } from "@/lib/services/taskBlueprints";
 import { notifyUser } from "@/lib/services/notificationService";
 
-// Module default milestones configuration generator
-function getDefaultMilestones(moduleType: string, taskId: string, taskDesc?: string | null) {
-  switch (moduleType) {
-    case "PROJECT_WATCH":
-      return [
-        {
-          taskId,
-          title: "1. Foundation & Substructure Inspection",
-          description: "Stage 1: Reinforcement bars, concrete curing and DPC level verified on site.",
-          orderIndex: 1,
-          deliverableType: "INSPECTION_CHECKLIST",
-          status: "COMPLETED" as const,
-          completionPct: 100,
-        },
-        {
-          taskId,
-          title: "2. Superstructure to roof level",
-          description: "Stage 2: Column alignment, blockwork integrity, lintels and first-floor deck verified.",
-          orderIndex: 2,
-          deliverableType: "INSPECTION_CHECKLIST",
-          status: "IN_PROGRESS" as const,
-          completionPct: 60,
-        },
-        {
-          taskId,
-          title: "3. Roofing, Parapet & Drainage",
-          description: "Stage 3: Timber trusses, metal roof coverings and perimeter stormwater channels audit.",
-          orderIndex: 3,
-          deliverableType: "INSPECTION_CHECKLIST",
-          status: "PENDING" as const,
-          completionPct: 0,
-        },
-      ];
-    case "PROPERTY_OVERSITE":
-      return [
-        {
-          taskId,
-          title: "1. Physical Site Summary & Geofence Verification",
-          description:
-            "Verify perimeter fence, occupancy status, setback compliance, and capture geo-tagged baseline photographs.",
-          orderIndex: 1,
-          deliverableType: "INSPECTION_CHECKLIST",
-          status: "PENDING" as const,
-          completionPct: 0,
-        },
-        {
-          taskId,
-          title: "2. Word on the Street (Community & Neighbor Inquiries)",
-          description:
-            "Interview caretakers and adjacent property managers to verify absence of communal disputes or encroachment.",
-          orderIndex: 2,
-          deliverableType: "INSPECTION_CHECKLIST",
-          status: "PENDING" as const,
-          completionPct: 0,
-        },
-        {
-          taskId,
-          title: "3. Statutory Layout Directives & Vicinity Landmarks",
-          description:
-            "Verify state physical planning compliance, surveyor general beacon coordinates, and vicinity transit landmarks.",
-          orderIndex: 3,
-          deliverableType: "INSPECTION_CHECKLIST",
-          status: "PENDING" as const,
-          completionPct: 0,
-        },
-      ];
-    case "DUE_DILIGENCE":
-      return [
-        {
-          taskId,
-          title: "1. Statutory Registry Search",
-          description: "Stage 1: Certified true copy search at State Lands Bureau and corporate registry.",
-          orderIndex: 1,
-          deliverableType: "DOCUMENT_VERIFICATION",
-          status: "COMPLETED" as const,
-          completionPct: 100,
-        },
-        {
-          taskId,
-          title: "2. Ground Cadastral Survey",
-          description: "Stage 2: Physical beacon location, GPS boundary coordinate logging and encroachment inspection.",
-          orderIndex: 2,
-          deliverableType: "INSPECTION_CHECKLIST",
-          status: "IN_PROGRESS" as const,
-          completionPct: 65,
-        },
-        {
-          taskId,
-          title: "3. Litigation & Adverse Claims Review",
-          description: "Stage 3: High Court registry litigation search and traditional community ownership audit.",
-          orderIndex: 3,
-          deliverableType: "DOCUMENT_VERIFICATION",
-          status: "PENDING" as const,
-          completionPct: 0,
-        },
-      ];
-    case "QUICK_ERRANDS":
-    default:
-      return [
-        {
-          taskId,
-          title: "1. Operative Dispatch & Target Arrival",
-          description: "Stage 1: Field operative allocated and arrived at designated pickup or errand location.",
-          orderIndex: 1,
-          deliverableType: "INSPECTION_CHECKLIST",
-          status: "COMPLETED" as const,
-          completionPct: 100,
-        },
-        {
-          taskId,
-          title: "2. Verification & Collection",
-          description: "Stage 2: Real-time inspection of documents or goods and merchant stamped receipt acquisition.",
-          orderIndex: 2,
-          deliverableType: "INSPECTION_CHECKLIST",
-          status: "IN_PROGRESS" as const,
-          completionPct: 75,
-        },
-        {
-          taskId,
-          title: "3. Handover & Delivery Confirmation",
-          description: "Stage 3: Safe transit to destination, recipient identity verification and signature/proof capture.",
-          orderIndex: 3,
-          deliverableType: "INSPECTION_CHECKLIST",
-          status: "PENDING" as const,
-          completionPct: 0,
-        },
-      ];
+// Parse DD/MM/YYYY or ISO date string into Date | null
+function parseFlexibleDate(val: unknown): Date | null {
+  if (!val || typeof val !== "string") return null;
+  const trimmed = val.trim();
+  if (!trimmed || trimmed === "DD/MM/YYYY" || trimmed === "TBD") return null;
+  const ddmmyyyy = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (ddmmyyyy) {
+    const d = new Date(Number(ddmmyyyy[3]), Number(ddmmyyyy[2]) - 1, Number(ddmmyyyy[1]));
+    return Number.isNaN(d.getTime()) ? null : d;
   }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
 export const GET = withAuth<{ id: string }>(
@@ -278,30 +162,8 @@ export const GET = withAuth<{ id: string }>(
         }
       }
 
-      // If no agent assigned yet but task is active, provide anonymized Oversite representation for client
-      if (
-        !agentData &&
-        !isAdmin &&
-        [
-          "MATCHED",
-          "AGENT_EN_ROUTE",
-          "AGENT_ON_SITE",
-          "IN_PROGRESS",
-          "REPORT_SUBMITTED",
-          "COMPLETED",
-        ].includes(t.status)
-      ) {
-        agentData = {
-          id: "oversite-ops",
-          name: "Operative OS-2041",
-          title: "Oversite Field Operations",
-          badge: "OS-2041",
-          avatarUrl: null,
-          phone: null,
-        };
-      }
-
-      // 2. Resolve Task Execution Blueprint & Fetch Milestones (only seed if usesMilestones)
+      // 2. Resolve Task Execution Blueprint & Fetch Milestones
+      // NEVER auto-seed mock/hardcoded milestones. Only hydrate user-entered milestones from formData if not yet persisted.
       const executionBlueprint = resolveTaskExecutionBlueprint({
         moduleType: t.moduleType,
         description: t.description,
@@ -314,26 +176,48 @@ export const GET = withAuth<{ id: string }>(
         .where(eq(taskMilestones.taskId, id))
         .orderBy(asc(taskMilestones.orderIndex));
 
-      // Only seed default milestones for multi-phase modules (all starting at PENDING 0%)
-      if (milestones.length === 0 && executionBlueprint.usesMilestones) {
-        const defaultList = getDefaultMilestones(t.moduleType, t.id, t.description).map((m) => ({
-          ...m,
-          status: "PENDING" as const,
-          completionPct: 0,
-        }));
-        try {
-          const inserted = await db.insert(taskMilestones).values(defaultList).returning();
-          milestones = inserted;
-        } catch (seedErr) {
-          console.warn("Could not seed milestones into db, using in-memory defaults:", seedErr);
-          milestones = defaultList.map((m, idx) => ({
-            ...m,
-            id: `seed-ms-${idx}`,
-            targetDate: null,
-            checklist: null,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          })) as any;
+      const fdMilestones = Array.isArray((t.formData as Record<string, any>)?.milestones)
+        ? ((t.formData as Record<string, any>).milestones as any[])
+        : [];
+
+      if (milestones.length === 0 && fdMilestones.length > 0) {
+        const userEnteredRows = fdMilestones
+          .map((m: any, idx: number) => {
+            const rawTitle =
+              typeof m === "string"
+                ? m.trim()
+                : String(m?.title || m?.name || "").trim();
+            if (!rawTitle) return null;
+            const rawDesc =
+              typeof m === "object" && m
+                ? String(m.description || (m.date ? `Target date: ${m.date}` : "")).trim()
+                : "";
+            const parsedDate =
+              typeof m === "object" && m
+                ? parseFlexibleDate(m.targetDate || m.date)
+                : null;
+            return {
+              taskId: t.id,
+              title: rawTitle,
+              description: rawDesc || null,
+              orderIndex: idx + 1,
+              deliverableType: "INSPECTION_CHECKLIST",
+              targetDate: parsedDate,
+              status: "PENDING" as const,
+              completionPct: 0,
+            };
+          })
+          .filter((row): row is NonNullable<typeof row> => row !== null);
+
+        if (userEnteredRows.length > 0) {
+          try {
+            milestones = await db
+              .insert(taskMilestones)
+              .values(userEnteredRows)
+              .returning();
+          } catch (hydrateErr) {
+            console.warn("Could not hydrate user-entered milestones:", hydrateErr);
+          }
         }
       }
 

@@ -11,6 +11,9 @@ interface PendingCreditQuote {
   previousCredits?: number;
   proposedCredits: number;
   creditDelta?: number;
+  revisedTitle?: string;
+  revisedDescription?: string;
+  revisedLocationAddress?: string | null;
   explanation?: string;
   status: string;
 }
@@ -96,6 +99,31 @@ export function ClientCreditQuoteBanner({
         <p className="text-xs text-[var(--text-muted)] leading-relaxed bg-[var(--bg-secondary)] p-3 rounded-xl">
           {pendingQuote.explanation}
         </p>
+      )}
+
+      {(pendingQuote.revisedTitle || pendingQuote.revisedLocationAddress || pendingQuote.revisedDescription) && (
+        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)]/50 p-3 space-y-1.5 text-xs">
+          <p className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Reviewed Scope Details
+          </p>
+          {pendingQuote.revisedTitle && (
+            <p className="text-[var(--text-heading)]">
+              <span className="text-[var(--text-muted)]">Title: </span>
+              <span className="font-semibold">{pendingQuote.revisedTitle}</span>
+            </p>
+          )}
+          {pendingQuote.revisedLocationAddress && (
+            <p className="text-[var(--text-heading)]">
+              <span className="text-[var(--text-muted)]">Location: </span>
+              <span className="font-semibold">{pendingQuote.revisedLocationAddress}</span>
+            </p>
+          )}
+          {pendingQuote.revisedDescription && (
+            <p className="text-[var(--text-muted)] whitespace-pre-line">
+              {pendingQuote.revisedDescription}
+            </p>
+          )}
+        </div>
       )}
 
       {errorMsg && (

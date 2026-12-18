@@ -123,6 +123,9 @@ export const POST = withAuth<{ id: string }>(
             moduleType: pendingQuote.proposedModuleType,
             priceNgn: String(impliedNgn),
             quoteStatus: "ACCEPTED",
+            status: ["DRAFT", "UNDER_REVIEW"].includes(task.status)
+              ? ("PENDING" as any)
+              : task.status,
             formData: {
               ...fd,
               creditsRequired: nextCredits,

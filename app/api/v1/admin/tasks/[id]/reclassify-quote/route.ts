@@ -30,6 +30,9 @@ export const POST = withAuth<{ id: string }>(
       const body = await req.json();
       const {
         newModuleType,
+        revisedTitle,
+        revisedDescription,
+        revisedLocationAddress,
         revisedCredits,
         creditAddons = [],
         clientExplanation,
@@ -115,9 +118,28 @@ export const POST = withAuth<{ id: string }>(
         houseAssigned = true;
       }
 
+      const nextTitle =
+        typeof revisedTitle === "string" && revisedTitle.trim()
+          ? revisedTitle.trim()
+          : task.title;
+      const nextDescription =
+        typeof revisedDescription === "string"
+          ? revisedDescription.trim()
+          : task.description;
+      const nextLocationAddress =
+        typeof revisedLocationAddress === "string"
+          ? revisedLocationAddress.trim() || null
+          : task.locationAddress;
+
+      const detailsChanged =
+        nextTitle !== task.title ||
+        nextDescription !== task.description ||
+        nextLocationAddress !== task.locationAddress;
       const scopeChanged =
-        effectiveModule !== task.moduleType || nextCredits !== previousCredits;
-      const needsClientApproval = Boolean(requireClientApproval && scopeChanged);
+        effectiveModule !== task.moduleType ||
+        nextCredits !== previousCredits ||
+        detailsChanged;
+      const needsClientApproval = Boolean(requireClientApproval && (scopeChanged || Boolean(clientExplanation?.trim())));
       const now = new Date();
 
       const nextFormData: Record<string, any> = {
@@ -139,9 +161,12 @@ export const POST = withAuth<{ id: string }>(
           proposedCredits: nextCredits,
           creditDelta: nextCredits - previousCredits,
           creditAddons: Array.isArray(creditAddons) ? creditAddons : [],
+          revisedTitle: nextTitle,
+          revisedDescription: nextDescription,
+          revisedLocationAddress: nextLocationAddress,
           explanation:
             String(clientExplanation || "").trim() ||
-            `Based on your task brief, this request falls under ${moduleInfo.label} (${nextCredits} Credits).`,
+            `Oversite operations reviewed and updated your task scope under ${moduleInfo.label} (${nextCredits} Credits). Please review the updated details and milestones and confirm to proceed.`,
           proposedBy: user.sub,
           proposedAt: now.toISOString(),
           status: "AWAITING_CLIENT_APPROVAL",
@@ -153,8 +178,16 @@ export const POST = withAuth<{ id: string }>(
       const [updated] = await db
         .update(tasks)
         .set({
+          title: nextTitle,
+          description: nextDescription,
+          locationAddress: nextLocationAddress,
           ...(needsClientApproval
-            ? { quoteStatus: "AWAITING_CLIENT_APPROVAL" }
+            ? {
+                status: ["DRAFT", "PENDING", "UNDER_REVIEW"].includes(task.status)
+                  ? ("UNDER_REVIEW" as any)
+                  : task.status,
+                quoteStatus: "AWAITING_CLIENT_APPROVAL",
+              }
             : {
                 moduleType: effectiveModule as any,
                 priceNgn: String(impliedNgnValue),

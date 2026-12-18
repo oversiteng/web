@@ -13,6 +13,9 @@ import {
 interface AdminTaskReclassifyPanelProps {
   taskId: string;
   currentModuleType: string;
+  currentTitle?: string | null;
+  currentDescription?: string | null;
+  currentLocationAddress?: string | null;
   currentPriceNgn?: number | null;
   currentFormData?: Record<string, any> | null;
   onUpdated?: () => void;
@@ -28,6 +31,9 @@ interface PricingModule {
 export function AdminTaskReclassifyPanel({
   taskId,
   currentModuleType,
+  currentTitle,
+  currentDescription,
+  currentLocationAddress,
   currentPriceNgn,
   currentFormData,
   onUpdated,
@@ -37,6 +43,9 @@ export function AdminTaskReclassifyPanel({
   const [maxCeilingPct, setMaxCeilingPct] = useState(55);
   const [houseAgentName, setHouseAgentName] = useState("Oversite Operations");
 
+  const [revisedTitle, setRevisedTitle] = useState(currentTitle || "");
+  const [revisedLocationAddress, setRevisedLocationAddress] = useState(currentLocationAddress || "");
+  const [revisedDescription, setRevisedDescription] = useState(currentDescription || "");
   const [selectedModule, setSelectedModule] = useState(currentModuleType);
   const [revisedCredits, setRevisedCredits] = useState<number>(
     typeof currentFormData?.creditsRequired === "number"
@@ -131,6 +140,9 @@ export function AdminTaskReclassifyPanel({
         headers,
         body: JSON.stringify({
           newModuleType: selectedModule,
+          revisedTitle: revisedTitle.trim() || undefined,
+          revisedLocationAddress: revisedLocationAddress.trim(),
+          revisedDescription: revisedDescription.trim(),
           revisedCredits: Number(revisedCredits),
           clientExplanation: clientExplanation.trim() || undefined,
           effortWeight,
@@ -177,6 +189,47 @@ export function AdminTaskReclassifyPanel({
       </div>
 
       <div className="p-4 space-y-4 text-xs">
+        {/* Row 0: Edit Task Title, Site Location & Brief */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
+              Task / Project Title
+            </label>
+            <input
+              type="text"
+              value={revisedTitle}
+              onChange={(e) => setRevisedTitle(e.target.value)}
+              placeholder="Refine task or project title"
+              className="w-full h-9 px-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)]"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
+              Site Location / Address
+            </label>
+            <input
+              type="text"
+              value={revisedLocationAddress}
+              onChange={(e) => setRevisedLocationAddress(e.target.value)}
+              placeholder="Locate or clarify site address"
+              className="w-full h-9 px-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)]"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
+            Task / Project Brief &amp; Scope Description
+          </label>
+          <textarea
+            rows={3}
+            value={revisedDescription}
+            onChange={(e) => setRevisedDescription(e.target.value)}
+            placeholder="Edit or clarify the task scope before sending back to client for approval..."
+            className="w-full p-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)]"
+          />
+        </div>
+
         {/* Row 1: Module & Revised Credits */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>

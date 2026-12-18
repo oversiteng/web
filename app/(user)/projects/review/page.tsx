@@ -16,6 +16,7 @@ interface Milestone {
 interface ProjectDraft {
   projectTitle?: string;
   projectName?: string;
+  siteLocation?: string;
   describeProject?: string;
   keyOutcomes?: string;
   buildingType?: string;
@@ -24,7 +25,6 @@ interface ProjectDraft {
   reviewScope?: string;
   supervisorExpertise?: string;
   milestones?: Milestone[];
-  priceNgn?: number;
 }
 
 export default function ProjectOrderReviewPage() {
@@ -67,7 +67,6 @@ export default function ProjectOrderReviewPage() {
       supervisorExpertise: expert,
       targetCompletion: date,
       milestones: [],
-      priceNgn: 12000,
     });
   }, [searchParams]);
 
@@ -77,14 +76,15 @@ export default function ProjectOrderReviewPage() {
     searchParams.get("title") ||
     searchParams.get("name") ||
     "Construction Project";
+  const siteLocation = draft?.siteLocation || "";
   const describeProject = draft?.describeProject || "";
   const keyOutcomes = draft?.keyOutcomes || "";
   const buildingType = draft?.buildingType || "Residential";
   const reviewScope = draft?.reviewScope || searchParams.get("scope") || "Full Project Lifecycle";
   const supervisorExpertise = draft?.supervisorExpertise || searchParams.get("expert") || "Structural Engineer";
-  const targetCompletion = draft?.targetCompletion || "TBD";
-  const milestonesCount = draft?.milestones?.length || 0;
-  const priceNgn = draft?.priceNgn || 12000;
+  const targetCompletion = draft?.targetCompletion || "";
+  const userMilestones = Array.isArray(draft?.milestones) ? draft.milestones : [];
+  const milestonesCount = userMilestones.length;
 
   const handlePay = async () => {
     setIsSubmitting(true);
@@ -104,24 +104,35 @@ export default function ProjectOrderReviewPage() {
         body: JSON.stringify({
           moduleType: "PROJECT_WATCH",
           title: `Project: ${projectTitle}`,
-          description: describeProject
-            ? `${describeProject}\n\nKey Outcomes: ${keyOutcomes || "General compliance"}\nScope: ${reviewScope}\nExpertise: ${supervisorExpertise}`
-            : `Building Type: ${buildingType}\nScope: ${reviewScope}\nExpertise: ${supervisorExpertise}\nTarget: ${targetCompletion}\nMilestones: ${draft?.milestones?.map((m) => `${m.name} (${m.date})`).join(", ") ||
-            "Standard lifecycle"
-            }`,
-          priceNgn,
+          locationAddress: siteLocation || undefined,
+          description: [
+            describeProject ? describeProject : null,
+            keyOutcomes ? `Key Outcomes: ${keyOutcomes}` : null,
+            `Building Type: ${buildingType}`,
+            `Scope: ${reviewScope}`,
+            `Supervisor Expertise: ${supervisorExpertise}`,
+            targetCompletion ? `Target Completion: ${targetCompletion}` : null,
+          ]
+            .filter(Boolean)
+            .join("\n"),
           requestedHours: turnaround.mode === "hours" ? turnaround.hours : undefined,
           requestedDeliveryDate: turnaround.mode === "date" && turnaround.targetDate ? turnaround.targetDate : undefined,
+          milestones: userMilestones.map((m) => ({
+            title: m.name,
+            name: m.name,
+            date: m.date,
+          })),
           formData: {
             projectTitle,
+            siteLocation,
             describeProject,
             keyOutcomes,
             buildingType,
             reviewScope,
             supervisorExpertise,
             targetCompletion,
-            milestones: draft?.milestones || [],
-            serviceFee: priceNgn,
+            milestones: userMilestones,
+            creditsRequired,
           },
         }),
       });
@@ -204,9 +215,50 @@ export default function ProjectOrderReviewPage() {
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
             <span className="text-[var(--text-muted)]">Milestones</span>
             <span className="font-semibold text-[var(--text-heading)] text-right">
-              {milestonesCount > 0 ? `${milestonesCount} stage(s) defined` : "Standard lifecycle"}
+              {milestonesCount > 0 ? `${milestonesCount} stage(s) defined` : "To be defined with Admin"}
             </span>
           </div>
+
+          {userMilestones.length > 0 && (
+            <div className="rounded-xl bg-[var(--bg-secondary)] p-3 space-y-1.5">
+              {userMilestones.map((m, idx) => (
+                <div key={m.id || idx} className="flex items-center justify-between text-[12.5px] gap-2">
+                  <span className="font-medium text-[var(--text-heading)] truncate">
+                    {idx + 1}. {m.name}
+                  </span>
+                  {m.date && (
+                    <span className="text-[11.5px] text-[var(--text-muted)] shrink-0">
+                      {m.date}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {siteLocation && (
+            <>
+              <div className="border-b border-[var(--border-color)]/60" />
+              <div className="flex items-start justify-between text-[13.5px] sm:text-[14px] gap-3">
+                <span className="text-[var(--text-muted)] shrink-0">Site location</span>
+                <span className="font-semibold text-[var(--text-heading)] text-right max-w-[240px]">
+                  {siteLocation}
+                </span>
+              </div>
+            </>
+          )}
+
+          {describeProject && (
+            <>
+              <div className="border-b border-[var(--border-color)]/60" />
+              <div className="flex items-start justify-between text-[13.5px] sm:text-[14px] gap-3">
+                <span className="text-[var(--text-muted)] shrink-0">Description</span>
+                <span className="font-medium text-[var(--text-heading)] text-right max-w-[240px]">
+                  {describeProject}
+                </span>
+              </div>
+            </>
+          )}
 
           {keyOutcomes && (
             <>

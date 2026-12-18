@@ -56,6 +56,9 @@ interface TaskDetail {
     | "CANCELLED"
     | "DISPUTED";
   moduleType?: string;
+  description?: string | null;
+  formData?: Record<string, any> | null;
+  creditsRequired?: number;
   agent?: string | null;
   agentRole?: string | null;
   agentBadge?: string | null;
@@ -216,7 +219,9 @@ export default function TaskDetailPage({
                 desc:
                   m.description ||
                   m.desc ||
-                  "Field milestone verified by assigned operative.",
+                  (m.targetDate
+                    ? `Target date: ${new Date(m.targetDate).toLocaleDateString()}`
+                    : "Awaiting field operative update."),
                 agentNote: m.agentNote || null,
                 structuredData:
                   m.structuredData && typeof m.structuredData === "object"
@@ -261,10 +266,26 @@ export default function TaskDetailPage({
           .trim() || t.title || "Project review";
         const addrLine = t.propertyDetails?.address || t.locationAddress || "";
 
+        const fdObj =
+          t.formData && typeof t.formData === "object"
+            ? (t.formData as Record<string, any>)
+            : null;
+        const creditsRequired =
+          typeof fdObj?.creditsRequired === "number" && fdObj.creditsRequired > 0
+            ? fdObj.creditsRequired
+            : typeof fdObj?.creditsSpent === "number" && fdObj.creditsSpent > 0
+              ? fdObj.creditsSpent
+              : Number(t.priceNgn || 0) > 0
+                ? Math.max(1, Math.round(Number(t.priceNgn) / 500))
+                : 0;
+
         setTask({
           id: t.id,
           title: cleanTitle,
           projectName: cleanTitle,
+          description: t.description || null,
+          formData: fdObj,
+          creditsRequired,
           subtitle: addrLine
             ? agentName
               ? `${addrLine} · ${agentName}`
@@ -306,10 +327,10 @@ export default function TaskDetailPage({
               : "No media uploaded";
           })(),
           totalCharged:
-            Number(t.priceNgn || 0) > 0
-              ? `₦${Number(t.priceNgn).toLocaleString()}`
-              : "Included in Plan",
-          riskRating: "Low",
+            creditsRequired > 0
+              ? `${creditsRequired.toLocaleString()} Credits`
+              : "Pending Admin Quote",
+          riskRating: t.report?.riskRating || null,
           refNumber: `OS-2026-${t.id.slice(0, 5).toUpperCase()}`,
           managerNote:
             t.report?.summary ||
@@ -572,6 +593,91 @@ export default function TaskDetailPage({
               {statusLabel}
             </span>
           </div>
+
+          {/* ── Top-Level Admin Scope & Credit Review Banner (visible across all statuses) ── */}
+          {task.formData?.pendingCreditQuote?.status === "AWAITING_CLIENT_APPROVAL" && (
+            <div className="mb-5">
+              <ClientCreditQuoteBanner
+                taskId={task.id}
+                pendingQuote={task.formData.pendingCreditQuote}
+                onResponded={() => {
+                  if (typeof window !== "undefined") window.location.reload();
+                }}
+              />
+            </div>
+          )}
+
+          {/* ── Client Request Brief & Submitted Inputs ── */}
+          {(task.description ||
+            task.formData?.describeProject ||
+            task.formData?.keyOutcomes ||
+            task.formData?.reviewScope ||
+            task.formData?.supervisorExpertise ||
+            task.formData?.buildingType ||
+            task.formData?.instructions) && (
+            <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-4 sm:p-5 mb-5 shadow-xs space-y-2.5">
+              <h3 className="text-[14px] font-bold text-[var(--text-heading)]">
+                Request Brief &amp; Submitted Details
+              </h3>
+              {(task.formData?.describeProject || task.description) && (
+                <p className="text-[13px] text-[var(--text-muted)] whitespace-pre-line leading-relaxed">
+                  {task.formData?.describeProject || task.description}
+                </p>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[12.5px]">
+                {task.formData?.buildingType && (
+                  <div className="rounded-xl bg-[var(--bg-secondary)] px-3 py-2">
+                    <span className="text-[11px] text-[var(--text-muted)] block">Building Type</span>
+                    <span className="font-semibold text-[var(--text-heading)]">
+                      {task.formData.buildingType}
+                    </span>
+                  </div>
+                )}
+                {task.formData?.reviewScope && (
+                  <div className="rounded-xl bg-[var(--bg-secondary)] px-3 py-2">
+                    <span className="text-[11px] text-[var(--text-muted)] block">Review Scope</span>
+                    <span className="font-semibold text-[var(--text-heading)]">
+                      {task.formData.reviewScope}
+                    </span>
+                  </div>
+                )}
+                {task.formData?.supervisorExpertise && (
+                  <div className="rounded-xl bg-[var(--bg-secondary)] px-3 py-2">
+                    <span className="text-[11px] text-[var(--text-muted)] block">Supervisor Expertise</span>
+                    <span className="font-semibold text-[var(--text-heading)]">
+                      {task.formData.supervisorExpertise}
+                    </span>
+                  </div>
+                )}
+                {task.formData?.targetCompletion &&
+                  task.formData.targetCompletion !== "DD/MM/YYYY" &&
+                  task.formData.targetCompletion !== "TBD" && (
+                    <div className="rounded-xl bg-[var(--bg-secondary)] px-3 py-2">
+                      <span className="text-[11px] text-[var(--text-muted)] block">Target Completion</span>
+                      <span className="font-semibold text-[var(--text-heading)]">
+                        {task.formData.targetCompletion}
+                      </span>
+                    </div>
+                  )}
+              </div>
+              {task.formData?.keyOutcomes && (
+                <div className="rounded-xl bg-[var(--bg-secondary)] px-3 py-2 text-[12.5px]">
+                  <span className="text-[11px] text-[var(--text-muted)] block">Key Outcomes</span>
+                  <span className="font-medium text-[var(--text-heading)]">
+                    {task.formData.keyOutcomes}
+                  </span>
+                </div>
+              )}
+              {task.formData?.instructions && task.formData.instructions !== "None" && (
+                <div className="rounded-xl bg-[var(--bg-secondary)] px-3 py-2 text-[12.5px]">
+                  <span className="text-[11px] text-[var(--text-muted)] block">Instructions</span>
+                  <span className="font-medium text-[var(--text-heading)]">
+                    {task.formData.instructions}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* ═══════════════════════════════════════════════════════════════
               STATE: PRICE PROPOSAL (When admin reviewed and quoted fee)
@@ -951,15 +1057,6 @@ export default function TaskDetailPage({
                   </Link>
                 </div>
               )}
-
-              {/* ── Pending Admin Credit Quote / Reclassification Approval Banner ── */}
-              <ClientCreditQuoteBanner
-                taskId={task.id}
-                pendingQuote={(task as any)?.formData?.pendingCreditQuote || null}
-                onResponded={() => {
-                  if (typeof window !== "undefined") window.location.reload();
-                }}
-              />
 
               {/* ── 4. Task Summary Breakdown Table Card (Exact Match to Screenshot 2) ── */}
               <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs">

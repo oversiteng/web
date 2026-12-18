@@ -3,7 +3,7 @@ import { withAuth } from "@/lib/auth/middleware";
 import { ApiResponse, PaginatedResponse } from "@/lib/types/api";
 import { Task, TaskModule, TaskStatus } from "@/lib/types/task";
 import { getDbReady } from "@/lib/db/client";
-import { tasks, properties, users, payments } from "@/db/schema";
+import { tasks, properties, users, payments, taskMilestones } from "@/db/schema";
 import { eq, and, sql, desc, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
@@ -260,6 +260,7 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       requestedHours,
       requestedTurnaroundHours,
       requestedDeliveryDate,
+      milestones: bodyMilestones,
       formData,
     } = body;
     if (!moduleType || !title) {
@@ -391,6 +392,56 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
         priceNgn: String(quote.totalNgn),
       })
       .returning();
+
+    // Persist any user-entered milestones directly into task_milestones (never seed mock milestones)
+    const rawUserMilestones: any[] = Array.isArray(bodyMilestones) && bodyMilestones.length > 0
+      ? bodyMilestones
+      : Array.isArray((formData as Record<string, any>)?.milestones)
+        ? ((formData as Record<string, any>).milestones as any[])
+        : [];
+
+    if (rawUserMilestones.length > 0) {
+      const parseMilestoneDate = (val: unknown): Date | null => {
+        if (!val || typeof val !== "string") return null;
+        const trimmed = val.trim();
+        if (!trimmed || trimmed === "DD/MM/YYYY" || trimmed === "TBD") return null;
+        const ddmmyyyy = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (ddmmyyyy) {
+          const d = new Date(Number(ddmmyyyy[3]), Number(ddmmyyyy[2]) - 1, Number(ddmmyyyy[1]));
+          return Number.isNaN(d.getTime()) ? null : d;
+        }
+        const parsed = new Date(trimmed);
+        return Number.isNaN(parsed.getTime()) ? null : parsed;
+      };
+
+      const milestoneRows = rawUserMilestones
+        .map((m: any, idx: number) => {
+          const mTitle =
+            typeof m === "string"
+              ? m.trim()
+              : String(m?.title || m?.name || "").trim();
+          if (!mTitle) return null;
+          const mDesc =
+            typeof m === "object" && m
+              ? String(m.description || (m.date ? `Target date: ${m.date}` : "")).trim()
+              : "";
+          return {
+            taskId: newTask.id,
+            title: mTitle,
+            description: mDesc || null,
+            orderIndex: idx + 1,
+            deliverableType: "INSPECTION_CHECKLIST",
+            targetDate: typeof m === "object" && m ? parseMilestoneDate(m.targetDate || m.date) : null,
+            status: "PENDING" as const,
+            completionPct: 0,
+          };
+        })
+        .filter((r): r is NonNullable<typeof r> => r !== null);
+
+      if (milestoneRows.length > 0) {
+        await db.insert(taskMilestones).values(milestoneRows);
+      }
+    }
 
     const createdTask: Task = {
       ...newTask,
