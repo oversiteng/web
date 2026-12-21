@@ -78,7 +78,12 @@ jobs:
             set -e
             cd /home/ubuntu/oversite-dev
 
-            sudo docker compose -f docker-compose.dev.yml up -d --build web
+            # Terminate any orphaned build left behind by a cancelled workflow run
+            sudo pkill -9 -f "[n]ext-build" 2>/dev/null || true
+            sudo pkill -9 -f "[d]ocker-compose.*--build" 2>/dev/null || true
+            sleep 2
+
+            COMPOSE_BAKE=false sudo -E docker compose -f docker-compose.dev.yml up -d --build web
 
             CONTAINER_NAME="oversite_dev_web"
             echo "⏳ Verifying ${CONTAINER_NAME} health and applying schema updates..."
