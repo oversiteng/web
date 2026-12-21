@@ -194,7 +194,7 @@ export function AdminTaskReclassifyPanel({
       <div className="px-4 py-3 border-b border-[var(--border-color)] bg-[var(--bg-secondary)]/40 flex items-center justify-between gap-2">
         <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-heading)] flex items-center gap-1.5">
           <Sliders className="w-3.5 h-3.5 text-[var(--primary)]" />
-          Scope Re-Classification, Credit Quote &amp; Agent Weighting
+          Scope &amp; Pricing
         </h3>
         <span className="text-[10.5px] font-mono text-[var(--text-muted)]">
           1 cr = ₦{creditValueNgn.toLocaleString()}
@@ -202,29 +202,29 @@ export function AdminTaskReclassifyPanel({
       </div>
 
       <div className="p-4 space-y-4 text-xs">
-        {/* Row 0: Edit Task Title, Site Location & Brief */}
+        {/* Row 0: Edit Task Title, Location & Description */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
-              Task / Project Title
+              Title
             </label>
             <input
               type="text"
               value={revisedTitle}
               onChange={(e) => setRevisedTitle(e.target.value)}
-              placeholder="Refine task or project title"
+              placeholder="Task or project title"
               className="w-full h-9 px-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)]"
             />
           </div>
           <div>
             <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
-              Site Location / Address
+              Location
             </label>
             <input
               type="text"
               value={revisedLocationAddress}
               onChange={(e) => setRevisedLocationAddress(e.target.value)}
-              placeholder="Locate or clarify site address"
+              placeholder="Site address"
               className="w-full h-9 px-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)]"
             />
           </div>
@@ -232,22 +232,22 @@ export function AdminTaskReclassifyPanel({
 
         <div>
           <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
-            Task / Project Brief &amp; Scope Description
+            Description
           </label>
           <textarea
             rows={3}
             value={revisedDescription}
             onChange={(e) => setRevisedDescription(e.target.value)}
-            placeholder="Edit or clarify the task scope before sending back to client for approval..."
+            placeholder="Task scope and details..."
             className="w-full p-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)]"
           />
         </div>
 
-        {/* Row 1: Module & Revised Credits */}
+        {/* Row 1: Module & Credits */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
-              Task Module (Re-Classify if Miscategorized)
+              Service Module
             </label>
             <select
               value={selectedModule}
@@ -267,7 +267,7 @@ export function AdminTaskReclassifyPanel({
 
           <div>
             <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
-              Revised Client Credit Cost (Credits Only)
+              Client Credits
             </label>
             <input
               type="number"
@@ -279,31 +279,31 @@ export function AdminTaskReclassifyPanel({
           </div>
         </div>
 
-        {/* Row 2: Client Explanation */}
+        {/* Row 2: Note to Client */}
         <div>
           <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
-            Client Explanation (Sent in Credits Only — Never Cash)
+            Note to Client
           </label>
           <textarea
             rows={2}
             value={clientExplanation}
             onChange={(e) => setClientExplanation(e.target.value)}
-            placeholder="e.g. Based on your brief, this requires a full Land Registry Search under Due Diligence (100 Credits) rather than a Quick Errand."
+            placeholder="Explain any scope or credit adjustments..."
             className="w-full p-2.5 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)]"
           />
         </div>
 
-        {/* Row 3: House Account vs External Agent Effort Weighting */}
+        {/* Row 3: Internal Team vs External Payout */}
         <div className="p-3 rounded-lg bg-[var(--bg-secondary)]/50 border border-[var(--border-color)] space-y-3">
           <label className="flex items-center justify-between gap-2 cursor-pointer">
             <div className="flex items-center gap-2">
               <Building2 className="w-4 h-4 text-[var(--primary)]" />
               <div>
                 <span className="font-bold text-[var(--text-heading)] block">
-                  Assign to House Account ({houseAgentName})
+                  Internal Team ({houseAgentName})
                 </span>
                 <span className="text-[10.5px] text-[var(--text-muted)]">
-                  Executed by salaried internal staff — earnings stay inside Oversite (Bucket 3 Payroll Pool)
+                  Handled by Oversite internal staff
                 </span>
               </div>
             </div>
@@ -318,13 +318,13 @@ export function AdminTaskReclassifyPanel({
           {assignToHouseAgent ? (
             <div>
               <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
-                Internal Staff Reference (Private — Invisible to Client)
+                Staff Assignee (Internal)
               </label>
               <input
                 type="text"
                 value={internalAssigneeName}
                 onChange={(e) => setInternalAssigneeName(e.target.value)}
-                placeholder="e.g. Tunde A. (Lagos Field Team)"
+                placeholder="Staff name or team"
                 className="w-full h-8 px-2.5 rounded bg-[var(--bg-card)] border border-[var(--border-color)] text-xs"
               />
             </div>
@@ -332,7 +332,7 @@ export function AdminTaskReclassifyPanel({
             <div className="space-y-2.5">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <span className="text-[10.5px] font-semibold uppercase text-[var(--text-muted)]">
-                  External Agent Effort Weight
+                  Effort Level
                 </span>
                 <div className="inline-flex rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] p-0.5">
                   {(["LIGHT", "STANDARD", "HEAVY"] as const).map((w) => (
@@ -349,7 +349,7 @@ export function AdminTaskReclassifyPanel({
                           : "text-[var(--text-muted)]"
                       }`}
                     >
-                      {w === "LIGHT" ? "Light 0.8×" : w === "HEAVY" ? "Heavy 1.25×" : "Standard 1×"}
+                      {w === "LIGHT" ? "Light" : w === "HEAVY" ? "Heavy" : "Standard"}
                     </button>
                   ))}
                 </div>
@@ -358,7 +358,7 @@ export function AdminTaskReclassifyPanel({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
                 <div>
                   <label className="block text-[10px] text-[var(--text-muted)] mb-1">
-                    Custom NGN Override (Optional)
+                    Custom Payout (NGN)
                   </label>
                   <input
                     type="number"
@@ -370,7 +370,7 @@ export function AdminTaskReclassifyPanel({
                 </div>
                 <div className="text-right tabular-nums">
                   <p className="text-[10px] text-[var(--text-muted)]">
-                    Implied Value: ₦{impliedNgn.toLocaleString()}
+                    Value: ₦{impliedNgn.toLocaleString()}
                   </p>
                   <p className="font-bold text-[var(--text-heading)]">
                     Agent Pay: ₦{effectiveAgentPay.toLocaleString()} ({agentPayPct}%)
@@ -380,7 +380,7 @@ export function AdminTaskReclassifyPanel({
                       exceedsCeiling ? "text-amber-500" : "text-emerald-500"
                     }`}
                   >
-                    Oversite Margin: ₦{Math.max(0, impliedNgn - effectiveAgentPay).toLocaleString()} (
+                    Margin: ₦{Math.max(0, impliedNgn - effectiveAgentPay).toLocaleString()} (
                     {Math.max(0, Number((100 - agentPayPct).toFixed(1)))}%)
                   </p>
                 </div>
@@ -390,7 +390,7 @@ export function AdminTaskReclassifyPanel({
                 <div className="flex items-center gap-1.5 text-[11px] text-amber-500 font-semibold">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                   <span>
-                    Guardrail Warning: Agent pay ({agentPayPct}%) exceeds {maxCeilingPct}% ceiling.
+                    Exceeds {maxCeilingPct}% payout limit ({agentPayPct}%).
                   </span>
                 </div>
               )}
@@ -407,7 +407,7 @@ export function AdminTaskReclassifyPanel({
               onChange={(e) => setRequireClientApproval(e.target.checked)}
               className="accent-[var(--primary)]"
             />
-            <span>Require client approval if module or credits changed</span>
+            <span>Send to client for approval</span>
           </label>
 
           <button
@@ -420,7 +420,7 @@ export function AdminTaskReclassifyPanel({
             ) : (
               <Send className="w-3.5 h-3.5" />
             )}
-            <span>Save Weighting &amp; Send Quote</span>
+            <span>{requireClientApproval ? "Save & Send to Client" : "Save Changes"}</span>
           </button>
         </div>
 

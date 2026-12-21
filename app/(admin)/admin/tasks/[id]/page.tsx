@@ -1220,10 +1220,10 @@ export default function AdminTaskDetailPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-[var(--text-heading)]">
-                  Operational Brief &amp; Execution Mode
+                  Operative Brief
                 </h3>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Clarify vague client requests into explicit instructions and required fields for the field operative.
+                  Instructions for the assigned operative.
                 </p>
               </div>
               <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-heading)] cursor-pointer shrink-0">
@@ -1233,7 +1233,7 @@ export default function AdminTaskDetailPage() {
                   onChange={(e) => setBpUsesMilestones(e.target.checked)}
                   className="w-4 h-4 accent-[var(--primary)] rounded cursor-pointer"
                 />
-                <span>Uses Multi-Phase Milestones</span>
+                <span>Use Milestones</span>
               </label>
             </div>
 
@@ -1313,7 +1313,7 @@ export default function AdminTaskDetailPage() {
           <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <h3 className="text-sm font-semibold text-[var(--text-heading)]">
-                Required Agent Input Fields ({bpInputs.length})
+                Operative Form Fields ({bpInputs.length})
               </h3>
               {bpUsesMilestones && Array.isArray(task.milestones) && task.milestones.length > 0 && (
                 <span className="text-[11px] text-[var(--text-muted)]">
