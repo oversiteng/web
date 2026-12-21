@@ -130,7 +130,7 @@ export default function ErrandCheckoutPage() {
       ? `Pickup: ${pickupAddress} · Dropoff: ${deliveryAddress}`
       : pickupAddress;
 
-  // ── Payment handler ──
+  // ── Credit-only task submission handler ──
   async function handlePay() {
     if (!data || isCreatingTask || isInitializingPayment) return;
     setPaymentError(null);
@@ -145,84 +145,51 @@ export default function ErrandCheckoutPage() {
     };
     if (token) authHeaders["Authorization"] = `Bearer ${token}`;
 
-    // ── Step 1: Create the task as DRAFT ──
+    // Reserve credits upfront and create the QUICK_ERRANDS task via unified /api/v1/tasks
     setIsCreatingTask(true);
-    let createdId: string;
     try {
-      const taskRes = await fetch("/api/v1/tasks/quick-errands", {
+      const taskRes = await fetch("/api/v1/tasks", {
         method: "POST",
         headers: authHeaders,
         body: JSON.stringify({
+          moduleType: "QUICK_ERRANDS",
           title: errandTitle,
-          categoryId: data.errandTypeId,
-          location: pickupAddress,
-          deliveryAddress: deliveryAddress || undefined,
-          timeWindow,
-          instructions: data.instructions,
-          priceNgn: totalFee,
+          description: data.instructions || `${errandTitle} (${timeWindow})`,
+          locationAddress: pickupAddress,
           propertyId: data.propertyId || undefined,
           isExpress,
-          asDraft: true, // create as DRAFT until payment confirmed
           requestedHours: turnaround.mode === "hours" ? turnaround.hours : undefined,
-          requestedDeliveryDate: turnaround.mode === "date" && turnaround.targetDate ? turnaround.targetDate : undefined,
+          requestedDeliveryDate:
+            turnaround.mode === "date" && turnaround.targetDate
+              ? turnaround.targetDate
+              : undefined,
+          formData: {
+            categoryId: data.errandTypeId,
+            location: pickupAddress,
+            deliveryAddress: deliveryAddress || null,
+            timeWindow,
+            instructions: data.instructions || "",
+            creditsRequired,
+          },
         }),
       });
 
       const taskJson = await taskRes.json();
       if (!taskRes.ok || !taskJson.success) {
-        throw new Error(taskJson?.error?.message || "Failed to create task");
-      }
-      createdId = taskJson.data.id;
-      setTaskId(createdId);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Could not create task. Please try again.";
-      setPaymentError(msg);
-      setIsCreatingTask(false);
-      return;
-    }
-    setIsCreatingTask(false);
-
-    // ── Step 2: Initialize payment ──
-    setIsInitializingPayment(true);
-    try {
-      const payRes = await fetch("/api/v1/payments/initialize", {
-        method: "POST",
-        headers: authHeaders,
-        body: JSON.stringify({
-          taskId: createdId,
-          amount: totalFee,
-          gateway: "PAYSTACK",
-        }),
-      });
-
-      const payJson = await payRes.json();
-      if (!payRes.ok || !payJson.success) {
-        throw new Error(payJson?.error?.message || "Payment initialization failed");
+        throw new Error(taskJson?.error?.message || "Could not reserve credits for this task.");
       }
 
-      const authorizationUrl: string = payJson.data?.authorizationUrl || payJson.data?.paymentUrl;
-
-      if (authorizationUrl && authorizationUrl.startsWith("http")) {
-        // ── Redirect to Paystack checkout page ──
-        // Store taskId so we can show success on return
-        sessionStorage.setItem("errand_pending_taskId", createdId);
-        window.location.href = authorizationUrl;
-        return;
-      }
-
-      // ── Fallback: Paystack inline / payment MS not configured ──
-      // In dev/staging without gateway keys, treat as confirmed for now.
-      // In production this branch should never execute.
-      console.warn(
-        "Payment gateway URL not returned — marking success locally (dev/staging only)"
-      );
-      setShowSuccess(true);
+      setTaskId(taskJson.data.id);
       sessionStorage.removeItem("errand_checkout");
+      setShowSuccess(true);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Payment failed. Please try again.";
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Could not submit your errand request. Please try again.";
       setPaymentError(msg);
     } finally {
-      setIsInitializingPayment(false);
+      setIsCreatingTask(false);
     }
   }
 

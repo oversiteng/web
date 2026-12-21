@@ -182,18 +182,24 @@ export default function TaskDetailPage({
         const headers: Record<string, string> = {};
         if (token) headers["Authorization"] = `Bearer ${token}`;
 
-        // If this task was just paid for in the current session, verify payment first
-        if (
-          typeof window !== "undefined" &&
-          sessionStorage.getItem("errand_pending_taskId") === taskId
-        ) {
-          await fetch("/api/v1/payments/verify", {
-            method: "POST",
-            headers: { ...headers, "Content-Type": "application/json" },
-            body: JSON.stringify({ taskId }),
-          }).catch(() => null);
-          sessionStorage.removeItem("errand_pending_taskId");
-          sessionStorage.removeItem("errand_checkout");
+        // If returning from Paystack callback (?ref=... / ?reference=... / ?trxref=...) or pending session, verify payment strictly with Paystack
+        if (typeof window !== "undefined") {
+          const urlParams = new URLSearchParams(window.location.search);
+          const payRef =
+            urlParams.get("reference") ||
+            urlParams.get("trxref") ||
+            urlParams.get("ref");
+          const hasPendingSession =
+            sessionStorage.getItem("errand_pending_taskId") === taskId;
+          if (payRef || hasPendingSession) {
+            await fetch("/api/v1/payments/verify", {
+              method: "POST",
+              headers: { ...headers, "Content-Type": "application/json" },
+              body: JSON.stringify({ taskId, reference: payRef || undefined }),
+            }).catch(() => null);
+            sessionStorage.removeItem("errand_pending_taskId");
+            sessionStorage.removeItem("errand_checkout");
+          }
         }
 
         const res = await fetch(`/api/v1/tasks/${taskId}`, { headers });

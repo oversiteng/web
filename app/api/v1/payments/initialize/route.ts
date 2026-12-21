@@ -60,9 +60,14 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       );
     }
 
+    const origin =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      req.nextUrl?.origin ||
+      "https://dev.oversite.ng";
     const callbackUrl =
-      process.env.PAYSTACK_CALLBACK_URL ||
-      `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/dashboard/tasks?payment=success&ref=${reference}&taskId=${taskId}`;
+      typeof body.callbackUrl === "string" && body.callbackUrl.startsWith("http")
+        ? body.callbackUrl
+        : `${origin.replace(/\/$/, "")}/dashboard/tasks/${taskId}?payment=success&ref=${reference}`;
 
     const paystackRes = await fetch(`${PAYSTACK_BASE}/transaction/initialize`, {
       method: "POST",

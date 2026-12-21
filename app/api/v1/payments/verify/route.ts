@@ -80,18 +80,13 @@ export const POST = withAuth(async (req: NextRequest) => {
       }
     }
 
-    // If Paystack redirected back with ?payment=success&ref=OVS_... on localhost
-    if (!isVerifiedSuccess && targetRef && targetRef.startsWith("OVS_")) {
-      isVerifiedSuccess = true;
-    }
-
     if (!isVerifiedSuccess) {
       return NextResponse.json(
         {
           success: false,
           error: {
             code: "PAYMENT_NOT_CONFIRMED",
-            message: "Payment could not be confirmed with Paystack.",
+            message: "Payment has not been completed or could not be confirmed with Paystack.",
           },
         },
         { status: 400 }
