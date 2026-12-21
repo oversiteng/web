@@ -6,7 +6,6 @@ import { eq } from "drizzle-orm";
 import {
   getPlatformPricingConfig,
   computeDerivedPricing,
-  ensureOversiteHouseAgent,
 } from "@/lib/services/pricingConfigService";
 import { notifyUser } from "@/lib/services/notificationService";
 
@@ -38,8 +37,6 @@ export const POST = withAuth<{ id: string }>(
         clientExplanation,
         effortWeight, // "LIGHT" | "STANDARD" | "HEAVY"
         agentPayoutNgnOverride,
-        assignToHouseAgent,
-        internalAssigneeName,
         requireClientApproval = true,
       } = body;
 
@@ -109,15 +106,6 @@ export const POST = withAuth<{ id: string }>(
           ? `Warning: Agent pay (${agentPayPct}%) exceeds configured ${config.maxAgentPayoutCeilingPct}% ceiling.`
           : null;
 
-      // Optional House Account ("Oversite Operations") assignment
-      let nextAgentId = task.agentId;
-      let houseAssigned = Boolean(prevFormData.isHouseAccountTask);
-      if (assignToHouseAgent) {
-        const house = await ensureOversiteHouseAgent();
-        nextAgentId = house.userId;
-        houseAssigned = true;
-      }
-
       const nextTitle =
         typeof revisedTitle === "string" && revisedTitle.trim()
           ? revisedTitle.trim()
@@ -146,10 +134,6 @@ export const POST = withAuth<{ id: string }>(
         ...prevFormData,
         effortWeight: weightKey,
         agentPayoutNgn: computedAgentPay,
-        isHouseAccountTask: houseAssigned,
-        ...(internalAssigneeName !== undefined
-          ? { internalAssigneeName: String(internalAssigneeName).trim() || null }
-          : {}),
       };
 
       if (needsClientApproval) {
@@ -193,7 +177,6 @@ export const POST = withAuth<{ id: string }>(
                 priceNgn: String(impliedNgnValue),
                 quoteStatus: "APPROVED",
               }),
-          agentId: nextAgentId,
           formData: nextFormData,
           updatedAt: now,
         })
@@ -239,7 +222,6 @@ export const POST = withAuth<{ id: string }>(
           agentPayoutNgn: computedAgentPay,
           agentPayPct,
           marginGuardrailWarning,
-          assignedToHouseAccount: houseAssigned,
           needsClientApproval,
         },
         message: needsClientApproval

@@ -24,11 +24,6 @@ export default function AdminPricingConsolePage() {
   const [config, setConfig] = useState<ParametricPricingConfig>(
     DEFAULT_PARAMETRIC_PRICING_CONFIG
   );
-  const [houseAgent, setHouseAgent] = useState<{
-    userId: string;
-    name: string;
-    email: string;
-  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -57,7 +52,6 @@ export default function AdminPricingConsolePage() {
       const json = await res.json();
       if (json.success && json.data) {
         if (json.data.config) setConfig(json.data.config);
-        if (json.data.houseAgent) setHouseAgent(json.data.houseAgent);
       }
     } catch (err) {
       console.error("Failed to load pricing config:", err);
@@ -151,8 +145,8 @@ export default function AdminPricingConsolePage() {
         </div>
       </div>
 
-      {/* Live Master Summary Strip + House Agent Indicator */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* Live Master Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="p-3.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]">
           <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             Base Credit Value
@@ -178,18 +172,6 @@ export default function AdminPricingConsolePage() {
           </p>
           <p className="text-xl font-bold text-amber-500 mt-1 tabular-nums">
             {config.maxAgentPayoutCeilingPct}% max
-          </p>
-        </div>
-        <div className="p-3.5 rounded-lg bg-[var(--bg-card)] border border-[var(--primary)]/30">
-          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--primary)] flex items-center gap-1">
-            <Building2 className="w-3 h-3" />
-            House Account (Internal Staff)
-          </p>
-          <p className="text-xs font-bold text-[var(--text-heading)] mt-1 truncate">
-            {houseAgent?.name || "Oversite Operations"}
-          </p>
-          <p className="text-[10.5px] text-[var(--text-muted)] truncate">
-            {houseAgent?.email || "ops-agent@oversite.ng"}
           </p>
         </div>
       </div>

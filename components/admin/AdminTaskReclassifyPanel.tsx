@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import {
   Sliders,
-  Building2,
   Send,
   AlertTriangle,
   CheckCircle2,
@@ -41,7 +40,6 @@ export function AdminTaskReclassifyPanel({
   const [modules, setModules] = useState<PricingModule[]>([]);
   const [creditValueNgn, setCreditValueNgn] = useState(500);
   const [maxCeilingPct, setMaxCeilingPct] = useState(55);
-  const [houseAgentName, setHouseAgentName] = useState("Oversite Operations");
 
   const [revisedTitle, setRevisedTitle] = useState(currentTitle || "");
   const [revisedLocationAddress, setRevisedLocationAddress] = useState(currentLocationAddress || "");
@@ -64,12 +62,6 @@ export function AdminTaskReclassifyPanel({
   );
   const [customAgentPayNgn, setCustomAgentPayNgn] = useState<string>(
     currentFormData?.agentPayoutNgn ? String(currentFormData.agentPayoutNgn) : ""
-  );
-  const [assignToHouseAgent, setAssignToHouseAgent] = useState<boolean>(
-    Boolean(currentFormData?.isHouseAccountTask)
-  );
-  const [internalAssigneeName, setInternalAssigneeName] = useState<string>(
-    currentFormData?.internalAssigneeName || ""
   );
   const [requireClientApproval, setRequireClientApproval] = useState(true);
 
@@ -98,9 +90,6 @@ export function AdminTaskReclassifyPanel({
           if (json.data.config?.maxAgentPayoutCeilingPct) {
             setMaxCeilingPct(json.data.config.maxAgentPayoutCeilingPct);
           }
-          if (json.data.houseAgent?.name) {
-            setHouseAgentName(json.data.houseAgent.name);
-          }
           if (explicitCredits === null) {
             const matched = loadedModules.find((m) => m.moduleType === currentModuleType);
             if (matched && matched.clientCredits > 0) {
@@ -126,7 +115,7 @@ export function AdminTaskReclassifyPanel({
       ? Math.round(Number(customAgentPayNgn))
       : autoAgentPay;
   const agentPayPct = impliedNgn > 0 ? Number(((effectiveAgentPay / impliedNgn) * 100).toFixed(1)) : 0;
-  const exceedsCeiling = !assignToHouseAgent && agentPayPct > maxCeilingPct;
+  const exceedsCeiling = agentPayPct > maxCeilingPct;
 
   const handleModuleChange = (nextModType: string) => {
     setSelectedModule(nextModType);
@@ -163,8 +152,6 @@ export function AdminTaskReclassifyPanel({
             customAgentPayNgn.trim() && Number(customAgentPayNgn) > 0
               ? Number(customAgentPayNgn)
               : undefined,
-          assignToHouseAgent,
-          internalAssigneeName: internalAssigneeName.trim() || undefined,
           requireClientApproval,
         }),
       });
@@ -293,107 +280,70 @@ export function AdminTaskReclassifyPanel({
           />
         </div>
 
-        {/* Row 3: Internal Team vs External Payout */}
-        <div className="p-3 rounded-lg bg-[var(--bg-secondary)]/50 border border-[var(--border-color)] space-y-3">
-          <label className="flex items-center justify-between gap-2 cursor-pointer">
-            <div className="flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[var(--primary)]" />
-              <div>
-                <span className="font-bold text-[var(--text-heading)] block">
-                  Internal Team ({houseAgentName})
-                </span>
-                <span className="text-[10.5px] text-[var(--text-muted)]">
-                  Handled by Oversite internal staff
-                </span>
-              </div>
+        {/* Row 3: Agent Payout & Effort Level */}
+        <div className="p-3 rounded-lg bg-[var(--bg-secondary)]/50 border border-[var(--border-color)] space-y-2.5">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <span className="text-[10.5px] font-semibold uppercase text-[var(--text-muted)]">
+              Effort Level
+            </span>
+            <div className="inline-flex rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] p-0.5">
+              {(["LIGHT", "STANDARD", "HEAVY"] as const).map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  onClick={() => {
+                    setEffortWeight(w);
+                    setCustomAgentPayNgn("");
+                  }}
+                  className={`px-2.5 py-1 rounded text-[10px] font-bold cursor-pointer ${
+                    effortWeight === w && !customAgentPayNgn
+                      ? "bg-[var(--primary)] text-white"
+                      : "text-[var(--text-muted)]"
+                  }`}
+                >
+                  {w === "LIGHT" ? "Light" : w === "HEAVY" ? "Heavy" : "Standard"}
+                </button>
+              ))}
             </div>
-            <input
-              type="checkbox"
-              checked={assignToHouseAgent}
-              onChange={(e) => setAssignToHouseAgent(e.target.checked)}
-              className="w-4 h-4 accent-[var(--primary)]"
-            />
-          </label>
+          </div>
 
-          {assignToHouseAgent ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
             <div>
-              <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
-                Staff Assignee (Internal)
+              <label className="block text-[10px] text-[var(--text-muted)] mb-1">
+                Custom Payout (NGN)
               </label>
               <input
-                type="text"
-                value={internalAssigneeName}
-                onChange={(e) => setInternalAssigneeName(e.target.value)}
-                placeholder="Staff name or team"
-                className="w-full h-8 px-2.5 rounded bg-[var(--bg-card)] border border-[var(--border-color)] text-xs"
+                type="number"
+                placeholder={`Auto: ₦${autoAgentPay.toLocaleString()}`}
+                value={customAgentPayNgn}
+                onChange={(e) => setCustomAgentPayNgn(e.target.value)}
+                className="w-full h-8 px-2.5 rounded bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-bold"
               />
             </div>
-          ) : (
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <span className="text-[10.5px] font-semibold uppercase text-[var(--text-muted)]">
-                  Effort Level
-                </span>
-                <div className="inline-flex rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] p-0.5">
-                  {(["LIGHT", "STANDARD", "HEAVY"] as const).map((w) => (
-                    <button
-                      key={w}
-                      type="button"
-                      onClick={() => {
-                        setEffortWeight(w);
-                        setCustomAgentPayNgn("");
-                      }}
-                      className={`px-2.5 py-1 rounded text-[10px] font-bold cursor-pointer ${
-                        effortWeight === w && !customAgentPayNgn
-                          ? "bg-[var(--primary)] text-white"
-                          : "text-[var(--text-muted)]"
-                      }`}
-                    >
-                      {w === "LIGHT" ? "Light" : w === "HEAVY" ? "Heavy" : "Standard"}
-                    </button>
-                  ))}
-                </div>
-              </div>
+            <div className="text-right tabular-nums">
+              <p className="text-[10px] text-[var(--text-muted)]">
+                Value: ₦{impliedNgn.toLocaleString()}
+              </p>
+              <p className="font-bold text-[var(--text-heading)]">
+                Agent Pay: ₦{effectiveAgentPay.toLocaleString()} ({agentPayPct}%)
+              </p>
+              <p
+                className={`text-[10.5px] font-bold ${
+                  exceedsCeiling ? "text-amber-500" : "text-emerald-500"
+                }`}
+              >
+                Margin: ₦{Math.max(0, impliedNgn - effectiveAgentPay).toLocaleString()} (
+                {Math.max(0, Number((100 - agentPayPct).toFixed(1)))}%)
+              </p>
+            </div>
+          </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
-                <div>
-                  <label className="block text-[10px] text-[var(--text-muted)] mb-1">
-                    Custom Payout (NGN)
-                  </label>
-                  <input
-                    type="number"
-                    placeholder={`Auto: ₦${autoAgentPay.toLocaleString()}`}
-                    value={customAgentPayNgn}
-                    onChange={(e) => setCustomAgentPayNgn(e.target.value)}
-                    className="w-full h-8 px-2.5 rounded bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-bold"
-                  />
-                </div>
-                <div className="text-right tabular-nums">
-                  <p className="text-[10px] text-[var(--text-muted)]">
-                    Value: ₦{impliedNgn.toLocaleString()}
-                  </p>
-                  <p className="font-bold text-[var(--text-heading)]">
-                    Agent Pay: ₦{effectiveAgentPay.toLocaleString()} ({agentPayPct}%)
-                  </p>
-                  <p
-                    className={`text-[10.5px] font-bold ${
-                      exceedsCeiling ? "text-amber-500" : "text-emerald-500"
-                    }`}
-                  >
-                    Margin: ₦{Math.max(0, impliedNgn - effectiveAgentPay).toLocaleString()} (
-                    {Math.max(0, Number((100 - agentPayPct).toFixed(1)))}%)
-                  </p>
-                </div>
-              </div>
-
-              {exceedsCeiling && (
-                <div className="flex items-center gap-1.5 text-[11px] text-amber-500 font-semibold">
-                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                  <span>
-                    Exceeds {maxCeilingPct}% payout limit ({agentPayPct}%).
-                  </span>
-                </div>
-              )}
+          {exceedsCeiling && (
+            <div className="flex items-center gap-1.5 text-[11px] text-amber-500 font-semibold">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                Exceeds {maxCeilingPct}% payout limit ({agentPayPct}%).
+              </span>
             </div>
           )}
         </div>
