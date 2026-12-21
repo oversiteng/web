@@ -83,7 +83,7 @@ jobs:
             git fetch origin ${{ github.ref_name }}
             git reset --hard origin/${{ github.ref_name }}
 
-            sudo docker compose -f docker-compose.dev.yml up -d --build web
+            sudo env COMPOSE_BAKE=false docker compose -f docker-compose.dev.yml up -d --build web
 
             CONTAINER_NAME="oversite_dev_web"
             echo "⏳ Verifying ${CONTAINER_NAME} health and applying schema updates..."
