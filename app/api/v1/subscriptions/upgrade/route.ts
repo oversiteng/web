@@ -33,6 +33,21 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       );
     }
 
+    const isAdmin = user.role === "ADMIN" || user.role === "SUPER_ADMIN";
+    if (!isAdmin && normalizedTier !== "FREE") {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: "PAYMENT_REQUIRED",
+            message:
+              "Please complete payment via Paystack checkout to activate or upgrade your yearly plan.",
+          },
+        },
+        { status: 402 }
+      );
+    }
+
     const config = await getPlatformPricingConfig();
     const derived = computeDerivedPricing(config);
     const tierInfo = derived.tiers.find((t) => t.tier === normalizedTier);

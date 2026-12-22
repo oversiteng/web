@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, BadgeCheck, Check, Loader2, Sparkles, Package } from "lucide-react";
 
 interface TierPlan {
@@ -31,57 +31,105 @@ interface CreditPack {
   pricesByTier: Record<string, number>;
 }
 
-export default function PlansPage() {
+function PlansPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [currentTier, setCurrentTier] = useState<string>("FREE");
   const [tiers, setTiers] = useState<TierPlan[]>([]);
   const [packs, setPacks] = useState<CreditPack[]>([]);
   const [creditValueNgn, setCreditValueNgn] = useState<number>(500);
   const [loading, setLoading] = useState(true);
   const [upgradingTier, setUpgradingTier] = useState<string | null>(null);
+  const [buyingPackId, setBuyingPackId] = useState<string | null>(null);
+  const [verifyingPayment, setVerifyingPayment] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
+    setTimeout(() => setToastMessage(null), 4500);
+  };
+
+  const loadPlansAndWallet = async () => {
+    try {
+      const token =
+        typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+      const headers: Record<string, string> = {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const [pricingRes, creditsRes] = await Promise.all([
+        fetch("/api/v1/pricing/config"),
+        fetch("/api/v1/credits", { credentials: "include", headers }),
+      ]);
+
+      if (pricingRes.ok) {
+        const pJson = await pricingRes.json();
+        if (pJson.success && pJson.data) {
+          setTiers((pJson.data.tiers || []).filter((t: TierPlan) => t.tier !== "FREE"));
+          setPacks(pJson.data.packs || []);
+          if (pJson.data.creditValueNgn) setCreditValueNgn(pJson.data.creditValueNgn);
+        }
+      }
+
+      if (creditsRes.ok) {
+        const cJson = await creditsRes.json();
+        if (cJson.success && cJson.data?.tier) {
+          setCurrentTier(String(cJson.data.tier).toUpperCase());
+        }
+      }
+    } catch (err) {
+      console.error("Failed to load plans:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
-    async function loadPlansAndWallet() {
+    loadPlansAndWallet();
+  }, []);
+
+  // Verify returning Paystack payment callback (?reference=... / ?trxref=...)
+  useEffect(() => {
+    const ref =
+      searchParams.get("reference") ||
+      searchParams.get("trxref") ||
+      searchParams.get("ref");
+    if (!ref) return;
+
+    let active = true;
+    const verifyPay = async () => {
+      setVerifyingPayment(true);
       try {
         const token =
           typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
-        const headers: Record<string, string> = {};
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
         if (token) headers["Authorization"] = `Bearer ${token}`;
 
-        const [pricingRes, creditsRes] = await Promise.all([
-          fetch("/api/v1/pricing/config"),
-          fetch("/api/v1/credits", { credentials: "include", headers }),
-        ]);
-
-        if (pricingRes.ok) {
-          const pJson = await pricingRes.json();
-          if (pJson.success && pJson.data) {
-            setTiers((pJson.data.tiers || []).filter((t: TierPlan) => t.tier !== "FREE"));
-            setPacks(pJson.data.packs || []);
-            if (pJson.data.creditValueNgn) setCreditValueNgn(pJson.data.creditValueNgn);
-          }
+        const res = await fetch("/api/v1/billing/verify", {
+          method: "POST",
+          credentials: "include",
+          headers,
+          body: JSON.stringify({ reference: ref }),
+        });
+        const json = await res.json();
+        if (!active) return;
+        if (res.ok && json.success) {
+          showToast(json.message || "Payment verified and applied!");
+          await loadPlansAndWallet();
+          router.replace("/billing/plans");
+        } else {
+          showToast(json?.error?.message || "Payment could not be verified.");
         }
-
-        if (creditsRes.ok) {
-          const cJson = await creditsRes.json();
-          if (cJson.success && cJson.data?.tier) {
-            setCurrentTier(String(cJson.data.tier).toUpperCase());
-          }
-        }
-      } catch (err) {
-        console.error("Failed to load plans:", err);
+      } catch {
+        if (active) showToast("Could not verify payment right now.");
       } finally {
-        setLoading(false);
+        if (active) setVerifyingPayment(false);
       }
-    }
-    loadPlansAndWallet();
-  }, []);
+    };
+    verifyPay();
+    return () => {
+      active = false;
+    };
+  }, [searchParams]);
 
   const handleUpgrade = async (tier: string) => {
     setUpgradingTier(tier);
@@ -91,24 +139,51 @@ export default function PlansPage() {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (token) headers["Authorization"] = `Bearer ${token}`;
 
-      const res = await fetch("/api/v1/subscriptions/upgrade", {
+      const res = await fetch("/api/v1/billing/checkout", {
         method: "POST",
         credentials: "include",
         headers,
-        body: JSON.stringify({ tier }),
+        body: JSON.stringify({ kind: "SUBSCRIPTION", tier }),
       });
 
       const json = await res.json();
-      if (res.ok && json.success) {
-        setCurrentTier(tier);
-        showToast(json.message || `Activated ${tier} yearly plan!`);
-      } else {
-        showToast(json?.error?.message || "Couldn't activate plan. Please try again.");
+      if (res.ok && json.success && json.data?.authorizationUrl) {
+        window.location.href = json.data.authorizationUrl;
+        return;
       }
+      showToast(json?.error?.message || "Could not start Paystack checkout.");
     } catch {
       showToast("Network error. Please try again.");
     } finally {
       setUpgradingTier(null);
+    }
+  };
+
+  const handleBuyPack = async (packId: string) => {
+    setBuyingPackId(packId);
+    try {
+      const token =
+        typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch("/api/v1/billing/checkout", {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({ kind: "CREDIT_PACK", packId }),
+      });
+
+      const json = await res.json();
+      if (res.ok && json.success && json.data?.authorizationUrl) {
+        window.location.href = json.data.authorizationUrl;
+        return;
+      }
+      showToast(json?.error?.message || "Could not start Paystack checkout.");
+    } catch {
+      showToast("Network error. Please try again.");
+    } finally {
+      setBuyingPackId(null);
     }
   };
 
@@ -237,10 +312,10 @@ export default function PlansPage() {
                       }`}
                     >
                       {upgradingTier === plan.tier
-                        ? "Activating..."
+                        ? "Redirecting to Paystack..."
                         : isCurrent
                           ? "Active Yearly Plan"
-                          : `Choose ${plan.label} — ₦${plan.yearlyPriceNgn.toLocaleString()}/yr`}
+                          : `Pay ₦${plan.yearlyPriceNgn.toLocaleString()}/yr with Paystack`}
                     </button>
                   </div>
                 );
@@ -293,6 +368,16 @@ export default function PlansPage() {
                           Valid {pack.validityMonths} months · No recurring fee
                         </p>
                       </div>
+                      <button
+                        type="button"
+                        disabled={buyingPackId === pack.id || verifyingPayment}
+                        onClick={() => handleBuyPack(pack.id)}
+                        className="w-full py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
+                      >
+                        {buyingPackId === pack.id
+                          ? "Redirecting to Paystack..."
+                          : `Buy Pack — ₦${userPrice.toLocaleString()}`}
+                      </button>
                     </div>
                   );
                 })}
@@ -302,5 +387,19 @@ export default function PlansPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function PlansPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex justify-center py-12">
+          <Loader2 className="w-6 h-6 animate-spin text-[var(--primary)]" />
+        </div>
+      }
+    >
+      <PlansPageContent />
+    </Suspense>
   );
 }
