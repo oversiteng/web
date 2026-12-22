@@ -37,7 +37,6 @@ const AGENT_SIDEBAR_NAV = [
   { label: "Tasks", href: "/agent/tasks", icon: ClipboardCheck },
   { label: "Messages", href: "/agent/messages", icon: MessageSquare },
   { label: "Earnings", href: "/agent/wallet", icon: Wallet },
-  { label: "Performance", href: "/agent/stats", icon: BarChart3 },
   { label: "Verification", href: "/agent/verification", icon: ShieldCheck },
   { label: "Settings", href: "/settings", icon: Settings },
   { label: "More", href: "/agent/more", icon: MoreHorizontal },
@@ -46,30 +45,80 @@ const AGENT_SIDEBAR_NAV = [
 export default function AgentLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, isLoading, isAuthenticated, logout } = useAuth();
-  const [isOnline, setIsOnline] = useState(true);
+  const [isOnline, setIsOnline] = useState<boolean>(
+    typeof user?.agentProfile?.isAvailable === "boolean"
+      ? user.agentProfile.isAvailable
+      : true
+  );
+  const [unreadMsgCount, setUnreadMsgCount] = useState(0);
   const [coverageSummary, setCoverageSummary] = useState("Ikoyi, Victoria Island, Lekki, Ajah");
 
+  // Sync availability from DB profile when user loads/changes
   useEffect(() => {
-    const syncStatus = () => {
+    if (typeof user?.agentProfile?.isAvailable === "boolean") {
+      setIsOnline(user.agentProfile.isAvailable);
       try {
+        localStorage.setItem("oversite_agent_online", String(user.agentProfile.isAvailable));
+      } catch {}
+    }
+  }, [user?.agentProfile?.isAvailable]);
+
+  useEffect(() => {
+    const syncStatus = (ev?: Event) => {
+      try {
+        const custom = ev as CustomEvent<{ isAvailable?: boolean }> | undefined;
+        if (typeof custom?.detail?.isAvailable === "boolean") {
+          setIsOnline(custom.detail.isAvailable);
+          return;
+        }
         const stored = localStorage.getItem("oversite_agent_online");
         if (stored !== null) setIsOnline(stored === "true");
       } catch {}
     };
-    syncStatus();
     window.addEventListener("oversite:agent-status-updated", syncStatus);
     return () => window.removeEventListener("oversite:agent-status-updated", syncStatus);
   }, []);
+
+  // Poll unread message count for red badge on Messages nav item
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    const fetchUnread = async () => {
+      try {
+        const token = typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+        if (!token) return;
+        const res = await fetch("/api/v1/chat", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (!active || !json.success || !Array.isArray(json.data)) return;
+        const total = json.data.reduce(
+          (sum: number, t: any) => sum + Number(t.unreadCount || 0),
+          0
+        );
+        setUnreadMsgCount(total);
+      } catch {}
+    };
+    fetchUnread();
+    const timer = setInterval(fetchUnread, 15000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [user?.id, pathname]);
 
   const handleToggleOnline = async () => {
     const next = !isOnline;
     setIsOnline(next);
     try {
       localStorage.setItem("oversite_agent_online", String(next));
-      window.dispatchEvent(new Event("oversite:agent-status-updated"));
+      window.dispatchEvent(
+        new CustomEvent("oversite:agent-status-updated", { detail: { isAvailable: next } })
+      );
       const token = typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
       if (token && user?.id) {
-        await fetch(`/api/v1/agents/${user.id}/availability`, {
+        const res = await fetch(`/api/v1/agents/${user.id}/availability`, {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
@@ -77,6 +126,13 @@ export default function AgentLayout({ children }: { children: React.ReactNode })
           },
           body: JSON.stringify({ isAvailable: next }),
         }).catch(() => null);
+        if (res && !res.ok) {
+          setIsOnline(!next);
+          localStorage.setItem("oversite_agent_online", String(!next));
+          window.dispatchEvent(
+            new CustomEvent("oversite:agent-status-updated", { detail: { isAvailable: !next } })
+          );
+        }
       }
     } catch {}
   };
@@ -191,7 +247,12 @@ export default function AgentLayout({ children }: { children: React.ReactNode })
                   }`}
                 >
                   <Icon className={`w-4 h-4 transition-colors ${isActive ? "text-[var(--primary)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-heading)]"}`} />
-                  <span>{item.label}</span>
+                  <span className="flex-1">{item.label}</span>
+                  {item.label === "Messages" && unreadMsgCount > 0 && (
+                    <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                      {unreadMsgCount > 9 ? "9+" : unreadMsgCount}
+                    </span>
+                  )}
                 </Link>
               );
             })}

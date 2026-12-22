@@ -84,24 +84,19 @@ export const POST = withAuth(
         }
       }
 
-      // Development / Sandbox verified resolution fallback
-      const simulatedAccountName = "OVERSITE ACCREDITED OPERATIVE";
-
-      return NextResponse.json<
-        ApiResponse<{
-          accountNumber: string;
-          accountName: string;
-          bankCode: string;
-        }>
-      >({
-        success: true,
-        data: {
-          accountNumber: cleanAccount,
-          accountName: simulatedAccountName,
-          bankCode: cleanBank,
+      // Never return a fake/simulated account name if Paystack secret is missing or fails
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: paystackSecret ? "ACCOUNT_RESOLUTION_FAILED" : "GATEWAY_NOT_CONFIGURED",
+            message: paystackSecret
+              ? "Unable to verify bank account name with Paystack right now. Please check the account number and bank and try again."
+              : "Bank verification service is not configured. Please contact support.",
+          },
         },
-        message: "Bank account resolved successfully (Development / Sandbox mode).",
-      });
+        { status: paystackSecret ? 502 : 503 }
+      );
     } catch (error) {
       return NextResponse.json(
         {

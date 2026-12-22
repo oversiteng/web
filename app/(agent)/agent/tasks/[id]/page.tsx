@@ -422,6 +422,16 @@ export default function AgentTaskExecutionPage({
           const json = await res.json();
           if (json.success && json.data && isMounted) {
             setTask(json.data);
+            // Persist submitted/approved state across refreshes & navigation (#24 & #34)
+            const st = String(json.data.status || "").toUpperCase();
+            if (
+              st === "REPORT_SUBMITTED" ||
+              st === "UNDER_REVIEW" ||
+              st === "COMPLETED" ||
+              Boolean(json.data.report?.id)
+            ) {
+              setCurrentStep(4);
+            }
             if (Array.isArray(json.data.milestones)) {
               setMilestones(json.data.milestones);
               const initialMedia: Record<string, string[]> = {};
@@ -1629,10 +1639,10 @@ export default function AgentTaskExecutionPage({
                             </div>
                           </div>
 
-                          {/* Note or Question to Operations */}
+                          {/* Note to Operations */}
                           <div>
                             <label className="block text-[13px] font-semibold text-[var(--text-heading)] mb-1.5">
-                              Your Note or Question (Optional)
+                              Note (Optional)
                             </label>
                             <input
                               type="text"
@@ -1643,7 +1653,7 @@ export default function AgentTaskExecutionPage({
                                   [m.id]: e.target.value,
                                 }))
                               }
-                              placeholder="Add an update or ask a question about this stage..."
+                              placeholder="Write a note..."
                               className="w-full rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] px-3.5 py-2.5 text-sm text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
                             />
                           </div>

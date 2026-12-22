@@ -299,7 +299,7 @@ export default function ErrandDetailsPage() {
               <div className="space-y-0.5">
                 <span className="text-[13.5px] font-semibold text-[var(--text-heading)] flex items-center gap-1.5">
                   <Clock className="w-5 h-5 text-amber-500" />
-                  <span>Express Priority (+₦3,000)</span>
+                  <span>Express Priority</span>
                 </span>
                 <p className="text-[11.5px] text-[var(--text-muted)]">
                   Assign a field agent right away for completion within 2 hours.
@@ -398,7 +398,7 @@ export default function ErrandDetailsPage() {
             Service fee
           </span>
           <span className="text-[20px] font-bold text-[var(--text-heading)]">
-            ₦{totalFee.toLocaleString()}
+            {Math.max(20, Math.round(totalFee / 500))} Credits
           </span>
         </div>
 

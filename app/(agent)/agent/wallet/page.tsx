@@ -1046,18 +1046,29 @@ export default function AgentWalletPage() {
             </div>
 
             <div className="py-6 flex flex-col items-center justify-center space-y-3 min-h-[80px]">
-              <div className="flex items-center justify-center gap-3.5 min-h-[16px]">
+              <div className="flex items-center justify-center gap-3 min-h-[48px]">
                 {[0, 1, 2, 3].map((index) => {
                   const isFilled = index < pin.length;
+                  const isNext = index === pin.length;
                   return (
-                    <span
+                    <div
                       key={index}
-                      className={`rounded-full transition-all duration-150 ${
+                      className={`w-12 h-12 rounded-xl border-2 flex items-center justify-center transition-all duration-150 ${
                         isFilled
-                          ? "w-3.5 h-3.5 bg-[var(--primary)] scale-110 shadow-xs"
-                          : "w-3.5 h-3.5 border-2 border-[var(--border-color)] bg-transparent"
+                          ? "border-[var(--primary)] bg-[var(--primary)]/10"
+                          : isNext
+                          ? "border-[var(--primary)]/60 bg-[var(--bg-card)]"
+                          : "border-[var(--text-muted)]/40 bg-[var(--bg-card)]"
                       }`}
-                    />
+                    >
+                      <span
+                        className={`rounded-full transition-all duration-150 ${
+                          isFilled
+                            ? "w-3.5 h-3.5 bg-[var(--primary)] scale-110"
+                            : "w-2.5 h-2.5 bg-[var(--text-muted)]/30"
+                        }`}
+                      />
+                    </div>
                   );
                 })}
               </div>
@@ -1166,18 +1177,29 @@ export default function AgentWalletPage() {
               <p className="text-xs text-[var(--text-muted)] font-medium">
                 Enter your 4-digit withdrawal PIN
               </p>
-              <div className="flex items-center justify-center gap-3.5 min-h-[16px]">
+              <div className="flex items-center justify-center gap-3 min-h-[48px]">
                 {[0, 1, 2, 3].map((index) => {
                   const isFilled = index < pin.length;
+                  const isNext = index === pin.length;
                   return (
-                    <span
+                    <div
                       key={index}
-                      className={`rounded-full transition-all duration-150 ${
+                      className={`w-12 h-12 rounded-xl border-2 flex items-center justify-center transition-all duration-150 ${
                         isFilled
-                          ? "w-3.5 h-3.5 bg-[var(--primary)] scale-110 shadow-xs"
-                          : "w-3.5 h-3.5 border-2 border-[var(--border-color)] bg-transparent"
+                          ? "border-[var(--primary)] bg-[var(--primary)]/10"
+                          : isNext
+                          ? "border-[var(--primary)]/60 bg-[var(--bg-card)]"
+                          : "border-[var(--text-muted)]/40 bg-[var(--bg-card)]"
                       }`}
-                    />
+                    >
+                      <span
+                        className={`rounded-full transition-all duration-150 ${
+                          isFilled
+                            ? "w-3.5 h-3.5 bg-[var(--primary)] scale-110"
+                            : "w-2.5 h-2.5 bg-[var(--text-muted)]/30"
+                        }`}
+                      />
+                    </div>
                   );
                 })}
               </div>

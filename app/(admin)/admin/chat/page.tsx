@@ -570,7 +570,7 @@ export default function AdminInboxModerationPage() {
                             <div
                               className={`w-fit max-w-[75%] min-w-[140px] rounded-xl px-3.5 py-2.5 space-y-2 text-[13px] ${
                                 isPending
-                                  ? "bg-amber-500/[0.08] border border-amber-500/35"
+                                  ? "bg-[var(--bg-card)] border border-[var(--border-color)] border-l-4 border-l-amber-500 shadow-xs"
                                   : isRejected
                                   ? "bg-red-500/[0.06] border border-red-500/30"
                                   : isAgent
@@ -678,7 +678,17 @@ export default function AdminInboxModerationPage() {
                                         type="button"
                                         onClick={() => {
                                           setRefiningId(msg.id);
-                                          setRefineText(msg.rawMessage || msg.message || "");
+                                          const rawStr = msg.rawMessage || msg.message || "";
+                                          const parsed = parseStructuredChatMessage(rawStr);
+                                          const cleanedText = parsed
+                                            ? String(parsed.stageDetails || parsed.milestoneTitle || "")
+                                                .replace(/^\[(MILESTONE_SUBMISSION|FIELD_REPORT|FINAL_SUBMISSION)\]\s*/i, "")
+                                                .trim()
+                                            : rawStr
+                                                .replace(/^\[(MILESTONE_SUBMISSION|FIELD_REPORT|FINAL_SUBMISSION)\]\s*/i, "")
+                                                .replace(/^([^:]{3,80}):\s*\1:\s*/i, "$1: ")
+                                                .trim();
+                                          setRefineText(cleanedText);
                                         }}
                                         className="inline-flex items-center gap-1 px-3 h-7 rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-heading)] text-[11px] font-semibold cursor-pointer"
                                       >

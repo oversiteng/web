@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { resolveMediaUrl } from "@/lib/storage/mediaUrl";
 import {
   FileCheck2,
@@ -42,9 +43,17 @@ interface AdminReportItem {
 }
 
 export default function AdminQaReportsPage() {
+  const searchParams = useSearchParams();
+  const initialStatus = searchParams.get("status")?.toUpperCase() || "SUBMITTED";
+  const focusTaskId = searchParams.get("taskId");
+  const focusReportId = searchParams.get("reportId");
   const [reports, setReports] = useState<AdminReportItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState("SUBMITTED");
+  const [statusFilter, setStatusFilter] = useState(
+    ["SUBMITTED", "UNDER_REVIEW", "APPROVED", "REJECTED", "ALL"].includes(initialStatus)
+      ? initialStatus
+      : "ALL"
+  );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Inspector Drawer State
@@ -101,6 +110,19 @@ export default function AdminQaReportsPage() {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setReports(json.data);
+        // Auto-open the targeted report if linked via ?reportId= or ?taskId= (#36)
+        if (focusReportId || focusTaskId) {
+          const match = json.data.find(
+            (r: AdminReportItem) =>
+              (focusReportId && r.id === focusReportId) ||
+              (focusTaskId && r.taskId === focusTaskId)
+          );
+          if (match) {
+            setInspectingReport(match);
+          } else if (filter !== "ALL") {
+            setStatusFilter("ALL");
+          }
+        }
       } else {
         setReports([]);
       }

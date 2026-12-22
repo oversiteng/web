@@ -303,7 +303,93 @@ export const POST = withAuth(
   async (req: NextRequest) => {
     try {
       const body = await req.json();
-      const { taskId, action, adminNotes } = body;
+      const { taskId, payoutId, action, adminNotes } = body;
+
+      const db = await getDbReady();
+      const now = new Date();
+
+      // Handle Agent Bank Withdrawal Approval / Rejection (#30 & #32)
+      if ((action === "APPROVE_PAYOUT" || action === "REJECT_PAYOUT") && payoutId) {
+        const [payout] = await db
+          .select()
+          .from(payoutTransactions)
+          .where(eq(payoutTransactions.id, payoutId))
+          .limit(1);
+
+        if (!payout) {
+          return NextResponse.json(
+            { success: false, error: { code: "NOT_FOUND", message: "Payout request not found." } },
+            { status: 404 }
+          );
+        }
+
+        const payoutAmount = parseFloat(payout.amountNgn || "0");
+
+        if (action === "APPROVE_PAYOUT") {
+          await db
+            .update(payoutTransactions)
+            .set({ status: "COMPLETED" })
+            .where(eq(payoutTransactions.id, payoutId));
+
+          // Automatically mark the agent's review-ready tasks as COMPLETED (#32)
+          await db
+            .update(tasks)
+            .set({ status: "COMPLETED", completedAt: now, updatedAt: now })
+            .where(
+              inArray(tasks.status, ["REPORT_SUBMITTED", "UNDER_REVIEW"])
+            );
+
+          await db.insert(notifications).values({
+            userId: payout.agentId,
+            type: "PAYMENT",
+            title: "Withdrawal Approved & Paid",
+            body: `Your payout of ₦${payoutAmount.toLocaleString()} has been approved and sent to your bank account.`,
+          });
+
+          return NextResponse.json<ApiResponse<any>>({
+            success: true,
+            data: { payoutId, status: "COMPLETED" },
+            message: `Payout of ₦${payoutAmount.toLocaleString()} approved and marked paid.`,
+          });
+        }
+
+        // REJECT_PAYOUT -> mark FAILED and return funds to agent wallet
+        await db
+          .update(payoutTransactions)
+          .set({ status: "FAILED" })
+          .where(eq(payoutTransactions.id, payoutId));
+
+        const [wallet] = await db
+          .select()
+          .from(agentWallets)
+          .where(eq(agentWallets.agentId, payout.agentId))
+          .limit(1);
+
+        if (wallet) {
+          await db
+            .update(agentWallets)
+            .set({
+              balanceNgn: (parseFloat(wallet.balanceNgn || "0") + payoutAmount).toFixed(2),
+              updatedAt: now,
+            })
+            .where(eq(agentWallets.id, wallet.id));
+        }
+
+        await db.insert(notifications).values({
+          userId: payout.agentId,
+          type: "PAYMENT",
+          title: "Withdrawal Request Rejected",
+          body:
+            adminNotes ||
+            `Your payout request of ₦${payoutAmount.toLocaleString()} could not be processed and was returned to your wallet balance.`,
+        });
+
+        return NextResponse.json<ApiResponse<any>>({
+          success: true,
+          data: { payoutId, status: "FAILED" },
+          message: `Payout rejected and ₦${payoutAmount.toLocaleString()} returned to agent wallet.`,
+        });
+      }
 
       if (!taskId || !["CREDIT_AGENT", "REFUND_CLIENT", "REMEDIATE"].includes(action)) {
         return NextResponse.json(
@@ -318,7 +404,6 @@ export const POST = withAuth(
         );
       }
 
-      const db = await getDbReady();
       const [task] = await db.select().from(tasks).where(eq(tasks.id, taskId)).limit(1);
       if (!task) {
         return NextResponse.json(
@@ -327,7 +412,6 @@ export const POST = withAuth(
         );
       }
 
-      const now = new Date();
       const dual = resolveTaskDualPricing(task);
 
       if (action === "CREDIT_AGENT") {

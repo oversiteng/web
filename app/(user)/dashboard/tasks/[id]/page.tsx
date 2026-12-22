@@ -1122,39 +1122,72 @@ export default function TaskDetailPage({
                 </div>
               </div>
 
-              {/* ── 5. Sticky Bottom Action Buttons (Exact Match to Screenshot 2) ── */}
-              {viewMode === "report_submitted" ? (
-                <div className="sticky bottom-[68px] md:bottom-0 z-40 bg-[var(--bg-body)]/95 backdrop-blur-md pt-4 pb-4 -mx-2 sm:-mx-4 px-2 sm:px-4 border-t border-[var(--border-color)] flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const token =
-                        typeof window !== "undefined"
-                          ? localStorage.getItem("oversite_token")
-                          : null;
-                      const h: Record<string, string> = {
-                        "Content-Type": "application/json",
-                      };
-                      if (token) h["Authorization"] = `Bearer ${token}`;
-                      await fetch(`/api/v1/tasks/${task.id}/approve`, {
-                        method: "POST",
-                        headers: h,
-                      });
-                      router.refresh();
-                    }}
-                    className="flex-1 py-4 rounded-full bg-[var(--primary)] hover:bg-[#23993e] text-white font-bold text-[15px] sm:text-[16px] transition-all shadow-md active:scale-[0.98] cursor-pointer"
-                  >
-                    Approve & Release Funds
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsIssueModalOpen(true)}
-                    className="flex-1 py-4 rounded-full bg-[var(--bg-secondary)] hover:bg-[var(--border-color)] text-[var(--primary)] font-bold text-[15px] sm:text-[16px] border border-[var(--border-color)] transition-all active:scale-[0.98] cursor-pointer"
-                  >
-                    Report an Issue
-                  </button>
-                </div>
-              ) : (() => {
+              {/* ── 5. Sticky Bottom Action Buttons ── */}
+              {(() => {
+                const hasReportSubmitted =
+                  task.status === "REPORT_SUBMITTED" ||
+                  task.status === "COMPLETED" ||
+                  Boolean(task.reportName);
+                const canCancelTask = [
+                  "DRAFT",
+                  "PENDING",
+                  "MATCHED",
+                  "AGENT_EN_ROUTE",
+                  "AGENT_ON_SITE",
+                  "IN_PROGRESS",
+                  "UNDER_REVIEW",
+                ].includes(task.status);
+
+                if (!hasReportSubmitted) {
+                  return canCancelTask ? (
+                    <div className="sticky bottom-[68px] md:bottom-0 z-40 bg-[var(--bg-body)]/95 backdrop-blur-md pt-4 pb-4 -mx-2 sm:-mx-4 px-2 sm:px-4 border-t border-[var(--border-color)] flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const token =
+                            typeof window !== "undefined"
+                              ? localStorage.getItem("oversite_token")
+                              : null;
+                          const h: Record<string, string> = {};
+                          if (token) h["Authorization"] = `Bearer ${token}`;
+                          const res = await fetch(`/api/v1/tasks/${task.id}`, {
+                            method: "DELETE",
+                            headers: h,
+                          });
+                          if (res.ok) {
+                            router.push("/dashboard/tasks");
+                          }
+                        }}
+                        className="flex-1 py-3.5 rounded-full bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/30 font-bold text-[14px] sm:text-[15px] transition-all active:scale-[0.98] cursor-pointer text-center"
+                      >
+                        Cancel Task
+                      </button>
+                    </div>
+                  ) : null;
+                }
+
+                if (viewMode === "report_submitted") {
+                  return (
+                    <div className="sticky bottom-[68px] md:bottom-0 z-40 bg-[var(--bg-body)]/95 backdrop-blur-md pt-4 pb-4 -mx-2 sm:-mx-4 px-2 sm:px-4 border-t border-[var(--border-color)] flex items-center gap-3">
+                      {task.reportName && (
+                        <Link
+                          href={`/dashboard/tasks/${task.id}/report`}
+                          className="flex-1 py-4 rounded-full bg-[var(--primary)] hover:bg-[#23993e] text-white font-bold text-[15px] sm:text-[16px] transition-all shadow-md active:scale-[0.98] cursor-pointer text-center"
+                        >
+                          View Verified Report
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setIsIssueModalOpen(true)}
+                        className="flex-1 py-4 rounded-full bg-[var(--bg-secondary)] hover:bg-[var(--border-color)] text-[var(--primary)] font-bold text-[15px] sm:text-[16px] border border-[var(--border-color)] transition-all active:scale-[0.98] cursor-pointer"
+                      >
+                        Report an Issue
+                      </button>
+                    </div>
+                  );
+                }
+
                 const alreadyRated = Boolean(task.clientRating);
                 const completionBaseMs = task.completedAt
                   ? new Date(task.completedAt).getTime()

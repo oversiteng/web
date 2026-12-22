@@ -44,15 +44,36 @@ export const GET = withAuth(
     try {
       const db = await getDbReady();
 
-      // 1. Total Client Revenue (Paid to Oversite)
-      const gmvResult = await db
-        .select({
-          totalGmv: sql<string>`COALESCE(SUM(CAST(${payments.amountNgn} AS NUMERIC)), 0)`,
-        })
-        .from(payments)
-        .where(inArray(payments.status, ["CAPTURED", "RELEASED", "AUTHORIZED"]));
+      // 1. Total Client Revenue (direct payments + Credit-backed task revenue)
+      const [gmvResult, taskRevResult] = await Promise.all([
+        db
+          .select({
+            totalGmv: sql<string>`COALESCE(SUM(CAST(${payments.amountNgn} AS NUMERIC)), 0)`,
+          })
+          .from(payments)
+          .where(inArray(payments.status, ["CAPTURED", "RELEASED", "AUTHORIZED"])),
+        db
+          .select({
+            totalTaskValue: sql<string>`COALESCE(SUM(CAST(${tasks.priceNgn} AS NUMERIC)), 0)`,
+          })
+          .from(tasks)
+          .where(
+            inArray(tasks.status, [
+              "PENDING",
+              "MATCHED",
+              "AGENT_EN_ROUTE",
+              "AGENT_ON_SITE",
+              "IN_PROGRESS",
+              "REPORT_SUBMITTED",
+              "UNDER_REVIEW",
+              "COMPLETED",
+            ])
+          ),
+      ]);
 
-      const totalClientRevenueNgn = parseFloat(gmvResult[0]?.totalGmv || "0");
+      const directPaymentsNgn = parseFloat(gmvResult[0]?.totalGmv || "0");
+      const taskValueNgn = parseFloat(taskRevResult[0]?.totalTaskValue || "0");
+      const totalClientRevenueNgn = Math.max(directPaymentsNgn, taskValueNgn);
 
       // 2. Total Agent Payouts Credited across agentWallets
       const walletsResult = await db

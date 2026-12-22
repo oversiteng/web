@@ -28,16 +28,16 @@ const DUE_DILIGENCE_TIERS: DueDiligenceTier[] = [
     tierNumber: 1,
     title: "Tier 1 • Basic Identity",
     price: 8000,
-    priceFormatted: "₦8,000",
+    priceFormatted: "20 Credits",
     turnaround: "12 – 24 hrs",
-    scope: "NIN/BVN check, address visit, social profile check",
+    scope: "Identity & record check, address visit, public profile review",
   },
   {
     id: "tier-2",
     tierNumber: 2,
     title: "Tier 2 • Business & Vendor",
     price: 15000,
-    priceFormatted: "₦15,000",
+    priceFormatted: "40 Credits",
     turnaround: "24 – 48 hrs",
     scope: "CAC registration, office visit, directors & trade references",
   },
@@ -46,7 +46,7 @@ const DUE_DILIGENCE_TIERS: DueDiligenceTier[] = [
     tierNumber: 3,
     title: "Tier 3 • Deep Background",
     price: 30000,
-    priceFormatted: "₦30,000",
+    priceFormatted: "60 Credits",
     turnaround: "48 – 72 hrs",
     scope: "Court records, EFCC/ICPC watchlists, compliance clearance",
   },
@@ -55,7 +55,7 @@ const DUE_DILIGENCE_TIERS: DueDiligenceTier[] = [
     tierNumber: 4,
     title: "Tier 4 • Dispute Report",
     price: 50000,
-    priceFormatted: "₦50,000",
+    priceFormatted: "100 Credits",
     turnaround: "72 hrs+",
     scope: "On-site investigation, field photos, neighbor & witness interviews",
   },
@@ -99,7 +99,7 @@ export default function DueDiligenceFormPage() {
     const draft = {
       subjectType,
       targetName: targetName.trim(),
-      rcNin: rcNin.trim(),
+      rcNin: subjectType === "business" ? rcNin.trim() : "",
       phoneNumber: phoneNumber.trim(),
       specificNotes: specificNotes.trim(),
       tierId: selectedTier.id,
@@ -130,7 +130,7 @@ export default function DueDiligenceFormPage() {
           <div className="relative flex items-center justify-center py-3 mb-4">
             <button
               type="button"
-              onClick={() => router.back()}
+              onClick={() => router.push("/dashboard")}
               className="absolute left-0 p-2 -ml-2 text-(--text-heading) hover:opacity-75 transition-opacity cursor-pointer"
               aria-label="Back"
             >
@@ -190,19 +190,21 @@ export default function DueDiligenceFormPage() {
               />
             </div>
 
-            {/* Field 3: RC/NIN */}
-            <div>
-              <label className="block text-[13.5px] font-semibold text-(--text-heading) mb-2">
-                {subjectType === "business" ? "CAC RC / BN Number (optional)" : "NIN (optional)"}
-              </label>
-              <input
-                type="text"
-                value={rcNin}
-                onChange={(e) => setRcNin(e.target.value)}
-                placeholder={subjectType === "business" ? "e.g. RC 1482910" : "e.g. 11-digit NIN"}
-                className="w-full bg-(--bg-card) rounded-[20px] px-4 py-3.5 text-[14px] text-(--text-heading) placeholder:text-(--text-muted) border border-(--border-color) focus:border-(--primary) focus:outline-none transition-all shadow-xs"
-              />
-            </div>
+            {/* Field 3: CAC RC / BN Number (Business only — never collect NIN/BVN) */}
+            {subjectType === "business" && (
+              <div>
+                <label className="block text-[13.5px] font-semibold text-(--text-heading) mb-2">
+                  CAC RC / BN Number (optional)
+                </label>
+                <input
+                  type="text"
+                  value={rcNin}
+                  onChange={(e) => setRcNin(e.target.value)}
+                  placeholder="e.g. RC 1482910"
+                  className="w-full bg-(--bg-card) rounded-[20px] px-4 py-3.5 text-[14px] text-(--text-heading) placeholder:text-(--text-muted) border border-(--border-color) focus:border-(--primary) focus:outline-none transition-all shadow-xs"
+                />
+              </div>
+            )}
 
             {/* Field 4: Phone Number */}
             <div>
@@ -357,7 +359,7 @@ export default function DueDiligenceFormPage() {
               Service fee
             </span>
             <span className="text-[18px] sm:text-[20px] font-bold text-(--text-heading)">
-              {selectedTier.id === "tier-2" ? "₦26,100" : selectedTier.priceFormatted}
+              {selectedTier.priceFormatted}
             </span>
           </div>
 

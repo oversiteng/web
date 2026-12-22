@@ -387,42 +387,105 @@ export default function AdminFinancePage() {
 
               <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-3">
                 <h3 className="text-sm font-bold text-[var(--text-heading)]">
-                  Recent Operative Bank Withdrawals
+                  Agent Bank Withdrawals &amp; Payout Approvals
                 </h3>
                 {(data?.payoutTransactionsLedger || []).length === 0 ? (
                   <p className="text-xs text-[var(--text-muted)]">
-                    No bank withdrawal transactions recorded yet.
+                    No bank withdrawal requests recorded yet.
                   </p>
                 ) : (
-                  <div className="space-y-2.5">
-                    {data.payoutTransactionsLedger.map((p: any) => (
-                      <div
-                        key={p.id}
-                        className="p-3.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] flex items-center justify-between text-xs"
-                      >
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-[var(--primary)]">
-                              {p.operativeCode}
-                            </span>
-                            <span className="font-bold text-[var(--text-heading)]">
-                              {p.agentName}
-                            </span>
+                  <div className="space-y-3">
+                    {data.payoutTransactionsLedger.map((p: any) => {
+                      const isPending = p.status === "PENDING" || p.status === "PROCESSING";
+                      return (
+                        <div
+                          key={p.id}
+                          className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-3 text-xs"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-mono font-bold text-[var(--primary)]">
+                                  {p.operativeCode}
+                                </span>
+                                <span className="font-bold text-[var(--text-heading)]">
+                                  {p.agentName}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                                Bank Acct: <span className="font-mono font-semibold text-[var(--text-heading)]">{p.accountNumber || "—"}</span> · Ref: {p.gatewayRef}
+                              </p>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <div className="text-sm font-extrabold text-[var(--text-heading)]">
+                                {formatCurrency(p.amountNgn)}
+                              </div>
+                              <span
+                                className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  p.status === "COMPLETED"
+                                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                                    : p.status === "FAILED"
+                                    ? "bg-red-500/15 text-red-500"
+                                    : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                                }`}
+                              >
+                                {p.status}
+                              </span>
+                            </div>
                           </div>
-                          <p className="text-[10px] font-mono text-[var(--text-muted)]">
-                            {p.gatewayRef} · Acct: {p.accountNumber}
-                          </p>
+
+                          {isPending && (
+                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-color)]">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const token =
+                                    typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+                                  const res = await fetch("/api/v1/admin/finance/overview", {
+                                    method: "POST",
+                                    credentials: "include",
+                                    headers: {
+                                      "Content-Type": "application/json",
+                                      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                                    },
+                                    body: JSON.stringify({ payoutId: p.id, action: "REJECT_PAYOUT" }),
+                                  });
+                                  const json = await res.json();
+                                  showToast(json.message || json.error?.message || "Updated");
+                                  if (json.success) loadFinanceData();
+                                }}
+                                className="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-500 font-semibold text-xs cursor-pointer"
+                              >
+                                Reject &amp; Refund
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const token =
+                                    typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+                                  const res = await fetch("/api/v1/admin/finance/overview", {
+                                    method: "POST",
+                                    credentials: "include",
+                                    headers: {
+                                      "Content-Type": "application/json",
+                                      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                                    },
+                                    body: JSON.stringify({ payoutId: p.id, action: "APPROVE_PAYOUT" }),
+                                  });
+                                  const json = await res.json();
+                                  showToast(json.message || json.error?.message || "Approved");
+                                  if (json.success) loadFinanceData();
+                                }}
+                                className="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold text-xs cursor-pointer inline-flex items-center gap-1"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Approve &amp; Mark Paid</span>
+                              </button>
+                            </div>
+                          )}
                         </div>
-                        <div className="text-right">
-                          <div className="font-bold text-[var(--text-heading)]">
-                            {formatCurrency(p.amountNgn)}
-                          </div>
-                          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                            {p.status}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>

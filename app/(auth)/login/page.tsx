@@ -13,8 +13,7 @@ function LoginFormContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const isAgentMode = searchParams.get("role") === "agent";
+  useSearchParams();
 
   // 2FA state
   const [twoFactorChallenge, setTwoFactorChallenge] = useState<{ token: string } | null>(null);
@@ -201,16 +200,10 @@ function LoginFormContent() {
       <div className="flex flex-col items-start mt-2 mb-10 w-full">
         <div className="flex flex-col mt-4">
           <h1 className="text-[27px] font-bold text-(--text-heading) mb-2">
-            {isAgentMode ? "Agent Sign In" : "Welcome back!"}
+            Sign in to Oversite
           </h1>
           <p className="text-[13px] font-medium text-(--text-muted) leading-relaxed">
-            {isAgentMode ? (
-              <>Sign in to view available tasks, submit reports, and track your earnings.</>
-            ) : (
-              <>
-                Sign in to monitor your properties, track tasks, and view reports<br />from anywhere.
-              </>
-            )}
+            One account sign-in for customers and field agents.
           </p>
         </div>
       </div>
@@ -285,27 +278,27 @@ function LoginFormContent() {
       {/* Switch to Register */}
       <div className="mt-6 text-center space-y-2">
         <p className="text-[13px] font-medium text-[var(--text-body)]">
-          Don&apos;t have an account?{" "}
-          <Link href={isAgentMode ? "/register/agent" : "/register"} className="font-bold text-(--primary) hover:underline">
-            Sign up
+          New to Oversite?{" "}
+          <Link href="/register" className="font-bold text-(--primary) hover:underline">
+            Create account
           </Link>
         </p>
         <p className="text-[12px] text-(--text-muted)">
-          {isAgentMode ? (
-            <>
-              Need a property inspected?{" "}
-              <Link href="/login" className="font-bold text-(--primary) hover:underline">
-                Sign in here
-              </Link>
-            </>
-          ) : (
-            <>
-              Are you an inspector or advisor?{" "}
-              <Link href="/register/agent" className="font-bold text-(--primary) hover:underline">
-                Sign up as Agent
-              </Link>
-            </>
-          )}
+          Want to work with Oversite?{" "}
+          <Link href="/register/agent" className="font-bold text-(--primary) hover:underline">
+            Apply as Agent
+          </Link>
+        </p>
+        <p className="text-[11px] text-(--text-muted) pt-2">
+          By signing in, you agree to our{" "}
+          <Link href="/terms" className="underline hover:text-(--text-heading)">
+            Terms &amp; Conditions
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="underline hover:text-(--text-heading)">
+            Privacy Policy
+          </Link>
+          .
         </p>
       </div>
     </div>

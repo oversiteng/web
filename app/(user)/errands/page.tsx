@@ -63,7 +63,7 @@ export default function QuickErrandsPage() {
         <div className="relative flex items-center justify-center py-4 mb-4">
           <button
             type="button"
-            onClick={() => router.back()}
+            onClick={() => router.push("/dashboard")}
             className="absolute left-0 p-2 -ml-1 rounded-xl text-[var(--text-heading)] hover:bg-[var(--bg-secondary)] transition-colors cursor-pointer"
             aria-label="Go back"
           >
@@ -120,7 +120,7 @@ export default function QuickErrandsPage() {
             Service fee
           </span>
           <span className="text-[20px] font-bold text-[var(--text-heading)]">
-            ₦12,000
+            20 Credits
           </span>
         </div>
 

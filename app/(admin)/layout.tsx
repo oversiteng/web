@@ -827,10 +827,10 @@ export default function AdminLayout({
                 Close
               </button>
             </div>
-            <div className="p-5 bg-black/40 flex flex-col items-center justify-center min-h-[320px] max-h-[75vh] overflow-auto">
-              {/\.pdf($|\?)/i.test(previewMediaUrl) ? (
+            <div className="p-5 bg-zinc-900/90 flex flex-col items-center justify-center min-h-[320px] max-h-[75vh] overflow-auto">
+              {/(\.pdf($|\?)|\/pdf($|\?|\/))/i.test(previewMediaUrl) ? (
                 <iframe
-                  src={`${previewMediaUrl}#toolbar=0&navpanes=0`}
+                  src={`${previewMediaUrl}${previewMediaUrl.includes("#") ? "" : "#toolbar=0&navpanes=0"}`}
                   title="Protected PDF Preview"
                   className="w-full h-[65vh] rounded-md border border-[var(--border-color)] bg-white"
                 />
@@ -845,10 +845,7 @@ export default function AdminLayout({
                 <img
                   src={previewMediaUrl}
                   alt="Protected Evidence Preview"
-                  className="max-h-[60vh] w-auto object-contain rounded-md pointer-events-none select-none"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).style.display = "none";
-                  }}
+                  className="max-h-[60vh] w-auto object-contain rounded-md select-none"
                 />
               )}
             </div>

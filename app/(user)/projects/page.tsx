@@ -32,11 +32,16 @@ const REVIEW_SCOPES = [
   "Compliance & Safety",
 ];
 
-const SUPERVISOR_EXPERTISE = [
+const DEFAULT_SUPERVISING_EXPERTISE = [
+  "General Field Agent",
+  "Investigator",
+  "Legal Counsel",
+  "Enforcement Liaison",
+  "Technical Supervisor",
   "Structural Engineer",
-  "MEP",
   "Civil Engineer",
-  "Finishing",
+  "MEP Specialist",
+  "Finishing Specialist",
 ];
 
 export default function ProjectReviewFormPage() {
@@ -52,7 +57,20 @@ export default function ProjectReviewFormPage() {
   const [targetCompletionRaw, setTargetCompletionRaw] = useState("");
   const [reviewScope, setReviewScope] = useState("");
   const [supervisorExpertise, setSupervisorExpertise] = useState("");
+  const [expertiseOptions, setExpertiseOptions] = useState<string[]>(DEFAULT_SUPERVISING_EXPERTISE);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
+  const [milestoneError, setMilestoneError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/v1/pricing/config")
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success && Array.isArray(json.data?.supervisingExpertise) && json.data.supervisingExpertise.length > 0) {
+          setExpertiseOptions(json.data.supervisingExpertise);
+        }
+      })
+      .catch(() => null);
+  }, []);
 
   // Drawer visibility state (z-[80] to sit cleanly above z-50 bottom nav)
   const [activeDrawer, setActiveDrawer] = useState<
@@ -85,9 +103,15 @@ export default function ProjectReviewFormPage() {
     setNewMilestoneDate(formatDateToDDMMYYYY(val));
   };
 
-  // Add Milestone Handler
+  // Add Milestone Handler (enforces milestone date <= project target completion date #12)
   const handleAddMilestone = () => {
     if (!newMilestoneName.trim()) return;
+    const rawDate = newMilestoneDateRaw || minDate;
+    if (targetCompletionRaw && rawDate > targetCompletionRaw) {
+      setMilestoneError("Milestone target date cannot be after the project target completion date.");
+      return;
+    }
+    setMilestoneError(null);
     const dateFormatted = newMilestoneDate || formatDateToDDMMYYYY(minDate);
 
     setMilestones((prev) => [
@@ -156,7 +180,7 @@ export default function ProjectReviewFormPage() {
           <div className="relative flex items-center justify-center py-3 mb-4">
             <button
               type="button"
-              onClick={() => router.back()}
+              onClick={() => router.push("/dashboard")}
               className="absolute left-0 p-2 -ml-2 text-[var(--text-heading)] hover:opacity-75 transition-opacity cursor-pointer"
               aria-label="Back"
             >
@@ -225,6 +249,25 @@ export default function ProjectReviewFormPage() {
               />
             </div>
 
+            {/* Field 1c: Target Completion Date (Turnaround) — moved from review page (#5 & #12) */}
+            <div>
+              <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
+                Target completion date
+              </label>
+              <input
+                type="date"
+                min={minDate}
+                value={targetCompletionRaw}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setTargetCompletionRaw(val);
+                  setTargetCompletion(formatDateToDDMMYYYY(val));
+                  setMilestoneError(null);
+                }}
+                className="w-full bg-[var(--bg-card)] rounded-[18px] px-4 py-3.5 text-[14px] text-[var(--text-heading)] border border-[var(--border-color)] focus:border-[var(--primary)] focus:outline-none transition-all shadow-xs"
+              />
+            </div>
+
             {/* Section 4: Milestones */}
             <div>
               <div className="mb-2">
@@ -263,6 +306,11 @@ export default function ProjectReviewFormPage() {
                     </div>
                   ))}
                 </div>
+              )}
+
+              {/* Add Milestone Error */}
+              {milestoneError && (
+                <p className="text-[12px] text-red-500 font-medium mb-2">{milestoneError}</p>
               )}
 
               {/* Add Milestone Trigger Button */}
@@ -333,7 +381,7 @@ export default function ProjectReviewFormPage() {
               Service fee
             </span>
             <span className="text-[18px] sm:text-[20px] font-bold text-[var(--text-heading)]">
-              ₦12,000
+              100 Credits
             </span>
           </div>
 
@@ -551,7 +599,7 @@ export default function ProjectReviewFormPage() {
               Select specialist
             </h3>
             <div className="divide-y divide-[var(--border-color)]">
-              {SUPERVISOR_EXPERTISE.map((exp) => (
+              {expertiseOptions.map((exp) => (
                 <button
                   key={exp}
                   type="button"

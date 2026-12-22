@@ -211,7 +211,7 @@ export default function PropertyOversiteDetailsPage() {
         <div className="sticky bottom-[68px] md:bottom-0 z-40 bg-(--bg-body)/95 backdrop-blur-md pt-4 pb-4 -mx-4 sm:-mx-6 px-4 sm:px-6 mt-6 border-t border-(--border-color)">
           <div className="flex items-center justify-center mb-3">
             <span className="text-[14px] text-(--text-muted) font-medium">
-              Estimated total <strong className="font-bold text-(--text-heading) ml-1">₦12,000</strong>
+              Estimated cost <strong className="font-bold text-(--text-heading) ml-1">40 Credits</strong>
             </span>
           </div>
 

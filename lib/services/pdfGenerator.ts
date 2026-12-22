@@ -274,21 +274,57 @@ export async function generateWatermarkedReportPdf(
       }
     }
 
-    // Checklist
+    // Checklist — crisp vector checkboxes & checkmarks (never raw Unicode glyphs #35)
     if (Array.isArray(input.checklist) && input.checklist.length > 0) {
       ensureSpace(60);
       doc.fillColor("#0f172a").fontSize(12).font("Helvetica-Bold").text("Inspection Checklist");
-      doc.moveDown(0.3);
-      doc.fontSize(10).font("Helvetica").fillColor("#334155");
+      doc.moveDown(0.35);
       for (const item of input.checklist) {
+        ensureSpace(22);
         const label =
           typeof item === "string"
             ? item
             : (item as any)?.label || (item as any)?.title || JSON.stringify(item);
-        const checked = typeof item === "object" && (item as any)?.checked ? "[✓]" : "[•]";
-        doc.text(`${checked} ${label}`);
+        const isChecked =
+          typeof item === "object" &&
+          Boolean((item as any)?.checked || (item as any)?.completed || (item as any)?.done);
+
+        const rowY = doc.y;
+        const boxX = 48;
+        const boxSize = 10.5;
+        doc.save();
+        if (isChecked) {
+          doc
+            .roundedRect(boxX, rowY + 1, boxSize, boxSize, 2)
+            .fillAndStroke("#10b981", "#059669");
+          doc
+            .moveTo(boxX + 2.3, rowY + 6.2)
+            .lineTo(boxX + 4.4, rowY + 8.4)
+            .lineTo(boxX + 8.3, rowY + 3.6)
+            .lineWidth(1.6)
+            .lineCap("round")
+            .lineJoin("round")
+            .stroke("#ffffff");
+        } else {
+          doc
+            .roundedRect(boxX, rowY + 1, boxSize, boxSize, 2)
+            .lineWidth(1)
+            .strokeColor("#94a3b8")
+            .stroke();
+        }
+        doc.restore();
+
+        doc
+          .fontSize(10)
+          .font("Helvetica")
+          .fillColor(isChecked ? "#0f172a" : "#475569")
+          .text(String(label), boxX + boxSize + 8, rowY, {
+            width: 500 - boxSize - 8,
+            lineGap: 2,
+          });
+        doc.moveDown(0.25);
       }
-      doc.moveDown(0.8);
+      doc.moveDown(0.6);
     }
 
     // Final Report Photographic Evidence

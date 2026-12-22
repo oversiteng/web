@@ -96,9 +96,16 @@ export default function AgentTaskChatPage() {
     };
   }, [taskId]);
 
+  const prevMsgCountRef = useRef(0);
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    const nextCount = messages.length;
+    const prevCount = prevMsgCountRef.current;
+    prevMsgCountRef.current = nextCount;
+    // Only auto-scroll on initial load or when new messages arrive (#14)
+    if (nextCount > prevCount) {
+      bottomRef.current?.scrollIntoView({ behavior: prevCount === 0 ? "auto" : "smooth" });
+    }
+  }, [messages.length]);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();

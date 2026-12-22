@@ -254,7 +254,7 @@ export default function LawEnforcementPage() {
           <div className="relative flex items-center justify-center py-3 mb-4">
             <button
               type="button"
-              onClick={() => router.back()}
+              onClick={() => router.push("/dashboard")}
               className="absolute left-0 p-2 -ml-2 text-[var(--text-heading)] hover:opacity-75 transition-opacity cursor-pointer"
               aria-label="Back"
             >
@@ -811,7 +811,7 @@ export default function LawEnforcementPage() {
                   Urgent 2-hour response
                 </h3>
                 <p className="text-[12px] text-[var(--text-muted)] mt-1">
-                  Have an on-call liaison officer take your case within 2 hours · +₦5,000
+                  Have an on-call liaison officer take your case within 2 hours
                 </p>
               </div>
               <button
@@ -842,7 +842,7 @@ export default function LawEnforcementPage() {
               Service fee
             </span>
             <span className="text-[18px] sm:text-[20px] font-bold text-[var(--text-heading)]">
-              ₦{totalFee.toLocaleString()}
+              {Math.max(20, Math.round(totalFee / 500))} Credits
             </span>
           </div>
 

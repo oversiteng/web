@@ -65,7 +65,7 @@ export default function PropertyOversitePage() {
           <div className="relative flex items-center justify-center py-3 mb-5">
             <button
               type="button"
-              onClick={() => router.back()}
+              onClick={() => router.push("/dashboard")}
               className="absolute left-0 p-2 -ml-2 text-[var(--text-heading)] hover:opacity-75 transition-opacity cursor-pointer"
               aria-label="Back"
             >

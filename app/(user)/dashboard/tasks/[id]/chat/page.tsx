@@ -321,9 +321,16 @@ export default function TaskChatPage({
     };
   }, [taskId]);
 
+  const prevMsgCountRef = useRef(0);
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    const nextCount = messages.length;
+    const prevCount = prevMsgCountRef.current;
+    prevMsgCountRef.current = nextCount;
+    // Only auto-scroll when a brand new message arrives or on initial load — never yank users who scrolled up (#14)
+    if (nextCount > prevCount) {
+      messagesEndRef.current?.scrollIntoView({ behavior: prevCount === 0 ? "auto" : "smooth" });
+    }
+  }, [messages.length]);
 
   const isPropertyOversite =
     task?.moduleType === "PROPERTY_OVERSITE" ||

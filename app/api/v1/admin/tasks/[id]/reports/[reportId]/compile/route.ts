@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/middleware";
 import { ApiResponse } from "@/lib/types/api";
 import { getDbReady } from "@/lib/db/client";
-import { tasks, taskReports, reportMedia, notifications, properties } from "@/db/schema";
+import { tasks, taskReports, reportMedia, notifications, properties, taskChats } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import crypto from "crypto";
 import { generateWatermarkedReportPdf } from "@/lib/services/pdfGenerator";
@@ -154,6 +154,29 @@ export const POST = withAuth<{ id: string; reportId: string }>(
         body: `Your verified report for "${task.title}" is ready to view.`,
         taskId: task.id,
       });
+
+      // Notify customer directly in task chat that PDF report has been delivered (#21)
+      try {
+        await db.insert(taskChats).values({
+          taskId: task.id,
+          senderId: user.sub,
+          receiverId: task.userId,
+          messageType: "MILESTONE_UPDATE",
+          moderationStatus: "APPROVED_AS_IS",
+          message: JSON.stringify({
+            cardType: "FINAL_REPORT",
+            milestoneTitle: "Verified PDF Report Delivered",
+            stageDetails: `Your official report for "${task.title}" (${watermarkCode}) has been compiled and sent. Tap below to view it.`,
+            status: "Report Ready",
+            targetLink: `/dashboard/tasks/${task.id}/report`,
+            linkLabel: "View PDF Report →",
+            pdfGenerated: true,
+            timestamp: now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+          }),
+        });
+      } catch (chatErr) {
+        console.warn("Could not post PDF delivery chat notice:", chatErr);
+      }
 
       // Fetch attached media
       const media = await db

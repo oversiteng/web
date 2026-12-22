@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { DynamicLoadingState } from "@/components/ui/DynamicLoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { formatTimeAgo } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
 
 interface NotificationItem {
   id: string;
@@ -15,6 +16,7 @@ interface NotificationItem {
   body: string | null;
   isRead: boolean;
   taskId?: string | null;
+  actionPath?: string | null;
   createdAt: string;
 }
 
@@ -39,8 +41,50 @@ function getIconForType(type: string) {
 
 export default function NotificationsPage() {
   const router = useRouter();
+  const { user } = useAuth();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  const resolveNotificationHref = (notif: NotificationItem): string | null => {
+    if (notif.actionPath && typeof notif.actionPath === "string") return notif.actionPath;
+    if (notif.taskId) {
+      if (notif.type === "CHAT" || notif.type === "MESSAGE") {
+        if (user?.role === "AGENT") return `/agent/messages/${notif.taskId}`;
+        if (user?.role === "ADMIN" || user?.role === "SUPER_ADMIN") return `/admin/chat`;
+        return `/dashboard/tasks/${notif.taskId}/chat`;
+      }
+      if (user?.role === "AGENT") return `/agent/tasks/${notif.taskId}`;
+      if (user?.role === "ADMIN" || user?.role === "SUPER_ADMIN") return `/admin/tasks/${notif.taskId}`;
+      return `/dashboard/tasks/${notif.taskId}`;
+    }
+    if (notif.type === "PAYMENT") {
+      return user?.role === "AGENT" ? "/agent/wallet" : "/billing";
+    }
+    return null;
+  };
+
+  const handleOpenNotification = async (notif: NotificationItem) => {
+    const href = resolveNotificationHref(notif);
+    if (!notif.isRead) {
+      setNotifications((prev) =>
+        prev.map((item) => (item.id === notif.id ? { ...item, isRead: true } : item))
+      );
+      try {
+        const token = typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+        await fetch("/api/v1/notifications", {
+          method: "PATCH",
+          credentials: "include",
+          headers,
+          body: JSON.stringify({ notificationIds: [notif.id] }),
+        });
+      } catch {}
+    }
+    if (href) {
+      router.push(href);
+    }
+  };
 
   useEffect(() => {
     async function loadNotifications() {
@@ -139,10 +183,14 @@ export default function NotificationsPage() {
           <div className="space-y-3">
             {notifications.map((notif) => {
               const { icon: IconComp, color, bg } = getIconForType(notif.type);
+              const targetHref = resolveNotificationHref(notif);
               return (
                 <div
                   key={notif.id}
-                  className="group relative flex items-start gap-3.5 p-3.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)]/70 hover:border-[var(--primary)]/40 shadow-xs transition-all"
+                  onClick={() => handleOpenNotification(notif)}
+                  className={`group relative flex items-start gap-3.5 p-3.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)]/70 hover:border-[var(--primary)]/60 shadow-xs transition-all ${
+                    targetHref ? "cursor-pointer" : ""
+                  }`}
                 >
                   {/* Icon badge */}
                   <div
@@ -172,7 +220,10 @@ export default function NotificationsPage() {
                   {/* Dismiss Button */}
                   <button
                     type="button"
-                    onClick={() => handleDismiss(notif.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDismiss(notif.id);
+                    }}
                     aria-label="Dismiss notification"
                     className="absolute top-3.5 right-3 w-6 h-6 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-secondary)] opacity-60 group-hover:opacity-100 transition-all cursor-pointer"
                   >

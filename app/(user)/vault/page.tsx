@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Download, Check, Search } from "lucide-react";
+import { Download, Check, Search, X, Eye } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DynamicLoadingState } from "@/components/ui/DynamicLoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -62,6 +62,7 @@ export default function DocumentVaultPage() {
   const [isSearching, setIsSearching] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<VaultDocItem | null>(null);
 
   useEffect(() => {
     async function loadDocuments() {
@@ -220,12 +221,13 @@ export default function DocumentVaultPage() {
           filteredDocs.map((doc) => (
             <div
               key={doc.id}
-              className="flex items-center justify-between py-2.5 transition-colors group"
+              onClick={() => setPreviewDoc(doc)}
+              className="flex items-center justify-between py-2.5 transition-colors group cursor-pointer rounded-xl px-2 -mx-2 hover:bg-[var(--bg-secondary)]/60"
             >
               <div className="flex items-center gap-3.5 min-w-0 pr-4">
                 <DocFileIcon type={doc.type} />
                 <div className="min-w-0">
-                  <p className="text-[14px] font-semibold text-[var(--text-heading)] truncate leading-snug">
+                  <p className="text-[14px] font-semibold text-[var(--text-heading)] truncate leading-snug group-hover:text-[var(--primary)] transition-colors">
                     {doc.name}
                   </p>
                   <p className="text-[12px] text-[var(--text-muted)] truncate mt-0.5">
@@ -235,18 +237,93 @@ export default function DocumentVaultPage() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => handleDownload(doc)}
-                aria-label={`Download ${doc.name}`}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-secondary)] transition-colors cursor-pointer shrink-0"
-              >
-                <Download className="w-4 h-4 stroke-[2]" />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPreviewDoc(doc);
+                  }}
+                  aria-label={`Preview ${doc.name}`}
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--bg-card)] transition-colors cursor-pointer"
+                >
+                  <Eye className="w-4 h-4 stroke-[2]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDownload(doc);
+                  }}
+                  aria-label={`Download ${doc.name}`}
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-card)] transition-colors cursor-pointer"
+                >
+                  <Download className="w-4 h-4 stroke-[2]" />
+                </button>
+              </div>
             </div>
           ))
         )}
       </div>
+
+      {/* ── In-App Document Viewer Modal (#38) ── */}
+      {previewDoc && (
+        <div
+          className="fixed inset-0 z-[90] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          onClick={() => setPreviewDoc(null)}
+        >
+          <div
+            className="w-full max-w-4xl rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-[var(--border-color)] flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-[var(--text-heading)] truncate">
+                  {previewDoc.name}
+                </h3>
+                {previewDoc.taskTitle && (
+                  <p className="text-[11px] text-[var(--text-muted)] truncate">
+                    {previewDoc.taskTitle}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleDownload(previewDoc)}
+                  className="px-3 h-8 rounded-lg bg-[var(--primary)] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewDoc(null)}
+                  className="w-8 h-8 rounded-lg bg-[var(--bg-secondary)] text-[var(--text-heading)] flex items-center justify-center cursor-pointer"
+                  aria-label="Close preview"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 bg-zinc-900/90 flex items-center justify-center overflow-auto min-h-[360px] p-2 sm:p-4">
+              {previewDoc.type === "IMAGE" ? (
+                <img
+                  src={resolveMediaUrl(previewDoc.fileUrl)}
+                  alt={previewDoc.name}
+                  className="max-h-[75vh] w-auto object-contain rounded-lg"
+                />
+              ) : (
+                <iframe
+                  src={`${resolveMediaUrl(previewDoc.fileUrl)}#toolbar=1`}
+                  title={previewDoc.name}
+                  className="w-full h-[75vh] rounded-lg bg-white border-0"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

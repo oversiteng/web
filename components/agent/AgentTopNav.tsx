@@ -32,19 +32,38 @@ export function AgentTopNav({
 }: AgentTopNavProps) {
   const router = useRouter();
   const { user } = useAuth();
-  const [isOnline, setIsOnline] = useState(true);
+  const [isOnline, setIsOnline] = useState<boolean>(
+    typeof user?.agentProfile?.isAvailable === "boolean"
+      ? user.agentProfile.isAvailable
+      : true
+  );
   const [unreadCount, setUnreadCount] = useState(0);
 
-  // Sync online status with localStorage and API
+  // Sync online status from DB profile and cross-component toggle events
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem("oversite_agent_online");
-      if (stored !== null) {
-        setIsOnline(stored === "true");
-      }
-    } catch {
-      // Ignore
+    if (typeof user?.agentProfile?.isAvailable === "boolean") {
+      setIsOnline(user.agentProfile.isAvailable);
     }
+  }, [user?.agentProfile?.isAvailable]);
+
+  useEffect(() => {
+    const syncStatus = (ev?: Event) => {
+      try {
+        const custom = ev as CustomEvent<{ isAvailable?: boolean }> | undefined;
+        if (typeof custom?.detail?.isAvailable === "boolean") {
+          setIsOnline(custom.detail.isAvailable);
+          return;
+        }
+        const stored = localStorage.getItem("oversite_agent_online");
+        if (stored !== null) {
+          setIsOnline(stored === "true");
+        }
+      } catch {
+        // Ignore
+      }
+    };
+    window.addEventListener("oversite:agent-status-updated", syncStatus);
+    return () => window.removeEventListener("oversite:agent-status-updated", syncStatus);
   }, []);
 
   // Fetch unread notifications count
@@ -75,11 +94,13 @@ export function AgentTopNav({
     setIsOnline(next);
     try {
       localStorage.setItem("oversite_agent_online", String(next));
-      window.dispatchEvent(new Event("oversite:agent-status-updated"));
+      window.dispatchEvent(
+        new CustomEvent("oversite:agent-status-updated", { detail: { isAvailable: next } })
+      );
 
       const token = typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
       if (token && user?.id) {
-        await fetch(`/api/v1/agents/${user.id}/availability`, {
+        const res = await fetch(`/api/v1/agents/${user.id}/availability`, {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
@@ -87,6 +108,13 @@ export function AgentTopNav({
           },
           body: JSON.stringify({ isAvailable: next }),
         }).catch(() => null);
+        if (res && !res.ok) {
+          setIsOnline(!next);
+          localStorage.setItem("oversite_agent_online", String(!next));
+          window.dispatchEvent(
+            new CustomEvent("oversite:agent-status-updated", { detail: { isAvailable: !next } })
+          );
+        }
       }
     } catch {
       // Ignore
@@ -191,11 +219,11 @@ export function AgentTopNav({
         <div className="flex items-center gap-2 shrink-0">
           {rightSlot}
 
-          {/* Online / Offline Toggle Pill */}
+          {/* Online / Offline Toggle Pill (Mobile only — desktop shows toggle in sidebar) */}
           <button
             type="button"
             onClick={handleToggleOnline}
-            className={`px-3 py-1.5 rounded-full border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs ${
+            className={`md:hidden px-3 py-1.5 rounded-full border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs ${
               isOnline
                 ? "bg-[var(--primary-light)] border-[var(--primary-border)] text-[var(--primary)]"
                 : "bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-heading)]"
