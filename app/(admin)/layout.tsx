@@ -54,7 +54,7 @@ const ADMIN_NAV: NavItem[] = [
   },
   {
     moduleId: "tasks",
-    label: "Properties Listings",
+    label: "Properties",
     href: "/admin/properties",
     icon: Building2,
     badgeKey: null,
@@ -62,7 +62,7 @@ const ADMIN_NAV: NavItem[] = [
   },
   {
     moduleId: "tasks",
-    label: "Tasks & Agent Pay",
+    label: "Tasks",
     href: "/admin/tasks",
     icon: Layers,
     badgeKey: "pendingQuotesCount",
@@ -86,7 +86,7 @@ const ADMIN_NAV: NavItem[] = [
   },
   {
     moduleId: "reports",
-    label: "QA & Dossiers",
+    label: "Reports & QA",
     href: "/admin/reports",
     icon: FileCheck2,
     badgeKey: "pendingQaAudits",
@@ -134,7 +134,7 @@ const ADMIN_NAV: NavItem[] = [
   },
   {
     moduleId: "support",
-    label: "CRS Support",
+    label: "Support",
     href: "/admin/support",
     icon: Headphones,
     badgeKey: null,
@@ -167,14 +167,17 @@ function resolveModuleFromPath(pathname: string): string {
 }
 
 function getPageTitle(pathname: string): string {
-  if (pathname.startsWith("/admin/team")) return "Team & Access Control";
-  if (pathname.startsWith("/admin/tasks")) return "Tasks & Agent Pay";
+  if (pathname.startsWith("/admin/team")) return "Team & Access";
+  if (pathname.startsWith("/admin/properties")) return "Properties";
+  if (pathname.startsWith("/admin/tasks")) return "Tasks";
   if (pathname.startsWith("/admin/chat")) return "Inbox & Moderation";
-  if (pathname.startsWith("/admin/support")) return "CRS Support Helpdesk";
+  if (pathname.startsWith("/admin/support")) return "Support";
   if (pathname.startsWith("/admin/users")) return "Users & KYC";
-  if (pathname.startsWith("/admin/reports")) return "QA & Dossiers";
+  if (pathname.startsWith("/admin/reports")) return "Reports & QA";
   if (pathname.startsWith("/admin/finance")) return "Revenue & Payouts";
+  if (pathname.startsWith("/admin/pricing")) return "Pricing & Credits";
   if (pathname.startsWith("/admin/communications")) return "Broadcasts & Mail";
+  if (pathname.startsWith("/admin/ads")) return "Ads Network";
   if (pathname.startsWith("/admin/settings")) return "Settings";
   return "Dashboard";
 }
@@ -195,9 +198,7 @@ export default function AdminLayout({
   const profileDropdownRef = useRef<HTMLDivElement>(null);
 
   const triggerDlpNotice = useCallback((reason: string) => {
-    setDlpAlert(
-      `Security Policy: ${reason} is disabled across Oversite Admin terminals.`
-    );
+    setDlpAlert(`${reason} is disabled for security.`);
   }, []);
 
   useEffect(() => {
@@ -230,10 +231,10 @@ export default function AdminLayout({
           e.stopPropagation();
           triggerDlpNotice(
             key === "p"
-              ? "Printing screen data"
+              ? "Printing"
               : key === "s"
               ? "Saving or exporting pages"
-              : "Copying or cutting platform data"
+              : "Copying or cutting"
           );
         }
       }
@@ -338,7 +339,7 @@ export default function AdminLayout({
       if (href && (href.startsWith("http") || href.startsWith("/"))) {
         setPreviewMediaUrl(href);
       } else {
-        triggerDlpNotice("Downloading or exporting files");
+        triggerDlpNotice("Downloading files");
       }
     }
   };
@@ -396,7 +397,7 @@ export default function AdminLayout({
     user?.role
   );
 
-  const adminName = user?.name || (user as any)?.fullName || "Platform Admin";
+  const adminName = user?.name || (user as any)?.fullName || "Admin";
   const adminInitial = adminName.trim().charAt(0).toUpperCase() || "A";
   const adminRoleLabel =
     user?.role === "SUPER_ADMIN"
@@ -470,15 +471,15 @@ export default function AdminLayout({
       className="admin-console-root min-h-screen bg-[var(--bg-body)] text-[var(--text-body)] font-sans flex transition-colors duration-200 select-none"
       onCopy={(e) => {
         e.preventDefault();
-        triggerDlpNotice("Copying platform data");
+        triggerDlpNotice("Copying");
       }}
       onCut={(e) => {
         e.preventDefault();
-        triggerDlpNotice("Cutting platform data");
+        triggerDlpNotice("Cutting");
       }}
       onContextMenu={(e) => {
         e.preventDefault();
-        triggerDlpNotice("Right-click context menu");
+        triggerDlpNotice("Right-clicking");
       }}
       onDragStart={(e) => e.preventDefault()}
       onClickCapture={handleContainerClickCapture}
@@ -504,7 +505,7 @@ export default function AdminLayout({
         <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-2">
           {renderNavSection("Main Menu", mainNav)}
           {renderNavSection("Operations", opsNav)}
-          {renderNavSection("Governance & Support", systemNav)}
+          {renderNavSection("System & Support", systemNav)}
         </nav>
 
         {/* Bottom Log out */}
@@ -556,7 +557,7 @@ export default function AdminLayout({
               {renderNavSection("Operations", opsNav, () =>
                 setMobileMenuOpen(false)
               )}
-              {renderNavSection("Governance & Support", systemNav, () =>
+              {renderNavSection("System & Support", systemNav, () =>
                 setMobileMenuOpen(false)
               )}
             </nav>
@@ -686,7 +687,7 @@ export default function AdminLayout({
                         className="flex items-center gap-2.5 px-3 py-2 rounded-md text-xs text-[var(--text-heading)] hover:bg-[var(--bg-secondary)]"
                       >
                         <Layers className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                        <span>Tasks &amp; Agent Pay</span>
+                        <span>Tasks</span>
                       </Link>
                     )}
                     {canAccessAdminModule(
@@ -717,7 +718,7 @@ export default function AdminLayout({
                         className="flex items-center gap-2.5 px-3 py-2 rounded-md text-xs text-[var(--text-heading)] hover:bg-[var(--bg-secondary)]"
                       >
                         <UserCog className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                        <span>Team &amp; Access Control</span>
+                        <span>Team &amp; Access</span>
                       </Link>
                     )}
                     {canAccessAdminModule(
@@ -787,14 +788,14 @@ export default function AdminLayout({
                 <Lock className="w-5 h-5" />
               </div>
               <h2 className="text-base font-bold text-[var(--text-heading)]">
-                Departmental Access Restricted
+                Access Restricted
               </h2>
               <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                Your profile is scoped to{" "}
+                You currently have access to{" "}
                 <strong className="text-[var(--text-heading)]">
                   {effectivePolicy.departmentLabel}
-                </strong>
-                . Contact the Super Admin to request access to this module.
+                </strong>{" "}
+                pages. Contact a Super Admin if you need access here.
               </p>
               <Link
                 href="/admin/dashboard"
@@ -815,7 +816,7 @@ export default function AdminLayout({
               <div className="flex items-center gap-2">
                 <Eye className="w-4 h-4 text-[var(--primary)]" />
                 <span className="text-xs font-semibold text-[var(--text-heading)]">
-                  Protected In-App Viewer (Download Disabled)
+                  Document Preview (Downloads disabled)
                 </span>
               </div>
               <button

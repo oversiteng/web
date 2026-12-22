@@ -52,7 +52,7 @@ export default function AdminQaReportsPage() {
     null
   );
   const [officialNotesInput, setOfficialNotesInput] = useState(
-    "Compiled and certified by Oversite Central Operations QA."
+    "Reviewed and verified by Oversite QA."
   );
   const [editSummary, setEditSummary] = useState("");
   const [editFindings, setEditFindings] = useState("");
@@ -76,7 +76,7 @@ export default function AdminQaReportsPage() {
       setEditMeasurements(mObj);
       setOfficialNotesInput(
         inspectingReport.officialNotes ||
-          "Compiled and certified by Oversite Central Operations QA."
+          "Reviewed and verified by Oversite QA."
       );
     }
   }, [inspectingReport]);
@@ -142,15 +142,15 @@ export default function AdminQaReportsPage() {
       const json = await res.json();
       if (json.success) {
         showToast(
-          `Dossier compiled (${json.data?.watermarkCode}) and released to End User`
+          `Report compiled (${json.data?.watermarkCode}) and sent to customer`
         );
         setInspectingReport(null);
         loadReports(statusFilter);
       } else {
-        showToast(json.error?.message || "Failed to compile dossier");
+        showToast(json.error?.message || "Failed to compile report");
       }
     } catch (err: any) {
-      showToast(err.message || "Error compiling dossier");
+      showToast(err.message || "Error compiling report");
     } finally {
       setIsProcessing(false);
     }
@@ -178,7 +178,7 @@ export default function AdminQaReportsPage() {
         setInspectingReport(null);
         loadReports(statusFilter);
         showToast(
-          `Approved! Operative ${report.operativeCode} credited ${formatCurrency(report.agentPayoutNgn)}`
+          `Approved. Agent ${report.operativeCode} credited ${formatCurrency(report.agentPayoutNgn)}`
         );
       } else {
         showToast(json.error?.message || "Failed to approve report");
@@ -207,7 +207,7 @@ export default function AdminQaReportsPage() {
           body: JSON.stringify({
             reason:
               rejectionReasonInput.trim() ||
-              "Additional field verification or clearer evidence required by Oversite QA.",
+              "Please provide clearer photos or additional verification details.",
           }),
         }
       );
@@ -241,17 +241,17 @@ export default function AdminQaReportsPage() {
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-heading)] tracking-tight flex items-center gap-2">
             <FileCheck2 className="w-6 h-6 text-[var(--primary)]" />
-            QA Report Audit & Official Dossier Compilation
+            Reports &amp; QA
           </h1>
           <p className="text-sm text-[var(--text-muted)] mt-1">
-            Audit raw operative submissions, compile watermarked Oversite dossiers for clients, and approve to credit Agent Task Pay.
+            Review agent reports, send verified PDFs to customers, and approve agent payouts.
           </p>
         </div>
 
         <div className="flex items-center gap-1 flex-wrap border-b border-[var(--border-color)] w-full pb-2">
           {[
             { id: "SUBMITTED", label: "Pending QA" },
-            { id: "UNDER_REVIEW", label: "Compiled" },
+            { id: "UNDER_REVIEW", label: "Sent to Customer" },
             { id: "APPROVED", label: "Approved & Paid" },
             { id: "REJECTED", label: "Returned" },
             { id: "ALL", label: "All Reports" },
@@ -276,7 +276,7 @@ export default function AdminQaReportsPage() {
         <DynamicLoadingState variant="documents" count={3} />
       ) : reports.length === 0 ? (
         <div className="p-8 text-center text-xs text-[var(--text-muted)] rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)]">
-          No field reports found in the {statusFilter} queue.
+          No reports in this queue.
         </div>
       ) : (
         <div className="space-y-3.5">
@@ -304,11 +304,11 @@ export default function AdminQaReportsPage() {
                 </div>
 
                 <p className="text-xs text-[var(--text-muted)]">
-                  Operative:{" "}
+                  Agent:{" "}
                   <span className="font-mono font-bold text-[var(--primary)]">
                     {rpt.operativeCode}
                   </span>{" "}
-                  ({rpt.agentName || rpt.agentEmail}) · Agent Task Pay:{" "}
+                  ({rpt.agentName || rpt.agentEmail}) · Payout:{" "}
                   <strong className="text-[var(--text-heading)]">
                     {formatCurrency(rpt.agentPayoutNgn)}
                   </strong>{" "}
@@ -329,14 +329,14 @@ export default function AdminQaReportsPage() {
                     setInspectingReport(rpt);
                     setOfficialNotesInput(
                       rpt.officialNotes ||
-                        "Compiled and certified by Oversite Central Operations QA."
+                        "Reviewed and verified by Oversite QA."
                     );
                     setRejectionReasonInput("");
                   }}
                   className="px-3.5 py-2 rounded-xl bg-[var(--bg-secondary)] hover:bg-[var(--primary-light)] text-xs font-semibold text-[var(--text-heading)] border border-[var(--border-color)] flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Eye className="w-3.5 h-3.5 text-[var(--primary)]" />
-                  <span>Inspect & Compile</span>
+                  <span>Review Report</span>
                 </button>
 
                 {rpt.status !== "APPROVED" && (
@@ -346,7 +346,7 @@ export default function AdminQaReportsPage() {
                     className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>Approve & Credit {formatCurrency(rpt.agentPayoutNgn)}</span>
+                    <span>Approve &amp; Pay {formatCurrency(rpt.agentPayoutNgn)}</span>
                   </button>
                 )}
               </div>
@@ -363,10 +363,10 @@ export default function AdminQaReportsPage() {
               <div>
                 <h2 className="text-lg font-bold text-[var(--text-heading)] flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-[var(--primary)]" />
-                  <span>Field Report QA & Dossier Compiler</span>
+                  <span>Review Report</span>
                 </h2>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  {inspectingReport.taskTitle} · Operative{" "}
+                  {inspectingReport.taskTitle} · Agent{" "}
                   <strong className="font-mono text-[var(--primary)]">
                     {inspectingReport.operativeCode}
                   </strong>
@@ -392,7 +392,7 @@ export default function AdminQaReportsPage() {
               </div>
               <div>
                 <span className="text-[var(--primary)] font-semibold block">
-                  Agent Task Pay
+                  Agent Payout
                 </span>
                 <strong className="text-sm text-[var(--primary)]">
                   {formatCurrency(inspectingReport.agentPayoutNgn)}
@@ -409,7 +409,7 @@ export default function AdminQaReportsPage() {
             <div className="space-y-3 text-xs">
               <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-1.5">
                 <label className="font-bold text-[var(--text-heading)] uppercase tracking-wider text-[10px] block">
-                  Executive Summary (Editable by Admin)
+                  Summary
                 </label>
                 <textarea
                   rows={2}
@@ -421,7 +421,7 @@ export default function AdminQaReportsPage() {
 
               <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-1.5">
                 <label className="font-bold text-[var(--text-heading)] uppercase tracking-wider text-[10px] block">
-                  Detailed Field Findings (Editable by Admin)
+                  Findings
                 </label>
                 <textarea
                   rows={3}
@@ -434,7 +434,7 @@ export default function AdminQaReportsPage() {
               {Object.keys(editMeasurements).length > 0 && (
                 <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-2">
                   <span className="font-bold text-[var(--text-heading)] uppercase tracking-wider text-[10px] block">
-                    Submitted Structured Inputs (Editable by Admin)
+                    Submitted Details
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {Object.entries(editMeasurements).map(([k, v]) => (
@@ -498,10 +498,10 @@ export default function AdminQaReportsPage() {
               <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)]">
                 <div>
                   <span className="text-xs font-bold text-[var(--text-heading)] block">
-                    Official Watermarked PDF Preview
+                    Report PDF
                   </span>
                   <span className="text-[11px] text-[var(--text-muted)]">
-                    Ref: {inspectingReport.watermarkCode || "Pending Compilation"}
+                    Ref: {inspectingReport.watermarkCode || "Not generated yet"}
                   </span>
                 </div>
                 <a
@@ -510,7 +510,7 @@ export default function AdminQaReportsPage() {
                   rel="noopener noreferrer"
                   className="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-white text-xs font-semibold hover:opacity-90"
                 >
-                  Open PDF Preview
+                  Preview PDF
                 </a>
               </div>
 
@@ -518,7 +518,7 @@ export default function AdminQaReportsPage() {
                 inspectingReport.media.length > 0 && (
                   <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-2.5">
                     <span className="font-bold text-[var(--text-heading)] uppercase tracking-wider text-[10px] block">
-                      GPS-Tagged Field Media ({inspectingReport.media.length})
+                      Attached Photos &amp; Media ({inspectingReport.media.length})
                     </span>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                       {inspectingReport.media.map((m: any, idx: number) => {
@@ -553,10 +553,10 @@ export default function AdminQaReportsPage() {
                 )}
             </div>
 
-            {/* Official Dossier Compilation Form */}
+            {/* Report PDF Generation Form */}
             <div className="p-4 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--primary-border)] space-y-3">
               <label className="block text-xs font-bold text-[var(--primary)]">
-                Official Oversite QA Certification Notes (Stamped on Client Dossier)
+                QA Notes (Included on Customer PDF)
               </label>
               <textarea
                 rows={2}
@@ -572,18 +572,18 @@ export default function AdminQaReportsPage() {
               >
                 <Sparkles className="w-4 h-4" />
                 <span>
-                  Compile Official Watermarked Dossier (OVS-DOSS) & Release to Client
+                  Generate PDF &amp; Send to Customer
                 </span>
               </button>
             </div>
 
-            {/* Return for Revision or Direct Approve & Credit */}
+            {/* Return for Revision or Direct Approve & Pay */}
             <div className="p-4 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-color)] space-y-3">
               <input
                 type="text"
                 value={rejectionReasonInput}
                 onChange={(e) => setRejectionReasonInput(e.target.value)}
-                placeholder="Revision instructions if returning report to operative..."
+                placeholder="Notes if returning to agent for changes..."
                 className="w-full bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
               />
               <div className="flex items-center justify-between gap-2">
@@ -593,7 +593,7 @@ export default function AdminQaReportsPage() {
                   onClick={() => handleReject(inspectingReport)}
                   className="px-4 py-2 rounded-xl bg-red-500/15 text-red-600 dark:text-red-400 text-xs font-bold cursor-pointer"
                 >
-                  Return to Operative
+                  Request Changes
                 </button>
 
                 <button
@@ -604,7 +604,7 @@ export default function AdminQaReportsPage() {
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>
-                    Approve & Credit Operative ({formatCurrency(inspectingReport.agentPayoutNgn)})
+                    Approve &amp; Pay Agent ({formatCurrency(inspectingReport.agentPayoutNgn)})
                   </span>
                 </button>
               </div>

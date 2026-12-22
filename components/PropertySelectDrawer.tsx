@@ -34,7 +34,7 @@ export function PropertySelectDrawer({
   selectedPropertyId,
   onSelect,
   allowNone = true,
-  noneLabel = "None (No property link)",
+  noneLabel = "Don't link to a property",
   placeholder = "Select property",
   returnUrl,
   loading = false,
@@ -192,7 +192,7 @@ export function PropertySelectDrawer({
 
               {properties.length === 0 && !loading && (
                 <div className="py-6 text-center text-zinc-500 text-[13px]">
-                  No registered properties found yet.
+                  You haven&apos;t added any properties yet.
                 </div>
               )}
             </div>
@@ -204,7 +204,7 @@ export function PropertySelectDrawer({
                 className="inline-flex items-center gap-1.5 text-[#2BB44A] font-semibold text-[14px] hover:underline"
               >
                 <Plus className="w-4 h-4" />
-                <span>Register another property</span>
+                <span>{properties.length === 0 ? "Add a property" : "Add another property"}</span>
               </Link>
             </div>
           </div>

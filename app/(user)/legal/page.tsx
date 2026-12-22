@@ -272,7 +272,7 @@ export default function LegalAdvisoryPage() {
               Legal Advisory
             </h1>
             <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-              Verified NBA Counsel for title &amp; contract advisory
+              Consult a verified Nigerian Bar Association (NBA) lawyer
             </p>
           </div>
         </div>
@@ -292,7 +292,7 @@ export default function LegalAdvisoryPage() {
           {/* Field 1: Choose Type */}
           <div>
             <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
-              Choose type
+              Who is this consultation for?
             </label>
             <button
               id="legal-type-trigger"
@@ -307,7 +307,7 @@ export default function LegalAdvisoryPage() {
                     : "text-[var(--text-muted)]"
                 }`}
               >
-                {legalType || "Select type"}
+                {legalType || "Select option"}
               </span>
               <ChevronDown className="w-4 h-4 text-[var(--text-muted)] shrink-0 ml-2" />
             </button>
@@ -316,7 +316,7 @@ export default function LegalAdvisoryPage() {
           {/* Field 2: Legal Domain */}
           <div>
             <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
-              Legal domain
+              Area of law
             </label>
             <button
               id="legal-domain-trigger"
@@ -331,7 +331,7 @@ export default function LegalAdvisoryPage() {
                     : "text-[var(--text-muted)]"
                 }`}
               >
-                {legalDomain || "Choose legal domain"}
+                {legalDomain || "Select area of law"}
               </span>
               <ChevronDown className="w-4 h-4 text-[var(--text-muted)] shrink-0 ml-2" />
             </button>
@@ -340,7 +340,7 @@ export default function LegalAdvisoryPage() {
           {/* Field 3: Service Type */}
           <div>
             <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
-              Service type
+              What help do you need?
             </label>
             <button
               id="service-type-trigger"
@@ -355,7 +355,7 @@ export default function LegalAdvisoryPage() {
                     : "text-[var(--text-muted)]"
                 }`}
               >
-                {serviceType || "Choose service type"}
+                {serviceType || "Select service"}
               </span>
               <ChevronDown className="w-4 h-4 text-[var(--text-muted)] shrink-0 ml-2" />
             </button>
@@ -364,14 +364,14 @@ export default function LegalAdvisoryPage() {
           {/* Field 4: Summary of the matter */}
           <div>
             <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
-              Summary of the matter
+              Tell us about your legal matter
             </label>
             <textarea
               id="summary-matter-input"
               rows={4}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              placeholder="Provide a brief summary of your legal matter"
+              placeholder="Briefly explain the background, key dates, and questions you want the lawyer to address..."
               className="w-full bg-[var(--bg-card)] rounded-2xl p-4 text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] border border-[var(--border-color)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] focus:outline-none transition-colors shadow-xs resize-none"
             />
           </div>
@@ -379,7 +379,7 @@ export default function LegalAdvisoryPage() {
           {/* Field 5: Consultation date */}
           <div>
             <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
-              Consultation date*
+              Preferred consultation date &amp; time*
             </label>
             <div
               onClick={() => {
@@ -423,7 +423,7 @@ export default function LegalAdvisoryPage() {
           {/* Field 6: Add a file */}
           <div>
             <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
-              Add a file
+              Supporting document (optional)
             </label>
             <input
               type="file"
@@ -442,7 +442,7 @@ export default function LegalAdvisoryPage() {
                   <Upload className="w-5 h-5" />
                 </div>
                 <p className="text-[14px] font-semibold text-[var(--primary)]">
-                  Tap to upload file
+                  Tap to upload contract, deed, or notice
                 </p>
                 <p className="text-[11.5px] text-[var(--text-muted)] mt-1">
                   Supported formats: PDF, JPG, PNG (Max 5MB)
@@ -479,18 +479,18 @@ export default function LegalAdvisoryPage() {
           <div className="rounded-2xl bg-[var(--primary)]/10 border border-[var(--primary)]/20 p-4 flex items-start gap-3 mt-4">
             <Info className="w-5 h-5 text-[var(--primary)] shrink-0 mt-0.5" />
             <p className="text-[12px] text-[var(--text-heading)] leading-relaxed font-medium">
-              Every lawyer&apos;s NBA number is verified before matching. The advisory is saved to your Document Vault after the session.
+              We verify every lawyer&apos;s NBA enrollment before matching you. After your session, your written legal summary is saved to your Document Vault.
             </p>
           </div>
 
-          {/* ── Consent & Consent Section ── */}
+          {/* ── Declarations & Consent Section ── */}
           <div className="pt-6 border-t border-[var(--border-color)] space-y-4">
             <div>
               <h2 className="text-[17px] sm:text-[18px] font-bold text-[var(--text-heading)] tracking-tight">
-                Consent &amp; Consent
+                Declarations &amp; Consent
               </h2>
               <p className="text-[12.5px] sm:text-[13px] text-[var(--text-muted)] mt-1">
-                Please confirm each of the statutory and professional acknowledgments below.
+                Please review and confirm each statement below before continuing.
               </p>
             </div>
 
@@ -510,7 +510,7 @@ export default function LegalAdvisoryPage() {
                   {confirmAccurate && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
                 </div>
                 <p className="text-[13px] sm:text-[13.5px] text-[var(--text-heading)] leading-snug">
-                  Confirmation that the information provided is accurate and true to the best of my knowledge.*
+                  I confirm that the information I&apos;ve provided is accurate to the best of my knowledge.*
                 </p>
               </div>
 
@@ -529,7 +529,7 @@ export default function LegalAdvisoryPage() {
                   {confirmNoRelationship && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
                 </div>
                 <p className="text-[13px] sm:text-[13.5px] text-[var(--text-heading)] leading-snug">
-                  Acknowledgment that submitting this form does not create a lawyer–client relationship until an engagement letter is signed.*
+                  I understand that submitting this request does not create a formal lawyer-client relationship until an engagement letter is signed.*
                 </p>
               </div>
 
@@ -548,7 +548,7 @@ export default function LegalAdvisoryPage() {
                   {confirmConflictCheck && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
                 </div>
                 <p className="text-[13px] sm:text-[13.5px] text-[var(--text-heading)] leading-snug">
-                  Acknowledgment that the conflict check must clear before the matter is accepted.*
+                  I understand that the assigned lawyer must complete a conflict-of-interest check before accepting my matter.*
                 </p>
               </div>
 
@@ -569,7 +569,7 @@ export default function LegalAdvisoryPage() {
                     onClick={() => setConfirmNdpa((prev) => !prev)}
                     className="text-[13px] sm:text-[13.5px] text-[var(--text-heading)] leading-snug cursor-pointer"
                   >
-                    Data processing consent under the Nigeria Data Protection Act (NDPA) 2023, or GDPR if client is in the EU.*
+                    I consent to my data being processed for this consultation under the Nigeria Data Protection Act (NDPA) 2023 (and GDPR if you live in the UK or EU).*
                   </p>
                   <button
                     type="button"
@@ -585,14 +585,14 @@ export default function LegalAdvisoryPage() {
             {/* Signature Input */}
             <div className="pt-2">
               <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
-                Signature or typed legal name*
+                Your full legal name (digital signature)*
               </label>
               <input
                 id="digital-signature-input"
                 type="text"
                 value={signature}
                 onChange={(e) => setSignature(e.target.value)}
-                placeholder="Type your full legal name as digital signature"
+                placeholder="Type your full legal name"
                 className="w-full bg-[var(--bg-card)] rounded-2xl px-4 py-3.5 text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] border border-[var(--border-color)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] focus:outline-none transition-colors shadow-xs"
               />
             </div>
@@ -642,7 +642,7 @@ export default function LegalAdvisoryPage() {
               Service fee
             </span>
             <span className="text-[12px] font-semibold text-[var(--primary)] block mt-0.5">
-              Workload: 2 units
+              Includes document review
             </span>
           </div>
           <span className="text-[20px] font-bold text-[var(--text-heading)]">
@@ -657,7 +657,7 @@ export default function LegalAdvisoryPage() {
           onClick={handleReviewClick}
           className="w-full py-3.5 sm:py-4 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-[15px] sm:text-[16px] transition-all duration-200 shadow-md cursor-pointer active:scale-[0.98]"
         >
-          Review
+          Review request
         </button>
       </div>
 
@@ -675,7 +675,7 @@ export default function LegalAdvisoryPage() {
             <div className="w-12 h-1 rounded-full bg-[var(--border-color)] mx-auto mb-4 sm:hidden shrink-0" />
             <div className="flex items-center justify-between pb-3">
               <h2 className="text-[17px] font-bold text-[var(--text-heading)]">
-                Select Type
+                Who is this for?
               </h2>
               <button
                 type="button"
@@ -737,7 +737,7 @@ export default function LegalAdvisoryPage() {
             <div className="w-12 h-1 rounded-full bg-[var(--border-color)] mx-auto mb-4 sm:hidden shrink-0" />
             <div className="flex items-center justify-between pb-3">
               <h2 className="text-[17px] font-bold text-[var(--text-heading)]">
-                Select Legal Domain
+                Select Area of Law
               </h2>
               <button
                 type="button"
@@ -799,7 +799,7 @@ export default function LegalAdvisoryPage() {
             <div className="w-12 h-1 rounded-full bg-[var(--border-color)] mx-auto mb-4 sm:hidden shrink-0" />
             <div className="flex items-center justify-between pb-3">
               <h2 className="text-[17px] font-bold text-[var(--text-heading)]">
-                Select Service Type
+                What help do you need?
               </h2>
               <button
                 type="button"
@@ -873,16 +873,16 @@ export default function LegalAdvisoryPage() {
 
             <div className="py-4 space-y-3.5 text-[13px] text-[var(--text-muted)] leading-relaxed">
               <p>
-                <strong className="text-[var(--text-heading)]">1. Lawful Processing:</strong> In compliance with the Nigeria Data Protection Act (NDPA) 2023 and General Data Protection Regulation (GDPR) standards, personal and property data collected through this form is processed exclusively for professional legal consultation matching and conflict checks.
+                <strong className="text-[var(--text-heading)]">1. How We Use Your Data:</strong> Under the Nigeria Data Protection Act (NDPA) 2023 and GDPR standards, we use the personal and property details you share here solely to run conflict checks and match you with a qualified lawyer.
               </p>
               <p>
-                <strong className="text-[var(--text-heading)]">2. Confidentiality &amp; Privilege:</strong> All case summaries and attached title deeds or contracts remain strictly confidential and encrypted in transit and at rest.
+                <strong className="text-[var(--text-heading)]">2. Confidentiality:</strong> Your summary and any uploaded deeds, contracts, or notices are encrypted and kept strictly confidential.
               </p>
               <p>
-                <strong className="text-[var(--text-heading)]">3. Conflict Clearance:</strong> Transmitting this inquiry initiates a preliminary conflict clearance with verified NBA counsel. Submitting does not constitute formal attorney-client retainer until mutual engagement is executed.
+                <strong className="text-[var(--text-heading)]">3. Conflict Check:</strong> Submitting this request starts a conflict-of-interest check with a verified NBA lawyer. A formal lawyer-client retainer begins only after you both sign an engagement letter.
               </p>
               <p>
-                <strong className="text-[var(--text-heading)]">4. Data Subject Rights:</strong> You retain the statutory right to request rectification, access, or deletion of your legal inquiry records from your Document Vault at any time.
+                <strong className="text-[var(--text-heading)]">4. Your Rights:</strong> You can view, update, or request deletion of your consultation records from your Document Vault at any time.
               </p>
             </div>
 

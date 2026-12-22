@@ -114,7 +114,7 @@ function KycMediaPreview({
             Preview unavailable
           </p>
           <p className="text-[11px]">
-            The media object could not be loaded from storage.
+            This file couldn&apos;t be loaded.
           </p>
         </div>
       ) : isPdf ? (
@@ -729,8 +729,8 @@ export default function AdminUsersKycPage() {
     currentPage * PAGE_SIZE
   );
 
-  const activeLabel = roleTab === "AGENT" ? "Active Agents" : "Active Users";
-  const dormantLabel = roleTab === "AGENT" ? "Dormant Agents" : "Dormant Users";
+  const activeLabel = roleTab === "AGENT" ? "Active Agents" : "Active Customers";
+  const dormantLabel = roleTab === "AGENT" ? "Dormant Agents" : "Dormant Customers";
 
   // ─── FULL DETAIL VIEW (Matches Profile & KYC / Permissions Mockup) ───
   if (selectedUserId) {
@@ -870,7 +870,7 @@ export default function AdminUsersKycPage() {
                     <span className="px-2 py-0.5 rounded text-[10.5px] font-semibold bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-heading)]">
                       {userDetail.role === "AGENT"
                         ? getAgentTypeLabel(userDetail.agentProfile?.tier)
-                        : userDetail.userStats?.userType || "Individual Client"}
+                        : userDetail.userStats?.userType || "Customer"}
                     </span>
                     <span className={`px-2 py-0.5 rounded text-[10.5px] font-semibold ${kycBadgeClass}`}>
                       KYC {userDetail.kycStatus}
@@ -905,7 +905,7 @@ export default function AdminUsersKycPage() {
                 {/* Agent KPI Stats Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
                   <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-4">
-                    <p className="text-[11px] text-[var(--text-muted)]">Operative Rating</p>
+                    <p className="text-[11px] text-[var(--text-muted)]">Agent Rating</p>
                     <p className="text-xl font-bold text-[var(--text-heading)] mt-1">
                       {Number(userDetail.agentStats?.rating || 0).toFixed(1)}{" "}
                       <span className="text-xs font-medium text-amber-500">/ 5.0 ★</span>
@@ -1222,7 +1222,7 @@ export default function AdminUsersKycPage() {
                   </div>
                   <div>
                     <p className="text-[var(--text-muted)] mb-1">
-                      {userDetail.role === "AGENT" ? "Operative ID" : "Role"}
+                      {userDetail.role === "AGENT" ? "Agent ID" : "Role"}
                     </p>
                     <p className="font-semibold text-[var(--text-heading)] font-mono">
                       {userDetail.operativeCode || userDetail.role}
@@ -1331,7 +1331,7 @@ export default function AdminUsersKycPage() {
                   <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 space-y-4">
                     {!hasBank ? (
                       <p className="text-xs text-[var(--text-muted)]">
-                        Agent has not submitted payout bank account details yet.
+                        No payout bank account added yet.
                       </p>
                     ) : (
                       <>
@@ -1673,7 +1673,7 @@ export default function AdminUsersKycPage() {
                               bgCheckRaw?.status ||
                               (userDetail.consentSignedAt ? "SUBMITTED" : "pending"),
                             detailValue: hasBgConsent
-                              ? "Agent authorized Oversite Central Operations to conduct criminal & professional background verification."
+                              ? "Signed consent for criminal and professional background checks."
                               : null,
                             doc: null,
                             approvePayload: {
@@ -1945,7 +1945,7 @@ export default function AdminUsersKycPage() {
                         rows={3}
                         value={kycNoteInput}
                         onChange={(e) => setKycNoteInput(e.target.value)}
-                        placeholder="Enter compliance note or reason for rejection (visible on the agent's verification page and sent via notification)..."
+                        placeholder="Add a note or reason for rejection (sent to the agent)..."
                         className="w-full p-3 rounded-md bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-heading)] focus:outline-none focus:border-[var(--primary)]"
                       />
                     </div>
@@ -1971,10 +1971,10 @@ export default function AdminUsersKycPage() {
             <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <h2 className="text-sm font-bold text-[var(--text-heading)]">
-                  Operative Credibility &amp; 7-Day Matured Rating Score
+                  Agent Rating &amp; Reliability
                 </h2>
                 <p className="text-xs text-[var(--text-muted)] max-w-xl leading-relaxed">
-                  Reflects explicit client task ratings, 7-day post-completion uncontested good-standing credits (+5.0 ★), and client issue reports / disputes.
+                  Based on customer ratings, uncontested completed tasks after 7 days, and reported issues.
                 </p>
               </div>
               <div className="flex items-center gap-4 shrink-0">
@@ -1990,17 +1990,17 @@ export default function AdminUsersKycPage() {
               </div>
             </div>
 
-            {/* Client Ratings & Issue Reports Feed */}
+            {/* Ratings & Issue Reports Feed */}
             <div className="space-y-2.5">
               <h3 className="text-sm font-semibold text-[var(--text-heading)]">
-                Client Ratings, 7-Day Matured Credits &amp; Issue Reports (
+                Ratings &amp; Issue Reports (
                 {userDetail.ratingsAndReports?.length || 0})
               </h3>
               <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] divide-y divide-[var(--border-color)]">
                 {!userDetail.ratingsAndReports ||
                 userDetail.ratingsAndReports.length === 0 ? (
                   <div className="p-6 text-center text-xs text-[var(--text-muted)]">
-                    No client ratings, 7-day auto-verified credits, or issue reports recorded for this operative yet.
+                    No ratings or issue reports yet.
                   </div>
                 ) : (
                   userDetail.ratingsAndReports.map((item: any) => {
@@ -2025,10 +2025,10 @@ export default function AdminUsersKycPage() {
                               }`}
                             >
                               {item.kind === "ISSUE_REPORT"
-                                ? "CLIENT ISSUE REPORT"
+                                ? "ISSUE REPORT"
                                 : isAuto
-                                ? "7-DAY MATURED GOOD STANDING"
-                                : `CLIENT RATING · ${item.rating}/5 ★`}
+                                ? "COMPLETED IN GOOD STANDING"
+                                : `CUSTOMER RATING · ${item.rating}/5 ★`}
                             </span>
                             <span className="font-semibold text-[var(--text-heading)]">
                               {item.taskTitle}
@@ -2051,10 +2051,10 @@ export default function AdminUsersKycPage() {
               </div>
             </div>
 
-            {/* Admin Disciplinary Action, Revolving Probation & Specialist Escalation Form */}
+            {/* Admin Disciplinary Action & Escalation Form */}
             <div className="space-y-2.5">
               <h3 className="text-sm font-semibold text-[var(--text-heading)]">
-                Issue Warning, Revolving Probation, or Escalate to Specialist Admin
+                Disciplinary Action &amp; Escalation
               </h3>
               <form
                 onSubmit={async (e) => {
@@ -2097,12 +2097,12 @@ export default function AdminUsersKycPage() {
                     setDiscNote("");
                     showToast(
                       discActionType === "ISSUE_WARNING"
-                        ? "Official warning issued and sent to operative"
+                        ? "Warning sent to agent"
                         : discActionType === "REVOLVING_PROBATION"
-                        ? "Operative placed on revolving QA probation"
+                        ? "Agent placed on 14-day QA probation"
                         : discActionType === "ESCALATE_SPECIALIST"
                         ? `Escalated to ${discTargetDept}`
-                        : "Operative suspended pending investigation"
+                        : "Agent suspended pending investigation"
                     );
                   } catch (err: any) {
                     showToast(err.message || "Failed to record disciplinary action");
@@ -2124,23 +2124,23 @@ export default function AdminUsersKycPage() {
                       options={[
                         {
                           value: "ISSUE_WARNING",
-                          label: "Issue Official Warning to Operative",
-                          description: "Sends a formal compliance warning notification & email to the agent",
+                          label: "Send Official Warning",
+                          description: "Sends a formal compliance warning notification and email to the agent",
                         },
                         {
                           value: "REVOLVING_PROBATION",
-                          label: "Proceed to Revolving QA Action (14-Day Probation)",
-                          description: "Flags the agent for mandatory deliverable audit on their next 3 tasks",
+                          label: "14-Day QA Probation",
+                          description: "Flags the agent for mandatory review on their next 3 tasks",
                         },
                         {
                           value: "ESCALATE_SPECIALIST",
-                          label: "Escalate to Specialized Admin Desk",
-                          description: "Routes the case to Legal, Quality Control, or Senior Operations Admin",
+                          label: "Escalate to Specialist Team",
+                          description: "Routes the case to Legal, Quality Control, or Senior Operations",
                         },
                         {
                           value: "SUSPEND_OPERATIVE",
-                          label: "Suspend Operative Account Immediately",
-                          description: "Freezes task dispatch while under investigation",
+                          label: "Suspend Agent Account",
+                          description: "Pauses new task assignments during investigation",
                         },
                       ]}
                     />
@@ -2149,10 +2149,10 @@ export default function AdminUsersKycPage() {
                   {discActionType === "ESCALATE_SPECIALIST" && (
                     <div className="space-y-1.5">
                       <label className="text-xs font-medium text-[var(--text-heading)] block">
-                        Target Specialist Admin Desk
+                        Escalate To
                       </label>
                       <ResponsiveSelect
-                        label="Select Target Specialist Admin Desk"
+                        label="Escalate To"
                         value={discTargetDept}
                         onChange={(val) => setDiscTargetDept(val)}
                         options={[
@@ -2180,14 +2180,14 @@ export default function AdminUsersKycPage() {
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-[var(--text-heading)] block">
-                    Directive / Warning Message / Escalation Brief
+                    Notes / Warning Message
                   </label>
                   <textarea
                     rows={3}
                     required
                     value={discNote}
                     onChange={(e) => setDiscNote(e.target.value)}
-                    placeholder="Specify the task discrepancy, client report summary, required corrective action, or specialist escalation instructions..."
+                    placeholder="Describe the issue and any required next steps..."
                     className="w-full p-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)] focus:outline-none focus:border-[var(--primary)]"
                   />
                 </div>
@@ -2198,7 +2198,7 @@ export default function AdminUsersKycPage() {
                     disabled={savingDisc}
                     className="px-5 h-9 rounded-md bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
-                    {savingDisc ? "Processing..." : "Execute Action"}
+                    {savingDisc ? "Submitting..." : "Submit Action"}
                   </button>
                 </div>
               </form>
@@ -2280,10 +2280,10 @@ export default function AdminUsersKycPage() {
                 {userDetail.role === "AGENT" && (
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium text-[var(--text-heading)] block">
-                      Agent Type / Specialization (Admin Override)
+                      Agent Specialty
                     </label>
                     <ResponsiveSelect
-                      label="Agent Type / Specialization"
+                      label="Agent Specialty"
                       value={permTierInput}
                       onChange={(val) => setPermTierInput(val)}
                       options={CANONICAL_AGENT_TYPES.map((t) => ({
@@ -2293,9 +2293,7 @@ export default function AdminUsersKycPage() {
                       }))}
                     />
                     <p className="text-[11px] text-[var(--text-muted)]">
-                      Initially set from agent signup (locked for the agent).
-                      Override here if a role change is requested or after KYC
-                      review.
+                      Set during signup. Change here if needed after KYC review.
                     </p>
                   </div>
                 )}
@@ -2340,7 +2338,7 @@ export default function AdminUsersKycPage() {
                 : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
             }`}
           >
-            <span>Field Agents</span>
+            <span>Agents</span>
             <span
               className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                 roleTab === "AGENT"
@@ -2360,7 +2358,7 @@ export default function AdminUsersKycPage() {
                 : "text-[var(--text-muted)] hover:text-[var(--text-heading)]"
             }`}
           >
-            <span>End Users</span>
+            <span>Customers</span>
             <span
               className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                 roleTab === "USER"
@@ -2500,8 +2498,7 @@ export default function AdminUsersKycPage() {
         ) : paginatedUsers.length === 0 ? (
           <div className="p-10 text-center text-xs text-[var(--text-muted)]">
             No {activityTab.toLowerCase()}{" "}
-            {roleTab === "AGENT" ? "agents" : "users"} match your current search
-            or filter.
+            {roleTab === "AGENT" ? "agents" : "customers"} match your filters.
           </div>
         ) : (
           <>
@@ -2511,7 +2508,7 @@ export default function AdminUsersKycPage() {
                   <tr className="border-b border-[var(--border-color)] text-[11px] font-semibold text-[var(--text-muted)]">
                     <th className="py-3.5 px-6">Full Name</th>
                     <th className="py-3.5 px-4">
-                      {roleTab === "AGENT" ? "Operative ID" : "KYC Status"}
+                      {roleTab === "AGENT" ? "Agent ID" : "KYC Status"}
                     </th>
                     <th className="py-3.5 px-4">Phone Number</th>
                     <th className="py-3.5 px-4">Email</th>
@@ -2574,7 +2571,7 @@ export default function AdminUsersKycPage() {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[var(--text-muted)]">
-                      {roleTab === "AGENT" ? "Operative ID" : "KYC Status"}
+                      {roleTab === "AGENT" ? "Agent ID" : "KYC Status"}
                     </span>
                     <span className="font-medium text-[var(--text-heading)]">
                       {roleTab === "AGENT"

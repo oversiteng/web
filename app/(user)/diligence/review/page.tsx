@@ -63,10 +63,7 @@ export default function DueDiligenceOrderReviewPage() {
   }, [searchParams]);
 
   const tierId = draft?.tierId || "tier-2";
-  const taskTitle =
-    draft?.tierTitle && draft.tierTitle.includes("Tier 2")
-      ? "Tier 2 - Business & Vendor Inte"
-      : draft?.tierTitle || "Tier 2 - Business & Vendor Inte";
+  const taskTitle = draft?.tierTitle || "Tier 2 • Business & Vendor";
 
   const locationWhere =
     draft?.targetName && draft.targetName.trim().length > 0
@@ -74,7 +71,7 @@ export default function DueDiligenceOrderReviewPage() {
       : "Not specified";
 
   const timeWindow = draft?.tierTurnaround || "24–48 hrs";
-  const reportDelivery = "Document vault & email";
+  const reportDelivery = "Your Document Vault & email";
 
   // Exact fee calculation matching Figma screenshot (Service: ₦22,000, Database: ₦4,000, Charge: ₦100 -> Total: ₦26,100)
   const getPricing = (id: string) => {
@@ -151,15 +148,15 @@ export default function DueDiligenceOrderReviewPage() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h1 className="text-[17px] sm:text-[19px] font-bold text-[var(--text-heading)] tracking-tight">
-            Order review
+            Review your request
           </h1>
         </div>
 
-        {/* ── Card 1: Investigation Details Card ── */}
+        {/* ── Card 1: Verification Details Card ── */}
         <div className="rounded-[22px] bg-(--bg-card) border border-(--border-color) p-5 shadow-xs">
-          {/* Row 1: Task */}
+          {/* Row 1: Check level */}
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-(--text-muted)">Task</span>
+            <span className="text-(--text-muted)">Check level</span>
             <span className="font-semibold text-(--text-heading) text-right truncate max-w-[240px]">
               {taskTitle}
             </span>
@@ -167,9 +164,9 @@ export default function DueDiligenceOrderReviewPage() {
 
           <div className="border-b border-(--border-color) my-3.5" />
 
-          {/* Row 2: Where */}
+          {/* Row 2: Subject */}
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-(--text-muted)">Where</span>
+            <span className="text-(--text-muted)">Person / Business</span>
             <span className="font-semibold text-(--text-heading) text-right truncate max-w-[240px]">
               {locationWhere}
             </span>
@@ -177,9 +174,9 @@ export default function DueDiligenceOrderReviewPage() {
 
           <div className="border-b border-(--border-color) my-3.5" />
 
-          {/* Row 3: Time window */}
+          {/* Row 3: Turnaround */}
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-(--text-muted)">Time window</span>
+            <span className="text-(--text-muted)">Estimated turnaround</span>
             <span className="font-semibold text-(--text-heading) text-right">
               {timeWindow}
             </span>
@@ -187,9 +184,9 @@ export default function DueDiligenceOrderReviewPage() {
 
           <div className="border-b border-(--border-color) my-3.5" />
 
-          {/* Row 4: Report */}
+          {/* Row 4: Delivery */}
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-(--text-muted)">Report</span>
+            <span className="text-(--text-muted)">Delivery</span>
             <span className="font-semibold text-(--text-heading) text-right">
               {reportDelivery}
             </span>
@@ -239,14 +236,14 @@ export default function DueDiligenceOrderReviewPage() {
             </div>
 
             <h2 className="text-[18px] font-bold text-(--text-heading)">
-              Investigation Commissioned!
+              Due Diligence Request Sent
             </h2>
             <p className="text-[12.5px] text-(--text-muted) mt-2 leading-relaxed">
-              Your background investigation for{" "}
+              We&apos;ve received your request to verify{" "}
               <span className="font-semibold text-(--text-heading)">
                 {locationWhere}
-              </span>{" "}
-              has been confirmed and scheduled with our verification analysts.
+              </span>
+              . Our verification team has started working on your report.
             </p>
 
             <div className="mt-6 space-y-2">
@@ -254,7 +251,7 @@ export default function DueDiligenceOrderReviewPage() {
                 href="/dashboard/tasks"
                 className="w-full py-3.5 rounded-full bg-(--primary) hover:bg-(--primary-hover) text-white font-bold text-[14px] flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer active:scale-95"
               >
-                <span>Track Live Investigation</span>
+                <span>Track Your Request</span>
                 <ChevronRight className="w-4 h-4" />
               </Link>
               <button

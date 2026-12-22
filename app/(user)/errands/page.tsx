@@ -77,12 +77,12 @@ export default function QuickErrandsPage() {
         {/* ── Optional Property Link Selector ── */}
         <div className="mb-4">
           <PropertySelectDrawer
-            label="Property"
+            label="Link to a property (optional)"
             properties={properties}
             selectedPropertyId={selectedPropertyId}
             onSelect={(prop) => setSelectedPropertyId(prop?.id || "")}
             allowNone={true}
-            noneLabel="None (Standalone errand without property link)"
+            noneLabel="Not linked to a property"
             returnUrl="/errands"
             loading={loadingProps}
           />

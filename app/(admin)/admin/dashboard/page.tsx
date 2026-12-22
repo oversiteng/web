@@ -157,7 +157,7 @@ export default function AdminAnalyticsDashboard() {
             <p className="text-xs text-[var(--text-muted)] mt-1 flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-[var(--primary)]" />
               <span>
-                {isSuperAdmin ? "Executive Super Admin" : deptDef.label} ·{" "}
+                {isSuperAdmin ? "Super Admin" : deptDef.label} ·{" "}
                 {formattedDate}
               </span>
             </p>
@@ -168,7 +168,7 @@ export default function AdminAnalyticsDashboard() {
                 href="/admin/tasks"
                 className="px-3 py-1.5 rounded-md bg-[var(--primary)] text-white text-xs font-semibold hover:opacity-95 transition-opacity"
               >
-                Task Command
+                Tasks
               </Link>
             )}
             {hasAccess("communications") && (
@@ -194,7 +194,7 @@ export default function AdminAnalyticsDashboard() {
               className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-[var(--primary)]/50 p-4 transition-colors"
             >
               <p className="text-[11px] font-medium text-[var(--text-muted)]">
-                Total Client Users
+                Customers
               </p>
               <p className="text-2xl font-bold text-[var(--text-heading)] mt-1.5">
                 {(analytics as any)?.totalUsersCount ?? 0}
@@ -209,7 +209,7 @@ export default function AdminAnalyticsDashboard() {
               className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-[var(--primary)]/50 p-4 transition-colors"
             >
               <p className="text-[11px] font-medium text-[var(--text-muted)]">
-                Active &amp; Verified Agents
+                Verified Agents
               </p>
               <p className="text-2xl font-bold text-[var(--text-heading)] mt-1.5">
                 {analytics?.verifiedAgentsCount ?? 0}{" "}
@@ -258,7 +258,7 @@ export default function AdminAnalyticsDashboard() {
             {(isSuperAdmin || hasAccess("finance")) && (
               <div className="rounded-lg bg-[var(--primary)]/[0.08] border border-[var(--primary)]/15 p-5 flex flex-col justify-between">
                 <p className="text-xs font-medium text-[var(--text-muted)]">
-                  Gross Client Revenue
+                  Customer Revenue
                 </p>
                 <p className="text-2xl font-bold text-[var(--text-heading)] mt-3">
                   {formatCurrency(analytics?.totalClientRevenueNgn || 0)}
@@ -276,14 +276,14 @@ export default function AdminAnalyticsDashboard() {
             {(isSuperAdmin || hasAccess("finance") || hasAccess("tasks")) && (
               <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 flex flex-col justify-between">
                 <p className="text-xs font-medium text-[var(--text-muted)]">
-                  Net Platform Margin
+                  Net Margin
                 </p>
                 <p className="text-2xl font-bold text-[var(--text-heading)] mt-3">
                   {formatCurrency(analytics?.netPlatformMarginNgn || 0)}
                 </p>
                 <div className="mt-3 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
                   <span>
-                    Agent Pay:{" "}
+                    Agent Payouts:{" "}
                     <strong className="text-[var(--text-heading)]">
                       {formatCurrency(analytics?.totalAgentPayoutsNgn || 0)}
                     </strong>
@@ -302,7 +302,7 @@ export default function AdminAnalyticsDashboard() {
             {(isSuperAdmin || hasAccess("tasks") || hasAccess("reports")) && (
               <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 flex flex-col justify-between">
                 <p className="text-xs font-medium text-[var(--text-muted)]">
-                  Active Ground Tasks
+                  Active Tasks
                 </p>
                 <p className="text-2xl font-bold text-[var(--text-heading)] mt-3">
                   {analytics?.activeGroundTasks || 0}
@@ -326,7 +326,7 @@ export default function AdminAnalyticsDashboard() {
               hasAccess("chat")) && (
               <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 flex flex-col justify-between">
                 <p className="text-xs font-medium text-[var(--text-muted)]">
-                  Verified Field Operatives
+                  Verified Agents
                 </p>
                 <p className="text-2xl font-bold text-[var(--text-heading)] mt-3">
                   {analytics?.verifiedAgentsCount || 0}
@@ -352,7 +352,7 @@ export default function AdminAnalyticsDashboard() {
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div className="space-y-3">
                 <h2 className="text-sm font-bold text-[var(--text-heading)]">
-                  Platform &amp; Operations Metrics
+                  Activity Overview
                 </h2>
                 <div className="inline-flex rounded-md border border-[var(--border-color)] bg-[var(--bg-secondary)] p-0.5 text-xs">
                   {(
@@ -408,7 +408,7 @@ export default function AdminAnalyticsDashboard() {
                 >
                   <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
                     <span className="w-2 h-1.5 rounded-full bg-slate-400" />
-                    <span>Field Operatives</span>
+                    <span>Agents</span>
                   </div>
                   <p className="text-base font-bold text-[var(--text-heading)] mt-1">
                     {analytics?.verifiedAgentsCount || 0}
@@ -507,7 +507,7 @@ export default function AdminAnalyticsDashboard() {
                 <div className="absolute top-2 right-4 px-3 py-1.5 rounded-md bg-slate-900 text-white text-[11px] shadow-lg pointer-events-none">
                   <span className="font-bold">
                     {chartData[hoveredIdx].value}{" "}
-                    {chartTab === "TASKS" ? "Tasks" : "Operatives"}
+                    {chartTab === "TASKS" ? "Tasks" : "Agents"}
                   </span>{" "}
                   · {chartData[hoveredIdx].label}
                 </div>
@@ -530,7 +530,7 @@ export default function AdminAnalyticsDashboard() {
               >
                 <div>
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    Quoting &amp; Agent Pay
+                    Pending Quotes
                   </p>
                   <p className="text-base font-bold text-[var(--text-heading)] mt-0.5">
                     {analytics?.pendingQuotesCount || 0} Pending
@@ -564,10 +564,10 @@ export default function AdminAnalyticsDashboard() {
               >
                 <div>
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    QA Dossier Audits
+                    Reports Pending QA
                   </p>
                   <p className="text-base font-bold text-[var(--text-heading)] mt-0.5">
-                    {analytics?.pendingQaAudits || 0} Awaiting
+                    {analytics?.pendingQaAudits || 0} Pending
                   </p>
                 </div>
                 <FileCheck2 className="w-4 h-4 text-[var(--primary)]" />
@@ -584,7 +584,7 @@ export default function AdminAnalyticsDashboard() {
                     KYC Verification
                   </p>
                   <p className="text-base font-bold text-[var(--text-heading)] mt-0.5">
-                    {analytics?.pendingKycCount || 0} Unverified
+                    {analytics?.pendingKycCount || 0} Pending
                   </p>
                 </div>
                 <ShieldAlert className="w-4 h-4 text-[var(--primary)]" />
@@ -598,10 +598,10 @@ export default function AdminAnalyticsDashboard() {
               >
                 <div>
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    CRS Support
+                    Support
                   </p>
                   <p className="text-base font-bold text-[var(--text-heading)] mt-0.5">
-                    Live Helpdesk
+                    Helpdesk
                   </p>
                 </div>
                 <Headphones className="w-4 h-4 text-[var(--primary)]" />
@@ -632,7 +632,7 @@ export default function AdminAnalyticsDashboard() {
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-[var(--text-heading)] flex items-center gap-2">
                   <Activity className="w-4 h-4 text-[var(--primary)]" />
-                  <span>Live Task &amp; Dual-Price Stream</span>
+                  <span>Recent Tasks</span>
                 </h2>
                 {hasAccess("tasks") && (
                   <Link
@@ -674,7 +674,7 @@ export default function AdminAnalyticsDashboard() {
                           hasAccess("tasks") ||
                           hasAccess("finance")) && (
                           <span className="text-[11px] text-[var(--text-muted)]">
-                            Client:{" "}
+                            Customer:{" "}
                             <strong className="text-[var(--text-heading)]">
                               {formatCurrency(ev.clientPriceNgn)}
                             </strong>{" "}
@@ -696,13 +696,13 @@ export default function AdminAnalyticsDashboard() {
 
             <div className="p-5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] space-y-4">
               <h2 className="text-sm font-bold text-[var(--text-heading)]">
-                Service Module Utilization
+                Tasks by Service
               </h2>
 
               {!analytics?.moduleUtilization ||
               analytics.moduleUtilization.length === 0 ? (
                 <div className="py-6 text-center text-xs text-[var(--text-muted)]">
-                  No module breakdown available yet.
+                  No task data yet.
                 </div>
               ) : (
                 <div className="space-y-3 text-xs">

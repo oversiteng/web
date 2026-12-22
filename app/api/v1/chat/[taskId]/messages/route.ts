@@ -43,7 +43,7 @@ export const GET = withAuth<{ taskId: string }>(
             success: false,
             error: {
               code: "FORBIDDEN",
-              message: "You are not authorized to access this conversation thread.",
+              message: "You don't have access to this conversation.",
             },
           },
           { status: 403 }
@@ -74,7 +74,7 @@ export const GET = withAuth<{ taskId: string }>(
         return NextResponse.json<ApiResponse<TaskChat[]>>({
           success: true,
           data: [],
-          message: "Conversation will open once an accredited agent accepts this task.",
+          message: "Chat opens once an agent is assigned to this task.",
         });
       }
 
@@ -182,7 +182,7 @@ export const POST = withAuth<{ taskId: string }>(
             success: false,
             error: {
               code: "VALIDATION_ERROR",
-              message: "Message content or fileUrl is required",
+              message: "Enter a message or attach a file.",
             },
           },
           { status: 400 }
@@ -219,7 +219,7 @@ export const POST = withAuth<{ taskId: string }>(
             success: false,
             error: {
               code: "FORBIDDEN",
-              message: "You are not authorized to post messages in this task.",
+              message: "You don't have permission to message in this task.",
             },
           },
           { status: 403 }
@@ -236,7 +236,7 @@ export const POST = withAuth<{ taskId: string }>(
             error: {
               code: "AGENT_NOT_ASSIGNED",
               message:
-                "Conversation cannot be started until an accredited field agent accepts this task.",
+                "You can send messages once an agent is assigned to this task.",
             },
           },
           { status: 400 }
@@ -329,7 +329,7 @@ export const POST = withAuth<{ taskId: string }>(
         createdAt: newMessage.createdAt.toISOString(),
         deliveryStatus: isAutoApproved
           ? "Delivered"
-          : "Routed to Oversite Admin for review",
+          : "Sent",
       };
 
       // Hub-and-Spoke Strict Moderation Rule:
@@ -377,7 +377,7 @@ export const POST = withAuth<{ taskId: string }>(
           .catch((err) => console.error("[Admin Moderation Stream] Publish error:", err));
 
         // Notify Admins in-app that a new task message is awaiting review
-        const senderLabel = isOwner ? "Client" : isAssignedAgent ? "Operative" : "Participant";
+        const senderLabel = isOwner ? "Customer" : isAssignedAgent ? "Agent" : "User";
         const preview = textMessage
           ? textMessage.length > 100
             ? `${textMessage.slice(0, 97)}...`
@@ -385,11 +385,11 @@ export const POST = withAuth<{ taskId: string }>(
           : "Attachment";
         await notifyAdmins({
           type: "CHAT",
-          title: `New Task Message (${senderLabel}): ${task.title}`,
+          title: `New Message (${senderLabel}): ${task.title}`,
           body: preview,
           taskId,
           actionPath: `/admin/chat`,
-          ctaLabel: "Open Moderation Desk",
+          ctaLabel: "Review Message",
         });
       }
 
@@ -399,7 +399,7 @@ export const POST = withAuth<{ taskId: string }>(
           data: createdChat,
           message: isAutoApproved
             ? "Message delivered."
-            : "Message routed to Oversite Admin for review before delivery.",
+            : "Message sent.",
         },
         { status: 201 }
       );

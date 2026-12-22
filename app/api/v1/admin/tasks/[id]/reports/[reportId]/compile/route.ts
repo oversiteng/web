@@ -62,7 +62,7 @@ export const POST = withAuth<{ id: string; reportId: string }>(
             .toUpperCase();
 
       const pdfS3Key = `dossiers/${task.moduleType.toLowerCase()}/${taskId}/${reportId}-official.pdf`;
-      const notes = officialNotes || "Compiled and verified by Oversite Central Operations QA.";
+      const notes = officialNotes || "Reviewed and verified by Oversite.";
       const now = new Date();
 
       // Generate real watermarked PDF buffer and persist to S3
@@ -146,12 +146,12 @@ export const POST = withAuth<{ id: string; reportId: string }>(
         })
         .where(eq(tasks.id, taskId));
 
-      // Send institutional notification to User
+      // Send notification to User
       await db.insert(notifications).values({
         userId: task.userId,
         type: "TASK_UPDATE",
-        title: "Official Verified Dossier Ready",
-        body: `Central Operations has compiled and certified the official field dossier for "${task.title}". Tap to review and confirm satisfaction.`,
+        title: "Your Report Is Ready",
+        body: `Your verified report for "${task.title}" is ready to view.`,
         taskId: task.id,
       });
 
@@ -253,7 +253,7 @@ export const POST = withAuth<{ id: string; reportId: string }>(
               tl.expertReviews = [
                 {
                   id: `exp-${report.id.slice(0, 8)}`,
-                  headline: String(mData.headline || "Operations QA & Technical Review"),
+                  headline: String(mData.headline || "Unified Recommendation"),
                   rating: String(mData.rating || "9.6 / 10"),
                   summary: String(
                     quickAction === "EXPERT_REVIEW"
@@ -261,7 +261,7 @@ export const POST = withAuth<{ id: string; reportId: string }>(
                       : notes
                   ),
                   reviewer: String(
-                    mData.reviewer || "Oversite Central Operations QA"
+                    mData.reviewer || "Oversite Review Team"
                   ),
                   createdAt: isoNow,
                 },
@@ -343,7 +343,7 @@ export const POST = withAuth<{ id: string; reportId: string }>(
           taskStatus: "UNDER_REVIEW",
           mediaCount: media.length,
         },
-        message: "Report compiled into official Oversite dossier and released for user review.",
+        message: "Report published and shared with the customer.",
       });
     } catch (error) {
       return NextResponse.json(

@@ -55,20 +55,22 @@ export default function AgentMorePage() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const displayName = user?.name || user?.fullName || "Agent";
+  const rawName = (user?.name || user?.fullName || "").trim();
+  const cleanName = rawName && rawName.toLowerCase() !== "agent" ? rawName : "";
+  const displayName = cleanName || "You";
   const displayEmail = user?.email || "";
   const rawId = (user?.id || "12344").replace(/[^a-zA-Z0-9]/g, "");
   const agentIdCode = rawId.slice(-5).toUpperCase() || "12344";
-  const agentIdDisplay = `Agent #OS-${agentIdCode}`;
+  const agentIdDisplay = cleanName ? `${cleanName} · #OS-${agentIdCode}` : `#OS-${agentIdCode}`;
   const rating = user?.agentProfile?.rating ? parseFloat(user.agentProfile.rating).toFixed(1) : "0.0";
   const totalTasks = typeof user?.agentProfile?.totalTasks === "number" ? user.agentProfile.totalTasks : 0;
   const initials =
-    displayName
+    (cleanName || "OS")
       .split(" ")
       .map((p) => p[0])
       .join("")
       .slice(0, 2)
-      .toUpperCase() || "AG";
+      .toUpperCase() || "OS";
 
   const handleConfirmLogout = () => {
     setIsLogoutModalOpen(false);
@@ -92,7 +94,7 @@ export default function AgentMorePage() {
       }
 
       setIsDeleteModalOpen(false);
-      showToast("Account deactivated successfully.");
+      showToast("Your account has been deactivated.");
       setTimeout(() => {
         router.push("/register");
       }, 1000);
@@ -116,7 +118,7 @@ export default function AgentMorePage() {
         </div>
       )}
 
-      <AgentTopNav title="More" subtitle="Operative tools, credentials & settings" />
+      <AgentTopNav title="More" subtitle="Manage your profile, payouts, and verification" />
 
       {/* ── Agent Profile Card ── */}
       <Link
@@ -168,10 +170,10 @@ export default function AgentMorePage() {
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="text-[14px] sm:text-[15px] font-normal text-[var(--text-heading)]">
-              My Stats
+              Your Performance
             </h3>
             <p className="text-[12px] text-[var(--text-muted)] truncate">
-              Your standing and rating
+              Your rating, completed tasks, and tier
             </p>
           </div>
           <ChevronRight className="w-5 h-5 sm:w-6.5 h-6.5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors shrink-0" />
@@ -186,10 +188,10 @@ export default function AgentMorePage() {
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="text-[14px] sm:text-[15px] font-normal text-[var(--text-heading)]">
-              Settings
+              Account Settings
             </h3>
             <p className="text-[12px] text-[var(--text-muted)] truncate">
-              Update profile &amp; manage account
+              Edit your profile, notifications, and preferences
             </p>
           </div>
           <ChevronRight className="w-5 h-5 sm:w-6.5 h-6.5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors shrink-0" />
@@ -207,7 +209,7 @@ export default function AgentMorePage() {
               Verification
             </h3>
             <p className="text-[12px] text-[var(--text-muted)] truncate">
-              Vetting, documents, coverage
+              Your ID, guarantor, and credentials
             </p>
           </div>
           <span
@@ -221,7 +223,7 @@ export default function AgentMorePage() {
                 : "text-red-600 dark:text-red-400 bg-red-500/15 border-red-500/30"
             }`}
           >
-            {verifiedCount !== null ? `${verifiedCount}/6 Verified` : "Accreditation"}
+            {verifiedCount !== null ? `${verifiedCount}/6 Verified` : "Check status"}
           </span>
           <ChevronRight className="w-5 h-5 sm:w-6.5 h-6.5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors shrink-0" />
         </Link>
@@ -237,10 +239,10 @@ export default function AgentMorePage() {
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="text-[14px] sm:text-[15px] font-normal text-[var(--text-heading)]">
-              Bank &amp; Payouts
+              Payouts &amp; Bank
             </h3>
             <p className="text-[12px] text-[var(--text-muted)] truncate">
-              Accounts, withdrawal PIN, history
+              Your bank account, withdrawal PIN, and history
             </p>
           </div>
           <ChevronRight className="w-5 h-5 sm:w-6.5 h-6.5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors shrink-0" />
@@ -263,13 +265,13 @@ export default function AgentMorePage() {
               Security
             </h3>
             <p className="text-[12px] text-[var(--text-muted)] truncate">
-              Change password, 2FA &amp; PIN
+              Update your password and two-factor authentication
             </p>
           </div>
           <ChevronRight className="w-5 h-5 sm:w-6.5 h-6.5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors shrink-0" />
         </Link>
 
-        {/* Task Control Support */}
+        {/* Support */}
         <Link
           href="/support"
           className="flex items-center gap-3.5 p-3.5 hover:bg-[var(--bg-secondary)] transition-colors group cursor-pointer"
@@ -279,10 +281,10 @@ export default function AgentMorePage() {
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="text-[14px] sm:text-[15px] font-normal text-[var(--text-heading)]">
-              Support
+              Help &amp; Support
             </h3>
             <p className="text-[12px] text-[var(--text-muted)] truncate">
-              Chat support for quick response
+              Get help with a task, payout, or verification
             </p>
           </div>
           <ChevronRight className="w-5 h-5 sm:w-6.5 h-6.5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors shrink-0" />
@@ -297,10 +299,10 @@ export default function AgentMorePage() {
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="text-[14px] sm:text-[15px] font-normal text-[var(--text-heading)]">
-              About
+              About Oversite
             </h3>
             <p className="text-[12px] text-[var(--text-muted)] truncate">
-              Learn more about oversite
+              How Oversite works, terms, and privacy
             </p>
           </div>
           <ChevronRight className="w-5 h-5 sm:w-6.5 h-6.5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors shrink-0" />
@@ -336,7 +338,7 @@ export default function AgentMorePage() {
             <div className="text-center space-y-1">
               <h3 className="text-lg font-bold text-[var(--text-heading)]">Sign Out</h3>
               <p className="text-xs text-[var(--text-muted)]">
-                Are you sure you want to sign out of your operative account?
+                Are you sure you want to sign out?
               </p>
             </div>
             <div className="flex gap-2.5 pt-2">
@@ -369,7 +371,7 @@ export default function AgentMorePage() {
             <div className="text-center space-y-1">
               <h3 className="text-lg font-bold text-[var(--text-heading)]">Deactivate Account</h3>
               <p className="text-xs text-[var(--text-muted)]">
-                This will unpublish your operative badge and pause dispatch requests. You can reactivate anytime by logging back in.
+                This pauses new task offers until you sign back in.
               </p>
             </div>
             <div className="flex gap-2.5 pt-2">

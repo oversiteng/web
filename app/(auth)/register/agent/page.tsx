@@ -231,11 +231,11 @@ export default function AgentRegisterPage() {
             <MailCheck className="w-6 h-6" />
           </div>
           <h1 className="text-[24px] font-bold text-[var(--text-heading)] mb-1.5">
-            Verify Your Agent Email
+            Verify Your Email
           </h1>
           <p className="text-[13px] font-medium text-[var(--text-muted)] leading-relaxed">
-            Enter the 6-digit code sent to{" "}
-            <strong className="text-[var(--text-heading)]">{email.trim()}</strong> to activate your operative account.
+            Enter the 6-digit code we sent to{" "}
+            <strong className="text-[var(--text-heading)]">{email.trim()}</strong> to activate your agent account.
           </p>
         </div>
 
@@ -280,7 +280,7 @@ export default function AgentRegisterPage() {
             disabled={verifyingOtp}
             className="w-full py-2.5 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-semibold text-[13px] transition-all cursor-pointer disabled:opacity-50"
           >
-            {verifyingOtp ? "Verifying..." : "Verify Email & Open Agent Portal"}
+            {verifyingOtp ? "Verifying..." : "Verify & Continue"}
           </button>
 
           <div className="flex items-center justify-between text-xs pt-1">
@@ -317,10 +317,10 @@ export default function AgentRegisterPage() {
         </button>
         <div className="flex flex-col">
           <h1 className="text-[26px] font-bold text-[var(--text-heading)] mb-1.5">
-            Agent Sign Up
+            Become a Field Agent
           </h1>
           <p className="text-[13px] font-medium text-[var(--text-muted)] leading-relaxed">
-            Create an agent account to carry out verified field inspections and earn.
+            Complete on-site inspections, verifications, and errands in your area.
           </p>
         </div>
       </div>
@@ -377,7 +377,7 @@ export default function AgentRegisterPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. mailali@gmail.com"
+              placeholder="you@example.com"
               className="w-full py-2.5 px-3.5 bg-transparent text-[var(--text-heading)] placeholder:text-[#a0aab4] focus:outline-none text-xs font-medium"
               required
             />
@@ -444,7 +444,7 @@ export default function AgentRegisterPage() {
               maxLength={11}
               value={ninId}
               onChange={(e) => setNinId(e.target.value.replace(/\D/g, "").slice(0, 11))}
-              placeholder="11-digit NIN (pre-fills verification)"
+              placeholder="11-digit NIN"
               className="w-full py-2.5 px-3.5 bg-transparent text-[var(--text-heading)] placeholder:text-[#a0aab4] focus:outline-none text-xs font-medium tracking-wider"
               required
             />
@@ -552,9 +552,9 @@ export default function AgentRegisterPage() {
           </Link>
         </p>
         <p className="text-[12px] text-[var(--text-muted)]">
-          Looking to request property inspections?{" "}
+          Need a property inspected?{" "}
           <Link href="/register" className="font-bold text-[var(--primary)] hover:underline">
-            Sign up as a Client
+            Create a personal account
           </Link>
         </p>
       </div>

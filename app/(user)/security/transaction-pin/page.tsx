@@ -162,7 +162,7 @@ export default function ChangeTransactionPinPage() {
             setPin("");
           }
         } catch {
-          setErrorMessage("Network error verifying PIN. Please try again.");
+          setErrorMessage("Couldn't verify your PIN. Check your connection and try again.");
           setPin("");
         } finally {
           setIsSubmitting(false);
@@ -217,7 +217,7 @@ export default function ChangeTransactionPinPage() {
           setIsSubmitting(false);
           setStep("success");
         } catch {
-          setErrorMessage("Network error saving PIN. Please try again.");
+          setErrorMessage("Couldn't save your PIN. Check your connection and try again.");
           setPin("");
           setIsSubmitting(false);
         }
@@ -282,38 +282,38 @@ export default function ChangeTransactionPinPage() {
       case "loading":
         return {
           title: "Transaction PIN",
-          screenTitle: "Checking security status...",
-          subtitle: "Verifying your account PIN configuration",
+          screenTitle: "Loading...",
+          subtitle: "",
         };
       case "verify_current":
         return {
-          title: "Change transaction pin",
+          title: "Change transaction PIN",
           screenTitle: "Enter current PIN",
-          subtitle: "Enter your current 4-digit withdrawal PIN to continue",
+          subtitle: "Enter your current 4-digit PIN to continue",
         };
       case "forgot_otp":
         return {
-          title: "Reset transaction pin",
+          title: "Reset transaction PIN",
           screenTitle: "Enter verification code",
-          subtitle: "Enter the code sent to your registered email to reset your PIN",
+          subtitle: "Enter the 6-digit code sent to your email",
         };
       case "enter_new":
         return {
-          title: hasExistingPin ? "Change transaction pin" : "Set transaction pin",
+          title: hasExistingPin ? "Change transaction PIN" : "Set transaction PIN",
           screenTitle: hasExistingPin ? "Enter new PIN" : "Create transaction PIN",
-          subtitle: "Choose a 4-digit PIN for withdrawals and transactions",
+          subtitle: "Choose a 4-digit PIN to authorize transactions",
         };
       case "confirm_new":
         return {
-          title: hasExistingPin ? "Change transaction pin" : "Set transaction pin",
+          title: hasExistingPin ? "Change transaction PIN" : "Set transaction PIN",
           screenTitle: "Confirm new PIN",
-          subtitle: "Re-enter your 4-digit PIN to confirm",
+          subtitle: "Enter your new 4-digit PIN again",
         };
       case "success":
         return {
           title: "Success",
           screenTitle: hasExistingPin ? "Transaction PIN updated" : "Transaction PIN set",
-          subtitle: "Your withdrawal PIN has been configured successfully",
+          subtitle: "Your 4-digit PIN is now active",
         };
     }
   };
@@ -607,7 +607,7 @@ export default function ChangeTransactionPinPage() {
                 {hasExistingPin ? "Transaction PIN updated" : "Transaction PIN set"}
               </h2>
               <p className="text-xs text-[var(--text-muted)] mt-2 max-w-xs mx-auto leading-relaxed">
-                Your 4-digit withdrawal PIN is active and protects your payouts and sensitive actions.
+                Your 4-digit PIN is active and ready to use.
               </p>
             </div>
 

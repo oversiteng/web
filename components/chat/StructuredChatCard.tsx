@@ -119,10 +119,10 @@ export function StructuredChatCard({
 
   const actionLabel =
     role === "ADMIN"
-      ? "Inspect Full Report"
+      ? "Review Report"
       : isFinal
-        ? "View Report Details"
-        : "View Milestone Details";
+        ? "View Report"
+        : "View Milestone";
 
   const Icon = isFinal ? FileCheck2 : payload.cardType === "PROPERTY_INTEL_UPDATE" ? ShieldCheck : ListChecks;
 

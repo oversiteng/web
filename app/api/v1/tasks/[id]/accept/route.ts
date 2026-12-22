@@ -69,7 +69,7 @@ export const POST = withAuth<{ id: string }>(
             success: false,
             error: {
               code: "CONFLICT",
-              message: "This task has already been claimed or assigned to another operative.",
+              message: "This task has already been assigned to another agent.",
             },
           },
           { status: 409 }
@@ -108,7 +108,7 @@ export const POST = withAuth<{ id: string }>(
         userId: task.userId,
         type: "TASK_UPDATE",
         title: "Task In Progress",
-        body: `Oversite has initiated field execution for "${task.title}".`,
+        body: `An agent is now working on "${task.title}".`,
         taskId: task.id,
       });
 

@@ -43,8 +43,8 @@ export const POST = withAuth<{ id: string }>(
       const now = new Date();
       const nowIso = now.toISOString();
 
-      let chatTitle = "Property Intelligence Update";
-      let chatDetails = "A new property intelligence entry was published by Oversite.";
+      let chatTitle = "Property Update";
+      let chatDetails = "Oversite posted a new update for your property.";
 
       if (clearanceStatus) {
         timeline.clearanceStatus = String(clearanceStatus);
@@ -53,9 +53,9 @@ export const POST = withAuth<{ id: string }>(
       if (category === "SITE_SUMMARY" && entry) {
         const newItem = {
           id: `ss-${Date.now()}`,
-          agentName: entry.agentName || "Oversite Field Operative",
-          photoCountLabel: entry.photoCountLabel || "Geo-tagged evidence attached",
-          summary: entry.summary || "Field site inspection update recorded.",
+          agentName: entry.agentName || "Oversite Agent",
+          photoCountLabel: entry.photoCountLabel || "Photos attached",
+          summary: entry.summary || "Site inspection update recorded.",
           occupancy: entry.occupancy || "",
           fence: entry.fence || "",
           setback: entry.setback || "",
@@ -63,14 +63,14 @@ export const POST = withAuth<{ id: string }>(
           createdAt: nowIso,
         };
         timeline.siteSummaries = [newItem, ...(timeline.siteSummaries || [])];
-        chatTitle = "Latest Site Summary Updated";
+        chatTitle = "Site Summary Updated";
         chatDetails = newItem.summary;
       } else if (category === "WORD_ON_STREET" && entry) {
         const newItem = {
           id: `wos-${Date.now()}`,
-          headline: entry.headline || "Community & Neighbor Inquiries",
-          badge: entry.badge || "Intel Verified",
-          summary: entry.summary || "Community & neighbor inquiries recorded.",
+          headline: entry.headline || "Community & Neighbor Feedback",
+          badge: entry.badge || "Verified",
+          summary: entry.summary || "Community and neighbor feedback recorded.",
           confidenceScore: entry.confidenceScore || "",
           sourcesChecked: Number(entry.sourcesChecked || 0),
           createdAt: nowIso,
@@ -81,14 +81,14 @@ export const POST = withAuth<{ id: string }>(
       } else if (category === "EXPERT_REVIEW" && entry) {
         const newItem = {
           id: `er-${Date.now()}`,
-          headline: entry.headline || "Technical Review",
+          headline: entry.headline || "Expert Review",
           rating: entry.rating || "",
-          summary: entry.summary || "Technical review recorded.",
-          reviewer: entry.reviewer || "Oversite Technical Review Desk",
+          summary: entry.summary || "Expert review recorded.",
+          reviewer: entry.reviewer || "Oversite Review Team",
           createdAt: nowIso,
         };
         timeline.expertReviews = [newItem, ...(timeline.expertReviews || [])];
-        chatTitle = `Expert Review Report (${newItem.rating})`;
+        chatTitle = newItem.rating ? `Expert Review (${newItem.rating})` : "Expert Review";
         chatDetails = newItem.summary;
       } else if (category === "POLICY_UPDATE" && entry) {
         const formattedDate =
@@ -105,11 +105,11 @@ export const POST = withAuth<{ id: string }>(
           dateLabel: formattedDate,
           text:
             entry.text ||
-            "Statutory layout & physical planning compliance directive updated.",
+            "State planning and policy update recorded.",
           createdAt: nowIso,
         };
         timeline.policyUpdates = [newItem, ...(timeline.policyUpdates || [])];
-        chatTitle = "New State Policy Directive Published";
+        chatTitle = "State Policy Update";
         chatDetails = newItem.text;
       } else if (category === "LANDMARK" && entry) {
         const formattedAdded =
@@ -121,15 +121,15 @@ export const POST = withAuth<{ id: string }>(
           })}`;
         const newItem = {
           id: `lm-${Date.now()}`,
-          name: entry.name || "Verified Vicinity Landmark",
+          name: entry.name || "Nearby Landmark",
           distance: entry.distance || "1.0 km (3 mins)",
           feature:
-            entry.feature || "Verified vicinity transit & infrastructure node",
+            entry.feature || "Nearby landmark or infrastructure",
           addedLabel: formattedAdded,
           createdAt: nowIso,
         };
         timeline.landmarks = [newItem, ...(timeline.landmarks || [])];
-        chatTitle = `New Vicinity Landmark Verified: ${newItem.name}`;
+        chatTitle = `Nearby Landmark Added: ${newItem.name}`;
         chatDetails = `${newItem.distance} · ${newItem.feature}`;
       }
 
@@ -189,7 +189,7 @@ export const POST = withAuth<{ id: string }>(
       return NextResponse.json<ApiResponse<PropertyIntelTimeline>>({
         success: true,
         data: timeline,
-        message: "Property intelligence timeline updated (newest entry added at top).",
+        message: "Property timeline updated.",
       });
     } catch (error) {
       return NextResponse.json(

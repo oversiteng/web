@@ -100,7 +100,7 @@ export default function LegalOrderReviewPage() {
   const serviceType = draft?.serviceType || "Advice/opinion";
   const entityType = draft?.legalType || "Individual";
   const consentDateDisplay = draft?.consent?.consentDate;
-  const locationName = draft?.propertyTitle || "Remote consultation";
+  const locationName = draft?.propertyTitle || "Remote video/phone consultation";
   const timeWindow = formatTimeWindow(draft?.consultationDate);
   const workloadUnits = draft?.workloadUnits || 2;
   const serviceFee = workloadUnits * 11000;
@@ -178,14 +178,14 @@ export default function LegalOrderReviewPage() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h1 className="text-[17px] sm:text-[19px] font-bold text-[var(--text-heading)] tracking-tight">
-            Order review
+            Review your request
           </h1>
         </div>
 
         {/* Details Card */}
         <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs space-y-3.5">
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-[var(--text-muted)]">Task</span>
+            <span className="text-[var(--text-muted)]">Service</span>
             <span className="font-semibold text-[var(--text-heading)] text-right">
               Legal advisory · {serviceType}
             </span>
@@ -194,14 +194,14 @@ export default function LegalOrderReviewPage() {
           <div className="border-b border-[var(--border-color)]/60" />
 
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-[var(--text-muted)]">Workload Weight</span>
+            <span className="text-[var(--text-muted)]">Consultation scope</span>
             <span className="font-semibold text-[var(--primary)]">{workloadUnits} units</span>
           </div>
 
           <div className="border-b border-[var(--border-color)]/60" />
 
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-[var(--text-muted)]">Entity type</span>
+            <span className="text-[var(--text-muted)]">Booking as</span>
             <span className="font-semibold text-[var(--text-heading)] text-right">
               {entityType}
             </span>
@@ -210,7 +210,7 @@ export default function LegalOrderReviewPage() {
           <div className="border-b border-[var(--border-color)]/60" />
 
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-[var(--text-muted)]">Legal domain</span>
+            <span className="text-[var(--text-muted)]">Area of law</span>
             <span className="font-semibold text-[var(--text-heading)] text-right">
               {legalDomain}
             </span>
@@ -219,7 +219,7 @@ export default function LegalOrderReviewPage() {
           <div className="border-b border-[var(--border-color)]/60" />
 
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-[var(--text-muted)]">Service type</span>
+            <span className="text-[var(--text-muted)]">Help needed</span>
             <span className="font-semibold text-[var(--text-heading)] text-right truncate max-w-[220px]">
               {serviceType}
             </span>
@@ -232,7 +232,7 @@ export default function LegalOrderReviewPage() {
               <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
                 <span className="text-[var(--text-muted)] flex items-center gap-1.5">
                   <FileCheck className="w-4 h-4 text-[var(--primary)]" />
-                  Digital signature
+                  Signed by
                 </span>
                 <span suppressHydrationWarning className="font-semibold text-[var(--text-heading)] text-right">
                   {draft.consent.signature} {draft.consent.consentDate ? `(${draft.consent.consentDate})` : ""}
@@ -256,7 +256,7 @@ export default function LegalOrderReviewPage() {
           <div className="border-b border-[var(--border-color)]/60" />
 
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-[var(--text-muted)]">Where</span>
+            <span className="text-[var(--text-muted)]">Format / Property</span>
             <span className="font-semibold text-[var(--text-heading)] text-right truncate max-w-[220px]">
               {locationName}
             </span>
@@ -265,7 +265,7 @@ export default function LegalOrderReviewPage() {
           <div className="border-b border-[var(--border-color)]/60" />
 
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-[var(--text-muted)]">Time window</span>
+            <span className="text-[var(--text-muted)]">Preferred time</span>
             <span suppressHydrationWarning className="font-semibold text-[var(--text-heading)] text-right">
               {timeWindow}
             </span>
@@ -274,9 +274,9 @@ export default function LegalOrderReviewPage() {
           <div className="border-b border-[var(--border-color)]/60" />
 
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-[var(--text-muted)]">Report</span>
+            <span className="text-[var(--text-muted)]">Written summary</span>
             <span className="font-semibold text-[var(--text-heading)] text-right">
-              Document vault &amp; email
+              Your Document Vault &amp; email
             </span>
           </div>
         </div>
@@ -324,10 +324,10 @@ export default function LegalOrderReviewPage() {
             </div>
 
             <h2 className="text-[18px] font-bold text-[var(--text-heading)]">
-              Consultation Booked!
+              Consultation Requested
             </h2>
             <p className="text-[12.5px] text-[var(--text-muted)] mt-2 leading-relaxed">
-              Your consultation request is matched. Your accredited legal counsel will connect with you on <span className="font-semibold text-[var(--text-heading)]">{timeWindow}</span>.
+              We&apos;ve received your request and are matching you with a verified NBA lawyer for <span className="font-semibold text-[var(--text-heading)]">{timeWindow}</span>.
             </p>
 
             <div className="mt-6 space-y-2">
@@ -335,7 +335,7 @@ export default function LegalOrderReviewPage() {
                 href={`/dashboard/tasks${createdTaskId ? `?id=${createdTaskId}` : ""}`}
                 className="w-full py-3.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold text-[14px] flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer active:scale-95"
               >
-                <span>View Consultation Task</span>
+                <span>View Your Consultation</span>
                 <ChevronRight className="w-4 h-4" />
               </Link>
               <button

@@ -123,13 +123,13 @@ export default function SecurityPage() {
       });
       const json = await res.json();
       if (json.success) {
-        showToast("Session terminated successfully");
+        showToast("Device signed out");
         setSessions((prev) => prev.filter((s) => s.id !== sessionId));
       } else {
-        showToast(json.error?.message || "Failed to terminate session");
+        showToast(json.error?.message || "Couldn't sign out device. Please try again.");
       }
     } catch {
-      showToast("Failed to terminate session");
+      showToast("Couldn't sign out device. Please try again.");
     } finally {
       setTerminatingSessionId(null);
     }
@@ -146,11 +146,11 @@ export default function SecurityPage() {
       });
       const json = await res.json();
       if (json.success) {
-        showToast("All other sessions terminated");
+        showToast("Signed out of all other devices");
         setSessions((prev) => prev.filter((s) => s.isCurrent));
       }
     } catch {
-      showToast("Failed to terminate sessions");
+      showToast("Couldn't sign out other devices");
     }
   };
 
@@ -202,7 +202,7 @@ export default function SecurityPage() {
   const send2FAOtp = async () => {
     const email = user?.email?.trim();
     if (!email) {
-      setTwoFactorError("Unable to identify your account email. Please refresh and try again.");
+      setTwoFactorError("Couldn't find your email address. Refresh the page and try again.");
       return;
     }
     setIsSending2FACode(true);
@@ -220,7 +220,7 @@ export default function SecurityPage() {
         setTwoFactorTimer(60);
       }
     } catch {
-      setTwoFactorError("Network error while sending verification code.");
+      setTwoFactorError("Couldn't send code. Check your connection and try again.");
     } finally {
       setIsSending2FACode(false);
     }
@@ -250,7 +250,7 @@ export default function SecurityPage() {
     }
     const email = user?.email?.trim();
     if (!email) {
-      setTwoFactorError("Unable to identify your account email. Please refresh and try again.");
+      setTwoFactorError("Couldn't find your email address. Refresh the page and try again.");
       return;
     }
     setTwoFactorError(null);
@@ -418,7 +418,7 @@ export default function SecurityPage() {
               Change password
             </h2>
             <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
-              Update profile information
+              Update your account password
             </p>
           </div>
           <ChevronRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors" />
@@ -431,10 +431,10 @@ export default function SecurityPage() {
         >
           <div>
             <h2 className="text-[14px] sm:text-[15px] font-semibold text-[var(--text-heading)] group-hover:text-[var(--primary)] transition-colors">
-              Change transaction pin
+              Transaction PIN
             </h2>
             <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
-              Update or reset your withdrawal pin
+              Set or change your 4-digit PIN
             </p>
           </div>
           <ChevronRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors" />
@@ -447,7 +447,7 @@ export default function SecurityPage() {
               2-step authentication
             </h3>
             <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
-              Setup code verification
+              Require a verification code on new devices
             </p>
           </div>
           <SecuritySwitch
@@ -475,7 +475,7 @@ export default function SecurityPage() {
               NDPR data processing consent
             </h3>
             <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
-              Required to use OverSite&apos;s field network.
+              Required to request or carry out tasks on Oversite.
             </p>
           </div>
           <SecuritySwitch
@@ -489,10 +489,10 @@ export default function SecurityPage() {
       <div className="mt-8 mb-3 px-1 flex items-center justify-between">
         <div>
           <h2 className="text-[13.5px] font-semibold text-[var(--primary)]">
-            Active sessions
+            Active devices
           </h2>
           <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5">
-            Strict maximum 2 concurrent devices per account
+            Up to 2 devices signed in at once
           </p>
         </div>
         {sessions.length > 1 && (
@@ -501,7 +501,7 @@ export default function SecurityPage() {
             onClick={handleTerminateOtherSessions}
             className="text-[11.5px] font-bold text-red-500 hover:text-red-600 transition-colors cursor-pointer"
           >
-            Terminate other devices
+            Sign out other devices
           </button>
         )}
       </div>
@@ -515,7 +515,7 @@ export default function SecurityPage() {
           </div>
         ) : sessions.length === 0 ? (
           <div className="text-center py-6 text-xs text-[var(--text-muted)]">
-            No active session records found.
+            No active devices found.
           </div>
         ) : (
           <div className="space-y-3">
@@ -545,7 +545,7 @@ export default function SecurityPage() {
                           </span>
                         ) : (
                           <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-color)]">
-                            Remote device
+                            Other device
                           </span>
                         )}
                       </div>
@@ -576,14 +576,14 @@ export default function SecurityPage() {
                       disabled={terminatingSessionId === session.id}
                       onClick={() => handleTerminateSession(session.id)}
                       className="shrink-0 p-2 text-xs font-semibold text-red-500 hover:bg-red-500/10 rounded-xl transition-all cursor-pointer flex items-center gap-1"
-                      title="Terminate this session"
+                      title="Sign out this device"
                     >
                       {terminatingSessionId === session.id ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
                         <>
                           <LogOut className="w-4 h-4" />
-                          <span className="hidden sm:inline">Terminate</span>
+                          <span className="hidden sm:inline">Sign out</span>
                         </>
                       )}
                     </button>
@@ -596,7 +596,7 @@ export default function SecurityPage() {
 
         <div className="pt-2 border-t border-[var(--border-color)]/50">
           <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-            🛡️ <strong>Session Protection:</strong> Your account is protected by multi-device limit enforcement. A third login will automatically terminate your oldest session, and unrecognized logins trigger an instant security email.
+            You can stay signed in on up to 2 devices. Signing in on a 3rd device automatically signs out the oldest one.
           </p>
         </div>
       </div>
@@ -629,7 +629,7 @@ export default function SecurityPage() {
                       <h3 className="text-base font-bold text-[var(--text-heading)]">
                         2-Step Authentication
                       </h3>
-                      <p className="text-xs text-[var(--text-muted)]">Setup code verification</p>
+                      <p className="text-xs text-[var(--text-muted)]">Verify your email</p>
                     </div>
                   </div>
                   <button
@@ -646,9 +646,9 @@ export default function SecurityPage() {
                   <p className="text-xs text-[var(--text-muted)] leading-relaxed">
                     We sent a 6-digit confirmation code to{" "}
                     <span className="font-semibold text-[var(--text-heading)]">
-                      {user?.email || "your registered email"}
+                      {user?.email || "your email"}
                     </span>
-                    . Enter it below to activate 2-step verification.
+                    . Enter it below to turn on 2-step authentication.
                   </p>
 
                   {/* 6 Digit Input */}
@@ -850,15 +850,15 @@ export default function SecurityPage() {
 
             <div className="space-y-3 text-xs text-[var(--text-muted)] leading-relaxed max-h-[50vh] overflow-y-auto pr-1">
               <p>
-                In compliance with the Nigeria Data Protection Act (NDPA) and NDPR regulations, OverSite collects and processes operative data strictly for:
+                Under the Nigeria Data Protection Act (NDPA), Oversite processes your data only for:
               </p>
               <div className="p-3 rounded-2xl bg-[var(--bg-secondary)] space-y-2 text-[var(--text-heading)]">
-                <p>• <strong>Location &amp; Geofencing:</strong> Real-time GPS coordinates are verified only during active field inspection tasks.</p>
-                <p>• <strong>Identity &amp; KYC:</strong> National Identity Number (NIN) and government ID credentials to maintain platform trust.</p>
-                <p>• <strong>Payouts &amp; Banking:</strong> Encrypted disbursement details to process task earnings securely.</p>
+                <p>• <strong>Property &amp; Task Locations:</strong> Coordinates used to verify on-site inspections and task delivery.</p>
+                <p>• <strong>Identity Verification:</strong> ID details used to verify accounts and keep transactions secure.</p>
+                <p>• <strong>Payments &amp; Payouts:</strong> Encrypted payment details used to process transactions and payouts.</p>
               </div>
               <p>
-                Your personal and operational data is encrypted using industry standard protocols and is never sold to third-party advertisers.
+                Your data is encrypted and never sold to third parties.
               </p>
             </div>
 
@@ -897,7 +897,7 @@ export default function SecurityPage() {
                 Revoke NDPR Consent?
               </h3>
               <p className="text-xs text-[var(--text-muted)] mt-1.5 leading-relaxed">
-                Active NDPR consent is required to participate in OverSite&apos;s field verification network. Revoking consent will pause task offers.
+                NDPR consent is required to use Oversite services. Revoking consent will pause new tasks on your account.
               </p>
             </div>
             <div className="pt-2 space-y-2">

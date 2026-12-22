@@ -121,7 +121,7 @@ function ResetPasswordForm() {
           {/* 6-Digit Verification Code */}
           <div className="space-y-1">
             <label className="text-[11px] font-medium text-[var(--text-heading)] block">
-              6-Digit Reset Code (from email)
+              6-Digit Reset Code
             </label>
             <div className="bg-[var(--bg-card)] rounded-lg border border-[var(--border-color)] focus-within:border-[var(--primary)] transition-all">
               <input
@@ -224,7 +224,7 @@ function ResetPasswordForm() {
               onClick={() => router.push("/login")}
               className="w-full py-3 rounded-lg bg-[var(--primary)] text-white font-semibold text-sm active:scale-[0.99] transition-all hover:bg-[var(--primary-hover)] cursor-pointer"
             >
-              Continue to Login
+              Back to Sign In
             </button>
           </div>
         </div>

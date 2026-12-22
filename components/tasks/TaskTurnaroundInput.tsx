@@ -37,7 +37,7 @@ export function TaskTurnaroundInput({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <label className="text-xs font-semibold text-[var(--text-heading)]">
-          Expected Delivery Turnaround
+          Preferred Turnaround
         </label>
         <div className="inline-flex rounded-lg border border-[var(--border-color)] bg-[var(--bg-secondary)] p-0.5 text-[11px] font-semibold">
           <button
@@ -109,7 +109,7 @@ export function TaskTurnaroundInput({
       )}
 
       <p className="text-[11px] text-[var(--text-muted)]">
-        Default standard turnaround is <strong>{defaultHours} hours</strong>. You can keep the default or specify your preferred hours or target date.
+        Standard turnaround is <strong>{defaultHours} hours</strong>.
       </p>
     </div>
   );

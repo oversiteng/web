@@ -186,13 +186,13 @@ export default function ProjectReviewFormPage() {
             {/* Field 1b: Site Address / Location */}
             <div>
               <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
-                Project Site Location
+                Site address
               </label>
               <input
                 type="text"
                 value={siteLocation}
                 onChange={(e) => setSiteLocation(e.target.value)}
-                placeholder="Enter project site address, estate, or landmark"
+                placeholder="e.g. Plot 8, Orchid Road, Lekki"
                 className="w-full bg-[var(--bg-card)] rounded-[18px] px-4 py-3.5 text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] border border-[var(--border-color)] focus:border-[var(--primary)] focus:outline-none transition-all shadow-xs"
               />
             </div>
@@ -200,13 +200,13 @@ export default function ProjectReviewFormPage() {
             {/* Field 2: Describe Project */}
             <div>
               <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
-                Describe Project
+                Project overview
               </label>
               <textarea
                 rows={3}
                 value={describeProject}
                 onChange={(e) => setDescribeProject(e.target.value)}
-                placeholder="Provide overview of the project, site location, and current progress..."
+                placeholder="Tell us what you're building and what stage the work is currently at..."
                 className="w-full bg-[var(--bg-card)] rounded-[18px] p-4 text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] border border-[var(--border-color)] focus:border-[var(--primary)] focus:outline-none transition-all shadow-xs resize-none"
               />
             </div>
@@ -214,13 +214,13 @@ export default function ProjectReviewFormPage() {
             {/* Field 3: Key Outcomes of interest */}
             <div>
               <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
-                Key Outcomes of interest
+                What do you want us to focus on?
               </label>
               <textarea
                 rows={3}
                 value={keyOutcomes}
                 onChange={(e) => setKeyOutcomes(e.target.value)}
-                placeholder="e.g. Structural stability, quality of materials, plumbing/electrical compliance..."
+                placeholder="e.g. Concrete strength, iron rod spacing, block quality, plumbing and electrical work..."
                 className="w-full bg-[var(--bg-card)] rounded-[18px] p-4 text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] border border-[var(--border-color)] focus:border-[var(--primary)] focus:outline-none transition-all shadow-xs resize-none"
               />
             </div>
@@ -232,7 +232,7 @@ export default function ProjectReviewFormPage() {
                   Milestones
                 </h2>
                 <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
-                  Project Milestone vs Target date
+                  Add key build stages and target dates you want your supervisor to verify
                 </p>
               </div>
 
@@ -295,7 +295,7 @@ export default function ProjectReviewFormPage() {
                       : "text-[var(--text-muted)]"
                   }
                 >
-                  {reviewScope || "Select"}
+                  {reviewScope || "Select review scope"}
                 </span>
                 <ChevronDown className="w-5 h-5 text-[var(--text-muted)] shrink-0" />
               </button>
@@ -304,7 +304,7 @@ export default function ProjectReviewFormPage() {
             {/* Field 6: Supervisor Expertise */}
             <div>
               <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
-                Supervisor expertise
+                Preferred specialist
               </label>
               <button
                 type="button"
@@ -318,7 +318,7 @@ export default function ProjectReviewFormPage() {
                       : "text-[var(--text-muted)]"
                   }
                 >
-                  {supervisorExpertise || "Select"}
+                  {supervisorExpertise || "Select specialist"}
                 </span>
                 <ChevronDown className="w-5 h-5 text-[var(--text-muted)] shrink-0" />
               </button>
@@ -343,7 +343,7 @@ export default function ProjectReviewFormPage() {
             onClick={handleReview}
             className="w-full py-3.5 sm:py-4 rounded-full bg-[#85e19e] hover:bg-[#74d38e] active:scale-[0.98] text-zinc-950 font-bold text-[16px] transition-all shadow-md cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Review
+            Review request
           </button>
         </div>
       </div>
@@ -370,7 +370,7 @@ export default function ProjectReviewFormPage() {
                 Add a milestone
               </h3>
               <p className="text-[12.5px] text-[var(--text-muted)] mt-1">
-                The oversite manager verifies the progress against each one.
+                Your project supervisor will inspect and sign off on each stage.
               </p>
             </div>
 
@@ -548,7 +548,7 @@ export default function ProjectReviewFormPage() {
           >
             <div className="w-12 h-1 bg-[var(--border-color)] rounded-full mx-auto mb-4" />
             <h3 className="text-[18px] font-bold text-center text-[var(--text-heading)] mb-4">
-              Supervisor expertise
+              Select specialist
             </h3>
             <div className="divide-y divide-[var(--border-color)]">
               {SUPERVISOR_EXPERTISE.map((exp) => (

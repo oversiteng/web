@@ -109,9 +109,9 @@ function getRemainingTurnaround(offer: {
 
   if (remainingMs <= 0) {
     return {
-      badgeText: `Due now (${totalHours}h SLA)`,
-      detailValue: "Due Immediately",
-      detailSubtext: `${totalHours}h turnaround window elapsed`,
+      badgeText: "Due now",
+      detailValue: "Due now",
+      detailSubtext: `${totalHours}h deadline passed`,
       textColor,
       iconColor,
       pillClass,
@@ -122,7 +122,7 @@ function getRemainingTurnaround(offer: {
     return {
       badgeText: `${remainingHours}h left`,
       detailValue: `${remainingHours} ${remainingHours === 1 ? "Hour" : "Hours"} Left`,
-      detailSubtext: `Counted from task submission (${totalHours}h total)`,
+      detailSubtext: `${totalHours}h target window`,
       textColor,
       iconColor,
       pillClass,
@@ -136,7 +136,7 @@ function getRemainingTurnaround(offer: {
   return {
     badgeText: `${remainingHours}h left`,
     detailValue: formatted,
-    detailSubtext: `Counted from task submission (${totalHours}h total)`,
+    detailSubtext: `${totalHours}h target window`,
     textColor,
     iconColor,
     pillClass,
@@ -145,26 +145,26 @@ function getRemainingTurnaround(offer: {
 
 const AGENT_PROMO_SLIDES = [
   {
-    badge: "PRIORITY DISPATCH",
-    title: "Complete 6/6 Accreditation to Unlock High-Value Dossiers",
-    desc: "Fully verified operatives receive first-priority matching on Title Registry & Legal Liaison assignments.",
-    cta: "Verify Now",
+    badge: "VERIFICATION",
+    title: "Finish verification to unlock higher-paying tasks",
+    desc: "Complete all 6 verification steps to get priority access to higher-paying tasks.",
+    cta: "Complete Verification",
     href: "/agent/verification",
     image: "/assets/images/onboarding/onboard1.jpg",
   },
   {
-    badge: "FAST PAYOUTS",
-    title: "Instant Wallet Release Upon QA Verification",
-    desc: "Link your payout bank account and transaction PIN in Earnings for automated bank settlement.",
-    cta: "Manage Wallet",
+    badge: "PAYOUTS",
+    title: "Set up your bank account for fast payouts",
+    desc: "Add your Nigerian bank account and 4-digit PIN in Earnings so you can withdraw anytime.",
+    cta: "Set Up Payouts",
     href: "/agent/wallet",
     image: "/assets/images/onboarding/onboard2.jpg",
   },
   {
-    badge: "RELIABILITY SCORE",
-    title: "Maintain 95%+ SLA Reliability for Executive Retainers",
-    desc: "Accept assigned tasks within your 2-hour window and upload geo-tagged evidence on time.",
-    cta: "Open Queue",
+    badge: "ON-TIME BONUS",
+    title: "Respond on time to keep priority access",
+    desc: "Accept assigned tasks within 2 hours and submit your site photos before the deadline.",
+    cta: "View Queue",
     href: "/agent/queue",
     image: "/assets/images/onboarding/onboard3.jpg",
   },
@@ -480,7 +480,7 @@ export default function AgentDashboardPage() {
       });
       const json = await res.json();
       if (res.ok && json.success) {
-        showToast(`Task accepted: "${title}". Advancing to active tasks.`);
+        showToast(`Accepted "${title}". Moved to your active tasks.`);
         setQueueTasks((prev) => prev.filter((t) => t.id !== taskId));
         const accepted = queueTasks.find((t) => t.id === taskId);
         if (accepted) {
@@ -513,11 +513,11 @@ export default function AgentDashboardPage() {
       });
       const json = await res.json();
       if (res.ok && json.success) {
-        showToast("Assignment declined. Returned to matching pool.");
+        showToast("Task declined.");
         setQueueTasks((prev) => prev.filter((t) => t.id !== taskId));
         setSelectedOfferForDetail(null);
       } else {
-        showToast(json?.error?.message || "Could not decline assignment.");
+        showToast(json?.error?.message || "Could not decline task.");
       }
     } catch {
       showToast("Network error. Please try again.");
@@ -544,7 +544,7 @@ export default function AgentDashboardPage() {
       });
       const json = await res.json();
       if (res.ok && json.success) {
-        showToast("Application submitted to Central Operations!");
+        showToast("Application sent. We'll notify you once reviewed.");
         setSelectedOfferForDetail(null);
       } else {
         showToast(json?.error?.message || "Could not submit application.");
@@ -580,10 +580,10 @@ export default function AgentDashboardPage() {
             </div>
             <div className="text-xs text-[var(--text-body)] leading-snug">
               {kycData?.isFullyAccredited ? (
-                <span>Field Accreditation Verified (6/6 completed). Your account is fully active for priority field dispatch. </span>
+                <span>You&apos;re fully verified (6/6). You now get priority access to new tasks. </span>
               ) : (
                 <span>
-                  Accreditation in progress ({kycData?.submittedOrVerifiedCount || 0}/6 items completed). Ensure your NIN, passport photo, and address verifications are submitted to unlock priority dispatch.{" "}
+                  Verification in progress ({kycData?.submittedOrVerifiedCount || 0}/6 submitted). Complete your remaining steps to get priority access to tasks.{" "}
                 </span>
               )}
               <button
@@ -610,7 +610,7 @@ export default function AgentDashboardPage() {
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <h3 className="text-[var(--text-heading)] font-bold text-base">Schedule</h3>
+            <h3 className="text-[var(--text-heading)] font-bold text-base">Your Schedule</h3>
             {assignedTasks.length > 0 && (
               <button
                 type="button"
@@ -719,8 +719,14 @@ export default function AgentDashboardPage() {
                         activeScheduleItem.tasksForDay.length > 1
                           ? ` (+${activeScheduleItem.tasksForDay.length - 1} more)`
                           : ""
-                      } · Tap to inspect`
-                    : `No SLA deadlines scheduled for ${activeScheduleItem.day}`}
+                      } · View details`
+                    : `Nothing due ${
+                        activeScheduleItem.day === "Today"
+                          ? "today"
+                          : activeScheduleItem.day === "Tmrw"
+                          ? "tomorrow"
+                          : `on ${activeScheduleItem.day}`
+                      }`}
                 </span>
               </div>
               <ChevronRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] group-hover:translate-x-0.5 transition-all shrink-0" />
@@ -751,7 +757,7 @@ export default function AgentDashboardPage() {
             <div className="w-9 h-9 rounded-2xl bg-[var(--primary-light)] text-[var(--primary)] flex items-center justify-center shrink-0">
               <Wallet className="w-4 h-4" />
             </div>
-            <span className="text-[var(--text-muted)] text-xs font-semibold">Operative Available Balance</span>
+            <span className="text-[var(--text-muted)] text-xs font-semibold">Available Balance</span>
           </div>
           <Link
             href="/agent/wallet"
@@ -769,7 +775,7 @@ export default function AgentDashboardPage() {
         <div>
           <div className="inline-flex items-center gap-1.5 bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-body)] text-xs font-medium px-3 py-1.5 rounded-full">
             <Clock className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
-            <span>{formatCurrency(walletData.pendingClearanceNgn)} Pending Clearance</span>
+            <span>{formatCurrency(walletData.pendingClearanceNgn)} pending approval</span>
           </div>
         </div>
       </div>
@@ -784,14 +790,14 @@ export default function AgentDashboardPage() {
         >
           <div className="flex items-center gap-2 text-[var(--text-muted)] text-xs font-medium">
             <Calendar className="w-4 h-4 text-[var(--warning)]" />
-            <span>Assigned Tasks</span>
+            <span>My Active Tasks</span>
           </div>
           <div className="text-xl font-bold text-[var(--text-heading)]">
             {assignedTasks.length} {assignedTasks.length === 1 ? "Task" : "Tasks"}
           </div>
           <div className="flex items-center gap-1.5 text-xs text-[var(--warning)] font-medium">
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--warning)]" />
-            <span>{assignedTasks.length > 0 ? "Patrol active" : "Queue clear"}</span>
+            <span>{assignedTasks.length > 0 ? "In progress" : "None active"}</span>
           </div>
         </button>
 
@@ -803,25 +809,25 @@ export default function AgentDashboardPage() {
         >
           <div className="flex items-center gap-2 text-[var(--text-muted)] text-xs font-medium">
             <Inbox className="w-4 h-4 text-[var(--primary)]" />
-            <span>Live Queue</span>
+            <span>Available Tasks</span>
           </div>
           <div className="text-xl font-bold text-[var(--text-heading)]">
-            {queueTasks.length} {queueTasks.length === 1 ? "Offer" : "Offers"}
+            {queueTasks.length} {queueTasks.length === 1 ? "Task" : "Tasks"}
           </div>
           <div className="flex items-center gap-1.5 text-xs text-[var(--primary)] font-medium">
             <MapPin className="w-3.5 h-3.5 text-[var(--primary)] shrink-0" />
-            <span>Matching your corridor</span>
+            <span>In your coverage areas</span>
           </div>
         </button>
       </div>
 
-      {/* ── 6. Active Field Tasks (Horizontal Auto-Scrolling List) ── */}
+      {/* ── 6. Active Tasks (Horizontal Auto-Scrolling List) ── */}
       {assignedTasks.length > 0 && (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <h3 className="text-[var(--text-heading)] font-bold text-base">
-                Active Field Tasks
+                Active Tasks
               </h3>
               <span className="px-2 py-0.5 rounded-md bg-[var(--bg-secondary)] text-[var(--text-heading)] text-[11px] font-bold">
                 {assignedTasks.length}
@@ -882,13 +888,13 @@ export default function AgentDashboardPage() {
                 <p className="text-xs text-[var(--text-muted)] flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                   <span className="truncate">
-                    {taskItem.locationAddress || "Site location coordinates verified"}
+                    {taskItem.locationAddress || "Address in task brief"}
                   </span>
                 </p>
 
                 <div className="pt-2.5 border-t border-[var(--border-color)]/60 flex items-center justify-between gap-2">
                   <span className="text-base font-bold text-[var(--primary)]">
-                    {taskItem.priceNgn ? formatCurrency(taskItem.priceNgn) : "Quote assigned"}
+                    {taskItem.priceNgn ? formatCurrency(taskItem.priceNgn) : "Payout set"}
                   </span>
                   <div className="flex items-center gap-2">
                     <button
@@ -900,7 +906,7 @@ export default function AgentDashboardPage() {
                       className="bg-[var(--bg-secondary)] hover:bg-[var(--border-color)]/40 text-[var(--text-body)] text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
                     >
                       <MessageSquare className="w-3.5 h-3.5 text-[var(--primary)]" />
-                      <span>Remark</span>
+                      <span>Add Note</span>
                     </button>
                     <Link
                       href={`/agent/tasks/${taskItem.id}`}
@@ -942,10 +948,10 @@ export default function AgentDashboardPage() {
         </div>
       )}
 
-      {/* ── 7. New Incoming Offers (Queue Radar) ── */}
+      {/* ── 7. Available Tasks ── */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <h3 className="text-[var(--text-heading)] font-bold text-base">New offers</h3>
+          <h3 className="text-[var(--text-heading)] font-bold text-base">Available Tasks</h3>
           <button
             type="button"
             onClick={() => setIsOffersListDrawerOpen(true)}
@@ -958,8 +964,8 @@ export default function AgentDashboardPage() {
         {queueTasks.length === 0 ? (
           <div className="bg-[var(--bg-card)] border border-[var(--border-color)]/60 rounded-[24px] p-6 text-center text-xs text-[var(--text-muted)] shadow-[0_0_10px_rgba(0,0,0,0.03)] space-y-1">
             <CheckCircle2 className="w-6 h-6 text-[var(--primary)] mx-auto mb-2 opacity-80" />
-            <p className="font-semibold text-[var(--text-heading)]">No pending offers in your corridor</p>
-            <p>Keep your status Online. New tasks appear in real time.</p>
+            <p className="font-semibold text-[var(--text-heading)]">No open tasks in your area right now</p>
+            <p>Stay online to get notified as soon as a new task is posted.</p>
           </div>
         ) : (
           queueTasks.slice(0, 3).map((offer) => {
@@ -979,11 +985,11 @@ export default function AgentDashboardPage() {
                       className={`text-xs px-2.5 py-0.5 rounded-md flex items-center gap-1 font-semibold ${turnaround.pillClass}`}
                     >
                       <Clock className={`w-3.5 h-3.5 shrink-0 ${turnaround.iconColor}`} />
-                      <span>Turnaround: {turnaround.badgeText}</span>
+                      <span>{turnaround.badgeText}</span>
                     </span>
                   </div>
                   <span className="text-[11px] text-[var(--text-muted)] font-medium">
-                    {offer.agentId ? "Assigned to You" : "Open Pool"}
+                    {offer.agentId ? "Assigned to You" : "Open Task"}
                   </span>
                 </div>
                 <h4 className="text-[var(--text-heading)] font-bold text-base leading-snug group-hover:text-[var(--primary)] transition-colors">
@@ -992,13 +998,13 @@ export default function AgentDashboardPage() {
                 <p className="text-xs text-[var(--text-muted)] flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                   <span className="truncate font-medium text-[var(--text-heading)]">
-                    {offer.locationAddress || "Coverage LGA Verified"}
+                    {offer.locationAddress || "Address in task brief"}
                   </span>
                 </p>
                 <div className="flex items-center justify-between pt-2.5 border-t border-[var(--border-color)]">
                   <div>
                     <span className="block text-[11px] text-[var(--text-muted)]">
-                      Payout
+                      Your Payout
                     </span>
                     <span className="text-base font-bold text-[var(--primary)]">
                       {formatCurrency(Number(offer.agentPayoutNgn ?? offer.priceNgn ?? 10000))}
@@ -1050,10 +1056,10 @@ export default function AgentDashboardPage() {
                   <div>
                     <h3 className={`text-base sm:text-lg font-bold flex items-center gap-2 ${activeTheme.text}`}>
                       <Calendar className={`w-5 h-5 ${activeTheme.iconColor}`} />
-                      <span>Task · {activeScheduleItem.day} ({activeScheduleItem.date})</span>
+                      <span>Schedule · {activeScheduleItem.day} ({activeScheduleItem.date})</span>
                     </h3>
                     <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                      {activeTheme.name} SLA priority level
+                      Tasks due on this day
                     </p>
                   </div>
                   <button
@@ -1073,8 +1079,8 @@ export default function AgentDashboardPage() {
               {activeScheduleItem.tasksForDay.length === 0 ? (
                 <div className="p-6 text-center text-xs text-[var(--text-muted)] space-y-2 bg-[var(--bg-secondary)] rounded-2xl border border-[var(--border-color)]">
                   <CheckCircle2 className="w-7 h-7 text-[var(--primary)] mx-auto opacity-80" />
-                  <p className="font-semibold text-sm text-[var(--text-heading)]">No deadlines on this date</p>
-                  <p>You have no pending SLA commitments scheduled for {activeScheduleItem.day}.</p>
+                  <p className="font-semibold text-sm text-[var(--text-heading)]">No tasks due</p>
+                  <p>You don&apos;t have any tasks due on {activeScheduleItem.day}.</p>
                   <div className="pt-2">
                     <button
                       type="button"
@@ -1113,7 +1119,7 @@ export default function AgentDashboardPage() {
                       </h4>
                       <p className="text-xs text-[var(--text-muted)] flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">{task.locationAddress || "Verified Location Coordinates"}</span>
+                        <span className="truncate">{task.locationAddress || "Address in task brief"}</span>
                       </p>
                       <div className="flex items-center justify-between pt-2 border-t border-[var(--border-color)]/70">
                         <span className="text-[11px] font-medium text-[var(--text-muted)] flex items-center gap-1">
@@ -1157,7 +1163,7 @@ export default function AgentDashboardPage() {
                   {getModuleName(selectedOfferForDetail.moduleType)}
                 </span>
                 <span className="bg-[var(--bg-secondary)] text-[var(--text-muted)] border border-[var(--border-color)] text-[11px] px-2.5 py-1 rounded-md font-medium">
-                  {selectedOfferForDetail.agentId ? "Assigned to You" : "Open Pool"}
+                  {selectedOfferForDetail.agentId ? "Assigned to You" : "Open Task"}
                 </span>
               </div>
               <button
@@ -1186,7 +1192,7 @@ export default function AgentDashboardPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-xl p-3.5 flex flex-col justify-between">
                     <span className="text-xs text-[var(--text-muted)] font-medium">
-                      Payout
+                      Your Payout
                     </span>
                     <span className="text-2xl font-bold text-[var(--primary)] mt-1">
                       {formatCurrency(
@@ -1198,14 +1204,14 @@ export default function AgentDashboardPage() {
                       )}
                     </span>
                     <span className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                      Released to wallet upon QA approval
+                      Paid to your wallet once approved
                     </span>
                   </div>
 
                   <div className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-xl p-3.5 flex flex-col justify-between">
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-[var(--text-muted)] font-medium">
-                        Target Turnaround
+                        Deadline
                       </span>
                       <Clock className={`w-3.5 h-3.5 ${turnaround.iconColor}`} />
                     </div>
@@ -1228,7 +1234,7 @@ export default function AgentDashboardPage() {
                   <span>Location:</span>
                 </span>
                 <span className="font-semibold text-[var(--text-heading)] text-right break-words">
-                  {selectedOfferForDetail.locationAddress || "Coverage LGA Verified"}
+                  {selectedOfferForDetail.locationAddress || "Address in task brief"}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border-color)]">
@@ -1248,7 +1254,7 @@ export default function AgentDashboardPage() {
               <p className="text-xs text-[var(--text-muted)] leading-relaxed">
                 {selectedOfferForDetail.executionBlueprint?.operationalBrief ||
                   selectedOfferForDetail.description ||
-                  "Conduct an accredited physical site visit, verify all boundary and compliance parameters, and upload geo-tagged photo evidence."}
+                  "Visit the site, verify the details requested below, and upload clear photos."}
               </p>
             </div>
 
@@ -1319,7 +1325,7 @@ export default function AgentDashboardPage() {
                   rows={2}
                   value={declineReasonText}
                   onChange={(e) => setDeclineReasonText(e.target.value)}
-                  placeholder="State scheduling conflict or corridor distance..."
+                  placeholder="Let us know why you can't take this task (e.g. schedule conflict, too far)..."
                   className="w-full p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-heading)] focus:outline-none focus:border-[var(--primary)]"
                 />
                 <div className="flex justify-end gap-2">
@@ -1346,44 +1352,44 @@ export default function AgentDashboardPage() {
               <div className="p-4 rounded-xl bg-[var(--bg-secondary)]/80 space-y-3.5">
                 <div className="space-y-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-heading)]">
-                    Assignment Terms &amp; Conditions
+                    Before You Apply
                   </p>
                   <ul className="space-y-2 text-[12.5px] text-[var(--text-body)] leading-relaxed">
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[var(--primary)] shrink-0 mt-0.5" />
-                      <span>All submitted photos, findings, and data must be authentic, unedited, and collected directly for this task.</span>
+                      <span>Upload original, unedited photos and accurate findings from the site.</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[var(--primary)] shrink-0 mt-0.5" />
-                      <span>Complete required stages within the target turnaround window and send updates as needed.</span>
+                      <span>Complete the task before the deadline and send updates if delayed.</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[var(--primary)] shrink-0 mt-0.5" />
-                      <span>Keep all client and property details confidential; communicate strictly through Oversite.</span>
+                      <span>Keep client and property details private—communicate only on Oversite.</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[var(--primary)] shrink-0 mt-0.5" />
-                      <span>Payout is released to your wallet once deliverables pass Oversite QA review.</span>
+                      <span>Your payout moves to your wallet as soon as your report is approved.</span>
                     </li>
                   </ul>
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="block text-xs font-semibold text-[var(--text-heading)]">
-                    Note to Operations{" "}
+                    Your Note{" "}
                     <span className="font-normal text-[var(--text-muted)]">(Optional)</span>
                   </label>
                   <textarea
                     rows={2}
                     value={applyPitchText}
                     onChange={(e) => setApplyPitchText(e.target.value)}
-                    placeholder="Share your proximity, availability, or any relevant note..."
+                    placeholder="Mention how close you are or when you can start..."
                     className="w-full px-3 py-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-[13px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)] resize-none"
                   />
                 </div>
 
                 <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed">
-                  By applying, you confirm that you have read and agree to the Assignment Terms &amp; Conditions above.
+                  By applying, you agree to the terms above.
                 </p>
 
                 <div className="flex items-center gap-2 pt-0.5">
@@ -1400,7 +1406,7 @@ export default function AgentDashboardPage() {
                     onClick={() => handleApplyTask(selectedOfferForDetail.id)}
                     className="flex-[1.5] py-2.5 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
                   >
-                    {respondSubmitting ? "Submitting..." : "Agree & Submit Application"}
+                    {respondSubmitting ? "Submitting..." : "Agree & Apply"}
                   </button>
                 </div>
               </div>
@@ -1474,10 +1480,10 @@ export default function AgentDashboardPage() {
               <div>
                 <h3 className="text-base sm:text-lg font-bold text-[var(--text-heading)] flex items-center gap-2">
                   <Inbox className="w-5 h-5 text-[var(--primary)]" />
-                  <span>Available Radar Offers ({queueTasks.length})</span>
+                  <span>Available Tasks ({queueTasks.length})</span>
                 </h3>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  Tasks in your active coverage zone ready for claim
+                  Open tasks matching your coverage areas
                 </p>
               </div>
               <button
@@ -1495,8 +1501,8 @@ export default function AgentDashboardPage() {
               {queueTasks.length === 0 ? (
                 <div className="p-6 text-center text-xs text-[var(--text-muted)] space-y-2 bg-[var(--bg-secondary)] rounded-2xl border border-[var(--border-color)]">
                   <CheckCircle2 className="w-7 h-7 text-[var(--primary)] mx-auto opacity-80" />
-                  <p className="font-semibold text-sm text-[var(--text-heading)]">No pending offers</p>
-                  <p>Keep your status Online. New dispatch offers will appear in real time.</p>
+                  <p className="font-semibold text-sm text-[var(--text-heading)]">No available tasks right now</p>
+                  <p>Stay online—new tasks in your coverage areas will show up here.</p>
                 </div>
               ) : (
                 queueTasks.map((offer) => {
@@ -1532,7 +1538,7 @@ export default function AgentDashboardPage() {
                       <p className="text-xs text-[var(--text-muted)] flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]" />
                         <span className="truncate">
-                          {offer.locationAddress || "Coverage LGA Verified"}
+                          {offer.locationAddress || "Address in task brief"}
                         </span>
                       </p>
                       <div className="flex items-center justify-between pt-2 border-t border-[var(--border-color)]/70">
@@ -1564,7 +1570,7 @@ export default function AgentDashboardPage() {
                 onClick={() => setIsOffersListDrawerOpen(false)}
                 className="w-full py-3 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-heading)] flex items-center justify-center gap-2 hover:border-[var(--primary-border)] transition-colors"
               >
-                <span>Open Dedicated Queue Workspace</span>
+                <span>Go to Task Queue</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -1572,7 +1578,7 @@ export default function AgentDashboardPage() {
         </div>
       )}
 
-      {/* ── 4. Compliance / Accreditation Drawer / Modal ── */}
+      {/* ── 4. Verification Drawer / Modal ── */}
       {showComplianceModal && (
         <div
           className="fixed inset-0 z-[80] bg-black/60 dark:bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -1591,8 +1597,8 @@ export default function AgentDashboardPage() {
                   <Shield className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[var(--text-heading)]">Field Accreditation</h3>
-                  <p className="text-xs text-[var(--text-muted)]">Verification checklist & compliance</p>
+                  <h3 className="text-base font-bold text-[var(--text-heading)]">Your Verification</h3>
+                  <p className="text-xs text-[var(--text-muted)]">Complete all 6 steps for priority task access</p>
                 </div>
               </div>
               <button
@@ -1655,14 +1661,14 @@ export default function AgentDashboardPage() {
                 onClick={() => setShowComplianceModal(false)}
                 className="w-full py-3 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold text-center transition-colors shadow-xs"
               >
-                Open Verification Center
+                Go to Verification
               </Link>
             </div>
           </div>
         </div>
       )}
 
-      {/* ── 5. Inspection Remark: Drawer on Mobile, Modal on Desktop ── */}
+      {/* ── 5. Quick Note: Drawer on Mobile, Modal on Desktop ── */}
       {showRemarkModal && (
         <div
           className="fixed inset-0 z-[80] bg-black/60 dark:bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -1678,7 +1684,7 @@ export default function AgentDashboardPage() {
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-[var(--text-heading)] flex items-center gap-2">
                 <MessageSquare className="w-4 h-4 text-[var(--primary)]" />
-                Add Inspection Remark
+                Add Quick Note
               </h3>
               <button
                 type="button"
@@ -1707,13 +1713,13 @@ export default function AgentDashboardPage() {
               <button
                 type="button"
                 onClick={() => {
-                  showToast("Remark recorded with GPS timestamp");
+                  showToast("Note saved.");
                   setShowRemarkModal(false);
                   setRemarkText("");
                 }}
                 className="bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold text-xs px-4 py-2 rounded-xl cursor-pointer transition-colors"
               >
-                Save Remark
+                Save Note
               </button>
             </div>
           </div>

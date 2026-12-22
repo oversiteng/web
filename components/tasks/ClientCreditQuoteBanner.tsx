@@ -80,7 +80,7 @@ export function ClientCreditQuoteBanner({
           </div>
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">
-              Scope &amp; Credit Update Required
+              Updated Quote for Your Approval
             </p>
             <h3 className="text-sm font-bold text-[var(--text-heading)]">
               {pendingQuote.proposedModuleLabel || pendingQuote.proposedModuleType} ·{" "}
@@ -104,7 +104,7 @@ export function ClientCreditQuoteBanner({
       {(pendingQuote.revisedTitle || pendingQuote.revisedLocationAddress || pendingQuote.revisedDescription) && (
         <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)]/50 p-3 space-y-1.5 text-xs">
           <p className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            Reviewed Scope Details
+            Updated Scope
           </p>
           {pendingQuote.revisedTitle && (
             <p className="text-[var(--text-heading)]">
@@ -137,7 +137,7 @@ export function ClientCreditQuoteBanner({
               href="/billing/plans"
               className="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-[var(--primary)] text-white font-bold text-xs w-fit"
             >
-              Top Up Credit Pack →
+              Buy Credits →
             </Link>
           )}
         </div>
@@ -169,7 +169,7 @@ export function ClientCreditQuoteBanner({
           ) : (
             <XCircle className="w-3.5 h-3.5" />
           )}
-          <span>Decline &amp; Refund 100%</span>
+          <span>Decline &amp; Get Full Refund</span>
         </button>
       </div>
     </div>

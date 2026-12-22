@@ -140,7 +140,7 @@ export default function PropertyOversiteDetailsPage() {
             {/* Field 2: When (Segmented Toggle) */}
             <div>
               <label className="block text-[13.5px] font-semibold text-(--text-heading) mb-2">
-                When
+                When should our agent visit?
               </label>
 
               <div className="w-full bg-(--bg-card) rounded-full p-1 flex items-center border border-(--border-color) shadow-xs">
@@ -175,7 +175,7 @@ export default function PropertyOversiteDetailsPage() {
             {/* Field 3: Time window */}
             <div>
               <label className="block text-[13.5px] font-semibold text-(--text-heading) mb-2">
-                Time window
+                Preferred time window
               </label>
 
               <button
@@ -193,14 +193,14 @@ export default function PropertyOversiteDetailsPage() {
             {/* Field 4: Add Instructions */}
             <div>
               <label className="block text-[13.5px] font-semibold text-(--text-heading) mb-2">
-                Add Instructions
+                Instructions for your field agent (optional)
               </label>
 
               <textarea
                 rows={4}
                 value={instructions}
                 onChange={(e) => setInstructions(e.target.value)}
-                placeholder="e.g. Confirm vacant possession at my Lekki property and photograph the perimeter fence"
+                placeholder="e.g. Check if the plot is vacant, inspect the perimeter fence, and speak with the gatekeeper..."
                 className="w-full bg-(--bg-card) rounded-[22px] p-4 text-[14px] text-(--text-heading) placeholder:text-(--text-muted) border border-(--border-color) focus:border-(--primary) focus:outline-none transition-all shadow-xs resize-none"
               />
             </div>
@@ -220,7 +220,7 @@ export default function PropertyOversiteDetailsPage() {
             onClick={handleReview}
             className="w-full py-3.5 sm:py-4 rounded-full bg-(--primary) hover:bg-(--primary-hover) active:scale-[0.98] text-white font-bold text-[16px] transition-all shadow-md cursor-pointer"
           >
-            Review
+            Review request
           </button>
         </div>
       </div>

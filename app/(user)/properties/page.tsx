@@ -63,7 +63,7 @@ function PropertyRowCard({
               const statusLabel = isOther
                 ? "Encroachment Watch"
                 : isVerifiedOwner
-                  ? "Verified Owner"
+                  ? "Ownership Verified"
                   : isRejected
                     ? "Verification Rejected"
                     : property.proofOfOwnershipUrl
@@ -176,12 +176,12 @@ export default function PropertiesPage() {
           </div>
 
           <h2 className="text-[17px] sm:text-[18px] font-bold text-[var(--text-heading)] mb-2">
-            No properties registered
+            No properties added yet
           </h2>
 
           <p className="text-[13.5px] text-[var(--text-muted)] max-w-[300px] leading-relaxed mb-7">
-            You have not added any properties yet. Tap the button below to
-            register your first property.
+            Add a property you own or neighboring land you want to watch for
+            boundary activity.
           </p>
 
           <Link
@@ -201,7 +201,7 @@ export default function PropertiesPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search registered properties..."
+              placeholder="Search your properties..."
               className="w-full pl-11 pr-4 py-3.5 rounded-full bg-[var(--bg-card)] border border-[var(--border-color)] text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--primary)] transition-all shadow-xs"
             />
           </div>
@@ -218,7 +218,7 @@ export default function PropertiesPage() {
                 </span>
               </div>
               <p className="text-[12.5px] text-[var(--text-muted)] mt-0.5">
-                Legally owned properties verified or under active title watch
+                Properties you legally own
               </p>
             </div>
 
@@ -238,7 +238,7 @@ export default function PropertiesPage() {
                   No owned properties found
                 </p>
                 <p className="text-[12.5px] text-[var(--text-muted)] mt-1">
-                  Tap the + button above to register a property you legally own.
+                  Tap + above to add a property you own.
                 </p>
               </div>
             )}
@@ -256,8 +256,8 @@ export default function PropertiesPage() {
                 </span>
               </div>
               <p className="text-[12.5px] text-[var(--text-muted)] mt-0.5 leading-snug">
-                Adjacent plots and lands monitored for encroachment or boundary
-                activity
+                Neighboring plots or land you&apos;re watching for boundary or
+                encroachment activity
               </p>
             </div>
 
@@ -278,7 +278,7 @@ export default function PropertiesPage() {
                   No encroachment watch properties
                 </h3>
                 <p className="text-[12.5px] text-[var(--text-muted)] max-w-[280px] mx-auto mt-1 leading-relaxed">
-                  Add neighboring land or unverified plots to track boundary
+                  Add neighboring land or plots you want to watch for boundary
                   changes.
                 </p>
               </div>

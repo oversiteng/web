@@ -114,9 +114,9 @@ export async function generateWatermarkedReportPdf(
       size: "A4",
       margin: 48,
       info: {
-        Title: `Oversite Verification Dossier - ${input.taskTitle}`,
+        Title: `Oversite Inspection Report - ${input.taskTitle}`,
         Author: "Oversite.ng",
-        Subject: `Dossier ${input.watermarkCode}`,
+        Subject: `Report ${input.watermarkCode}`,
       },
     });
 
@@ -160,11 +160,11 @@ export async function generateWatermarkedReportPdf(
     doc.fillColor("#10b981").fontSize(18).font("Helvetica-Bold");
     doc.text("OVERSITE.NG", 64, 58, { continued: true });
     doc.fillColor("#ffffff").fontSize(12).font("Helvetica");
-    doc.text("  |  OFFICIAL VERIFICATION DOSSIER", { align: "left" });
+    doc.text("  |  VERIFIED INSPECTION REPORT", { align: "left" });
 
     doc.fillColor("#cbd5e1").fontSize(9);
     doc.text(
-      `Dossier Code: ${input.watermarkCode}   ·   Compiled: ${input.compiledAt}`,
+      `Report ID: ${input.watermarkCode}   ·   Published: ${input.compiledAt}`,
       64,
       80
     );
@@ -182,7 +182,7 @@ export async function generateWatermarkedReportPdf(
     );
     doc.text(`Location: ${input.locationAddress}`);
     doc.text(
-      `Assigned Operative: ${input.operativeCode}   |   Risk / Severity: ${input.severity}`
+      `Assigned Agent: ${input.operativeCode}   |   Risk / Severity: ${input.severity}`
     );
 
     doc.moveDown(0.8);
@@ -200,9 +200,9 @@ export async function generateWatermarkedReportPdf(
       doc.moveDown(0.8);
     };
 
-    writeSection("Executive Summary", input.summary || "Field verification completed.");
+    writeSection("Summary", input.summary || "Field verification completed.");
     writeSection("Field Findings", input.findings);
-    writeSection("Official Oversite QA Notes", input.officialNotes);
+    writeSection("Oversite Review Notes", input.officialNotes);
 
     // Structured Inputs / Measurements (formatted cleanly)
     if (

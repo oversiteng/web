@@ -58,7 +58,7 @@ export const PATCH = withAuth<{ id: string }>(
           agentId: updated.userId,
           isAvailable: updated.isAvailable,
         },
-        message: `Operative status set to ${updated.isAvailable ? "AVAILABLE" : "UNAVAILABLE"}.`,
+        message: `You are now ${updated.isAvailable ? "online" : "offline"}.`,
       });
     } catch (error) {
       return NextResponse.json(

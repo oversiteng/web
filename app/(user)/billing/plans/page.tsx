@@ -103,7 +103,7 @@ export default function PlansPage() {
         setCurrentTier(tier);
         showToast(json.message || `Activated ${tier} yearly plan!`);
       } else {
-        showToast(json?.error?.message || "Could not process plan activation.");
+        showToast(json?.error?.message || "Couldn't activate plan. Please try again.");
       }
     } catch {
       showToast("Network error. Please try again.");
@@ -155,10 +155,10 @@ export default function PlansPage() {
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-[var(--primary)] flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" />
-                Annual Memberships (Yearly Billing Only)
+                Annual Plans
               </p>
               <p className="text-xs text-[var(--text-muted)] mt-1">
-                Every credit has a constant value of ₦{creditValueNgn.toLocaleString()}. Plans include annual credits plus property slots, SLA priority, reporting, and pack top-up discounts.
+                1 credit = ₦{creditValueNgn.toLocaleString()}. Annual plans include credits, property monitoring slots, faster agent assignment, and discounts on top-up packs.
               </p>
             </div>
 
@@ -206,7 +206,7 @@ export default function PlansPage() {
                       <div className="flex items-center gap-2">
                         <BadgeCheck className="w-4 h-4 text-[var(--primary)] shrink-0" />
                         <span>
-                          Up to <strong>{plan.maxListedProperties} listed {plan.maxListedProperties === 1 ? "property" : "properties"}</strong> · Operative assigned within <strong>{plan.assignSlaHours}h</strong>
+                          Up to <strong>{plan.maxListedProperties} listed {plan.maxListedProperties === 1 ? "property" : "properties"}</strong> · Agent assigned within <strong>{plan.assignSlaHours}h</strong>
                         </span>
                       </div>
                       <div className="flex items-center gap-2">

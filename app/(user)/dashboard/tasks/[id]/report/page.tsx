@@ -78,17 +78,17 @@ export default function TaskReportPdfViewerPage() {
           <iframe
             key={zoom}
             src={`${pdfInlineUrl}#toolbar=0&navpanes=0&zoom=${zoom}`}
-            title="Oversite Certified Report PDF"
+            title="Task Report PDF"
             className="w-full h-full border-0 bg-white"
           />
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-2">
             <FileText className="w-10 h-10 text-[var(--text-muted)] opacity-50" />
             <p className="text-sm font-semibold text-[var(--text-heading)]">
-              Official PDF Report Pending Compilation
+              Report not ready yet
             </p>
             <p className="text-xs text-[var(--text-muted)] max-w-sm">
-              Once Oversite Operations compiles this report, your PDF dossier will render here.
+              Your PDF report will appear here as soon as it&apos;s ready.
             </p>
           </div>
         )}

@@ -96,9 +96,9 @@ export const GET = withAuth(async (req: NextRequest, { user }) => {
 
       const agentName = isPropertyOversite
         ? user.role === "AGENT"
-          ? "Oversite Operations"
+          ? "Oversite Team"
           : "Oversite"
-        : task.agentName || "Assigned Field Agent";
+        : task.agentName || "Assigned Agent";
       const agentBadge = isPropertyOversite
         ? "PROPERTY-DESK"
         : `OS-${(task.agentId || "0000").slice(0, 4).toUpperCase()}`;
@@ -116,10 +116,8 @@ export const GET = withAuth(async (req: NextRequest, { user }) => {
           }
         } else if (lastMsg.senderId === user.sub) {
           const text = lastMsg.moderatedMessage || lastMsg.message || lastMsg.rawMessage || "";
-          if (lastMsg.moderationStatus === "PENDING_REVIEW") {
-            display = `You (Pending Admin Review): ${text}`;
-          } else if (lastMsg.moderationStatus === "REJECTED") {
-            display = `⚠️ Rejected by Admin: ${text}`;
+          if (lastMsg.moderationStatus === "REJECTED") {
+            display = `Not delivered: ${text}`;
           } else {
             display = `You: ${text}`;
           }
@@ -153,7 +151,9 @@ export const GET = withAuth(async (req: NextRequest, { user }) => {
           agentId: task.agentId,
           agentName,
           agentBadge,
-          lastMessage: `${agentName} accepted task · Tap to message via Admin`,
+          lastMessage: isPropertyOversite
+            ? "Tap to send a message to Oversite"
+            : `${agentName} is assigned · Tap to send a message`,
           lastMessageAt: (task.updatedAt || task.createdAt).toISOString(),
           unreadCount: 0,
         });

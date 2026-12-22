@@ -42,10 +42,10 @@ export interface DepartmentDefinition {
 export const ADMIN_DEPARTMENTS: Record<AdminDepartment, DepartmentDefinition> = {
   EXECUTIVE: {
     key: "EXECUTIVE",
-    label: "Executive Super Admin",
+    label: "Super Admin",
     shortLabel: "Super Admin",
     description:
-      "Full platform oversight, executive analytics, staff creation, role/privilege assignment, and system configuration.",
+      "Full platform access, analytics, team management, permissions, and system settings.",
     defaultModules: [
       "dashboard",
       "team",
@@ -61,58 +61,58 @@ export const ADMIN_DEPARTMENTS: Record<AdminDepartment, DepartmentDefinition> = 
   },
   ADMINISTRATIVE: {
     key: "ADMINISTRATIVE",
-    label: "Administrative (Chat & Moderation)",
-    shortLabel: "Administrative",
+    label: "Chat & Moderation",
+    shortLabel: "Moderation",
     description:
-      "Hub-and-spoke task chat moderation, milestone card verification, and disintermediation defense.",
+      "Reviewing task messages, milestone updates, and submitted photos.",
     defaultModules: ["dashboard", "chat", "reports"],
   },
   LOGISTICS: {
     key: "LOGISTICS",
-    label: "Logistics & Field Dispatch",
-    shortLabel: "Logistics",
+    label: "Operations & Dispatch",
+    shortLabel: "Operations",
     description:
-      "Task intake, manual quoting, setting Agent Task Pay, operative assignment, waypoints, and GPS check-in monitoring.",
+      "Reviewing task requests, setting quotes and agent payouts, and assigning agents.",
     defaultModules: ["dashboard", "tasks"],
   },
   EMAIL_CONTENT: {
     key: "EMAIL_CONTENT",
-    label: "Email & Content Manager",
-    shortLabel: "Email & Content",
+    label: "Email & Communications",
+    shortLabel: "Communications",
     description:
-      "Crafting, managing, and disbursing professional emails, in-app notifications, support FAQs, and waitlist communications.",
+      "Sending emails, in-app announcements, support FAQs, and waitlist updates.",
     defaultModules: ["dashboard", "communications", "support", "settings"],
   },
   CRS_SUPPORT: {
     key: "CRS_SUPPORT",
-    label: "CRS / CCR / Customer & Operative Support",
-    shortLabel: "CRS / Support",
+    label: "Customer & Agent Support",
+    shortLabel: "Support",
     description:
-      "Live support helpdesk (/support/chat), client & operative inquiry resolution, and account assistance.",
+      "Live support chat, resolving customer and agent questions, and account help.",
     defaultModules: ["dashboard", "support", "chat", "users", "tasks"],
   },
   FRAUD_REGULATOR: {
     key: "FRAUD_REGULATOR",
-    label: "Fraud, Compliance & Regulator",
-    shortLabel: "Fraud & Regulator",
+    label: "Trust & Compliance",
+    shortLabel: "Compliance",
     description:
-      "6-point KYC accreditation audit, NIN/NBA verification, operative tier governance, contested deliverables, and account suspensions.",
+      "Identity and license verification, agent vetting, disputes, and account status.",
     defaultModules: ["dashboard", "users", "reports", "finance"],
   },
   FINANCE_TREASURY: {
     key: "FINANCE_TREASURY",
-    label: "Finance, Revenue & Settlements",
-    shortLabel: "Finance & Treasury",
+    label: "Finance & Payouts",
+    shortLabel: "Finance",
     description:
-      "Client payment ledger, Agent Task Pay wallet credits, platform margins, bank withdrawals, and client refunds.",
+      "Customer payments, agent earnings, platform margins, bank payouts, and refunds.",
     defaultModules: ["dashboard", "finance", "tasks"],
   },
   QUALITY_DOSSIER: {
     key: "QUALITY_DOSSIER",
-    label: "QA & Official Dossier Compilation",
-    shortLabel: "QA & Dossiers",
+    label: "Reports & Quality Review",
+    shortLabel: "Reports & QA",
     description:
-      "Auditing field operative evidence, measurements, and compiling watermarked Oversite Vault dossiers (OVS-DOSS).",
+      "Reviewing agent findings and photos, and publishing verified PDF reports.",
     defaultModules: ["dashboard", "reports", "tasks"],
   },
 };

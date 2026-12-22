@@ -13,13 +13,13 @@ const slides = [
   {
     id: 2,
     title: 'Trusted & Vetted Professionals',
-    description: 'Accredited managers and verified experts ensure secure handling of documents',
+    description: 'Verified field agents, surveyors, and lawyers handle your inspections and documents with care.',
     image: '/assets/images/onboarding/onboard2.jpg',
   },
   {
     id: 3,
-    title: 'Ready to Get Started?',
-    description: 'Everything you need, right where you need it.',
+    title: 'Clear reports, zero guesswork',
+    description: 'Get geo-tagged photos, milestone updates, and downloadable PDF reports in one place.',
     image: '/assets/images/onboarding/onboard3.jpg',
   }
 ];

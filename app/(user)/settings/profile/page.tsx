@@ -274,7 +274,7 @@ export default function PersonalDetailsPage() {
 
     if (!presignRes.ok) {
       const errData = await presignRes.json().catch(() => ({}));
-      throw new Error(errData?.error || "Could not acquire AWS S3 upload credentials");
+      throw new Error(errData?.error || "Couldn't upload your photo. Please try again.");
     }
 
     const { data } = await presignRes.json();
@@ -289,7 +289,7 @@ export default function PersonalDetailsPage() {
     });
 
     if (!uploadRes.ok) {
-      throw new Error("Failed to upload avatar to AWS S3 bucket");
+      throw new Error("Couldn't upload your photo. Please try again.");
     }
 
     return publicUrl;
@@ -313,7 +313,7 @@ export default function PersonalDetailsPage() {
         } catch (s3Err: any) {
           console.error("AWS S3 upload failed:", s3Err);
           setIsSaving(false);
-          setToastMessage(s3Err?.message || "Failed to upload avatar to AWS S3");
+          setToastMessage(s3Err?.message || "Couldn't upload your photo. Please try again.");
           return;
         }
       }
@@ -354,14 +354,14 @@ export default function PersonalDetailsPage() {
       await refreshUser();
 
       setSavedSuccess(true);
-      setToastMessage("Personal details saved successfully!");
+      setToastMessage("Profile updated");
       setTimeout(() => {
         setSavedSuccess(false);
         setIsEditingPersonal(false);
         setToastMessage(null);
       }, 1500);
     } catch {
-      setToastMessage("Failed to save changes.");
+      setToastMessage("Couldn't save changes. Please try again.");
       setTimeout(() => setToastMessage(null), 2500);
     } finally {
       setIsSaving(false);
@@ -429,7 +429,7 @@ export default function PersonalDetailsPage() {
             )}
           </div>
           <h2 className="text-[17px] font-bold text-[var(--text-heading)]">
-            {name || "User"}
+            {name || "My Account"}
           </h2>
           <p className="text-[13px] text-[var(--text-muted)] mt-0.5">{email}</p>
         </div>

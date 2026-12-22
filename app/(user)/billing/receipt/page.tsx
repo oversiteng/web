@@ -38,7 +38,7 @@ export default function ReceiptPage() {
   const status = searchParams.get("status") || "Paid";
 
   const handleDownload = () => {
-    setToastMessage("Receipt downloaded successfully!");
+    setToastMessage("Receipt downloaded");
     setTimeout(() => {
       setToastMessage(null);
     }, 3500);
@@ -69,7 +69,7 @@ export default function ReceiptPage() {
       }
     } else {
       navigator.clipboard.writeText(window.location.href);
-      setToastMessage("Receipt link copied to clipboard!");
+      setToastMessage("Receipt link copied");
       setTimeout(() => setToastMessage(null), 3000);
     }
   };

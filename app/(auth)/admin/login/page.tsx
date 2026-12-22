@@ -72,7 +72,7 @@ function AdminLoginContent() {
       }
       if (adminPolicy?.onboardingStatus === "SUSPENDED") {
         setErrorMessage(
-          "Your administrative account has been suspended by the Super Admin."
+          "Your admin account has been suspended. Contact a Super Admin for help."
         );
         setStep("SIGN_IN");
         return;
@@ -111,7 +111,7 @@ function AdminLoginContent() {
           router.replace("/admin/dashboard");
         } else if (latestPolicy?.onboardingStatus === "SUSPENDED") {
           setErrorMessage(
-            "Your administrative account was suspended by the Super Admin."
+            "Your admin account has been suspended. Contact a Super Admin for help."
           );
           setStep("SIGN_IN");
         }
@@ -146,7 +146,7 @@ function AdminLoginContent() {
 
       if (!res.ok || !data.success) {
         setErrorMessage(
-          data.error?.message || "Invalid administrative credentials."
+          data.error?.message || "Incorrect email or password."
         );
         setLoading(false);
         return;
@@ -170,7 +170,7 @@ function AdminLoginContent() {
         loggedInUser?.role !== "SUPER_ADMIN"
       ) {
         setErrorMessage(
-          "Access Denied: This portal is restricted to Oversite Administrators."
+          "This sign-in page is for Oversite admin accounts only."
         );
         setLoading(false);
         return;
@@ -180,7 +180,7 @@ function AdminLoginContent() {
       await setSession(loggedInUser, data.data.token);
       evaluateAdminRoute(loggedInUser.role, loggedInUser.adminPolicy);
     } catch {
-      setErrorMessage("Network error while connecting to Admin Console.");
+      setErrorMessage("Couldn't connect. Check your internet connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -217,7 +217,7 @@ function AdminLoginContent() {
         loggedInUser?.role !== "SUPER_ADMIN"
       ) {
         setErrorMessage(
-          "Access Denied: This portal is restricted to Oversite Administrators."
+          "This sign-in page is for Oversite admin accounts only."
         );
         setLoading(false);
         return;
@@ -305,10 +305,10 @@ function AdminLoginContent() {
         {step === "SIGN_IN" && (
           <>
             <h1 className="text-2xl font-bold tracking-tight text-[var(--text-heading)]">
-              Sign in to Console
+              Admin Sign In
             </h1>
             <p className="text-xs text-[var(--text-muted)] mt-1.5 leading-relaxed">
-              Enter your administrator credentials to access your workspace.
+              Sign in with your Oversite admin email and password.
             </p>
           </>
         )}
@@ -346,8 +346,8 @@ function AdminLoginContent() {
               Awaiting Approval
             </h1>
             <p className="text-xs text-[var(--text-muted)] mt-1.5 leading-relaxed">
-              Your password is set. The Super Admin has been notified to
-              activate your departmental access.
+              Your password is set. A Super Admin will review and activate your
+              access.
             </p>
           </>
         )}
@@ -554,9 +554,8 @@ function AdminLoginContent() {
           </div>
 
           <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-            Once the Super Admin approves your profile and assigns your
-            departmental privileges, this page will automatically redirect to
-            your workspace.
+            This page will open your workspace automatically as soon as a Super
+            Admin approves your account.
           </p>
 
           <div className="flex items-center gap-2 pt-1">

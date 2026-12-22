@@ -30,7 +30,7 @@ const DUE_DILIGENCE_TIERS: DueDiligenceTier[] = [
     price: 8000,
     priceFormatted: "₦8,000",
     turnaround: "12 – 24 hrs",
-    scope: "NIN/BVN, address, social audit",
+    scope: "NIN/BVN check, address visit, social profile check",
   },
   {
     id: "tier-2",
@@ -39,25 +39,25 @@ const DUE_DILIGENCE_TIERS: DueDiligenceTier[] = [
     price: 15000,
     priceFormatted: "₦15,000",
     turnaround: "24 – 48 hrs",
-    scope: "CAC, address, directors, references",
+    scope: "CAC registration, office visit, directors & trade references",
   },
   {
     id: "tier-3",
     tierNumber: 3,
-    title: "Tier 3 • Premium Identity",
+    title: "Tier 3 • Deep Background",
     price: 30000,
     priceFormatted: "₦30,000",
     turnaround: "48 – 72 hrs",
-    scope: "court records, EFCC/ICPC, clearance",
+    scope: "Court records, EFCC/ICPC watchlists, compliance clearance",
   },
   {
     id: "tier-4",
     tierNumber: 4,
-    title: "Tier 4 • Dispute Dossier",
+    title: "Tier 4 • Dispute Report",
     price: 50000,
     priceFormatted: "₦50,000",
     turnaround: "72 hrs+",
-    scope: "field evidence, witness statements",
+    scope: "On-site investigation, field photos, neighbor & witness interviews",
   },
 ];
 
@@ -179,13 +179,13 @@ export default function DueDiligenceFormPage() {
             {/* Field 2: Business name / Individual Name */}
             <div>
               <label className="block text-[13.5px] font-semibold text-(--text-heading) mb-2">
-                {subjectType === "business" ? "Business name" : "Individual name"}
+                {subjectType === "business" ? "Business name" : "Full name"}
               </label>
               <input
                 type="text"
                 value={targetName}
                 onChange={(e) => setTargetName(e.target.value)}
-                placeholder=""
+                placeholder={subjectType === "business" ? "e.g. Primecrest Homes Ltd" : "e.g. Adewale Ogunleye"}
                 className="w-full bg-(--bg-card) rounded-[20px] px-4 py-3.5 text-[14px] text-(--text-heading) placeholder:text-(--text-muted) border border-(--border-color) focus:border-(--primary) focus:outline-none transition-all shadow-xs"
               />
             </div>
@@ -193,13 +193,13 @@ export default function DueDiligenceFormPage() {
             {/* Field 3: RC/NIN */}
             <div>
               <label className="block text-[13.5px] font-semibold text-(--text-heading) mb-2">
-                {subjectType === "business" ? "RC Number" : "NIN"}
+                {subjectType === "business" ? "CAC RC / BN Number (optional)" : "NIN (optional)"}
               </label>
               <input
                 type="text"
                 value={rcNin}
                 onChange={(e) => setRcNin(e.target.value)}
-                placeholder=""
+                placeholder={subjectType === "business" ? "e.g. RC 1482910" : "e.g. 11-digit NIN"}
                 className="w-full bg-(--bg-card) rounded-[20px] px-4 py-3.5 text-[14px] text-(--text-heading) placeholder:text-(--text-muted) border border-(--border-color) focus:border-(--primary) focus:outline-none transition-all shadow-xs"
               />
             </div>
@@ -207,7 +207,7 @@ export default function DueDiligenceFormPage() {
             {/* Field 4: Phone Number */}
             <div>
               <label className="block text-[13.5px] font-semibold text-(--text-heading) mb-2">
-                Phone Number
+                Their phone number (optional)
               </label>
               <div className="w-full bg-(--bg-card) rounded-[20px] px-4 py-2.5 flex items-center shadow-xs border border-(--border-color) focus-within:border-(--primary) transition-all">
                 <span className="text-[14px] font-semibold text-(--text-heading) pr-3 select-none">
@@ -229,13 +229,13 @@ export default function DueDiligenceFormPage() {
             {/* Field 5: Anything specific we should look into? */}
             <div>
               <label className="block text-[13.5px] font-semibold text-(--text-heading) mb-2">
-                Anything specific we should look into?
+                Anything specific you want us to check?
               </label>
               <textarea
                 rows={4}
                 value={specificNotes}
                 onChange={(e) => setSpecificNotes(e.target.value)}
-                placeholder=""
+                placeholder="e.g. Confirm their office exists at the stated address and check for any pending land or contract disputes..."
                 className="w-full bg-(--bg-card) rounded-[22px] p-4 text-[14px] text-(--text-heading) placeholder:text-(--text-muted) border border-(--border-color) focus:border-(--primary) focus:outline-none transition-all shadow-xs resize-none"
               />
             </div>
@@ -295,7 +295,7 @@ export default function DueDiligenceFormPage() {
             {/* Section 7: Upload file */}
             <div>
               <label className="block text-[13.5px] font-semibold text-(--text-heading) mb-2">
-                Upload file
+                Supporting documents (optional)
               </label>
 
               <input
@@ -315,7 +315,7 @@ export default function DueDiligenceFormPage() {
                     <Upload className="w-6 h-6 stroke-[2]" />
                   </div>
                   <p className="text-[14px] font-semibold text-(--primary)">
-                    Tap to upload file
+                    Tap to upload ID, CAC document, or invoice
                   </p>
                   <p className="text-[12px] text-(--text-muted) mt-1">
                     Supported formats: PDF, JPG, PNG (Max 5MB)
@@ -367,7 +367,7 @@ export default function DueDiligenceFormPage() {
             onClick={handleReview}
             className="w-full py-3.5 sm:py-4 rounded-full bg-(--primary) hover:bg-(--primary-hover) active:scale-[0.98] text-white font-bold text-[16px] transition-all shadow-md cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Review
+            Review request
           </button>
         </div>
       </div>

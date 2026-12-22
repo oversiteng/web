@@ -68,7 +68,7 @@ export default function PropertyOversiteOrderReviewPage() {
   const whereLocation = draft?.propertyAddress || "Not specified";
   const timeWindow = draft?.timeWindow || "Scheduled";
   const instructions = draft?.instructions || "None";
-  const reportDelivery = "Document vault & email";
+  const reportDelivery = "Your Document Vault & email";
 
   const serviceFee = draft?.serviceFee || 22000;
   const travelFee = draft?.travelFee || 4000;
@@ -131,7 +131,7 @@ export default function PropertyOversiteOrderReviewPage() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h1 className="text-[17px] sm:text-[19px] font-bold text-[var(--text-heading)] tracking-tight">
-            Order review
+            Review your request
           </h1>
         </div>
 
@@ -147,9 +147,9 @@ export default function PropertyOversiteOrderReviewPage() {
 
           <div className="border-b border-(--border-color) my-3.5" />
 
-          {/* Row 2: Where */}
+          {/* Row 2: Property address */}
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-(--text-muted)">Where</span>
+            <span className="text-(--text-muted)">Property address</span>
             <span className="font-semibold text-(--text-heading) text-right truncate max-w-[240px]">
               {whereLocation}
             </span>
@@ -157,9 +157,9 @@ export default function PropertyOversiteOrderReviewPage() {
 
           <div className="border-b border-(--border-color) my-3.5" />
 
-          {/* Row 3: Time window */}
+          {/* Row 3: Preferred time */}
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-(--text-muted)">Time window</span>
+            <span className="text-(--text-muted)">Preferred time</span>
             <span className="font-semibold text-(--text-heading) text-right">
               {timeWindow}
             </span>
@@ -177,9 +177,9 @@ export default function PropertyOversiteOrderReviewPage() {
 
           <div className="border-b border-(--border-color) my-3.5" />
 
-          {/* Row 5: Report */}
+          {/* Row 5: Delivery */}
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-(--text-muted)">Report</span>
+            <span className="text-(--text-muted)">Delivery</span>
             <span className="font-semibold text-(--text-heading) text-right">
               {reportDelivery}
             </span>
@@ -229,14 +229,14 @@ export default function PropertyOversiteOrderReviewPage() {
             </div>
 
             <h2 className="text-[18px] font-bold text-(--text-heading)">
-              Site Inspection Ordered!
+              Site Visit Requested
             </h2>
             <p className="text-[12.5px] text-(--text-muted) mt-2 leading-relaxed">
-              Your field inspector is scheduled for{" "}
+              We&apos;re assigning a field agent to visit{" "}
               <span className="font-semibold text-(--text-heading)">
                 {whereLocation}
               </span>
-              . Real-time geo-tagged photos and verification report will be delivered to your vault.
+              . You&apos;ll receive geo-tagged photos and your inspection report in your Document Vault.
             </p>
 
             <div className="mt-6 space-y-2">
@@ -244,7 +244,7 @@ export default function PropertyOversiteOrderReviewPage() {
                 href="/dashboard/tasks"
                 className="w-full py-3.5 rounded-full bg-(--primary) hover:bg-(--primary-hover) text-white font-bold text-[14px] flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer active:scale-95"
               >
-                <span>Track Live Inspection</span>
+                <span>Track Your Visit</span>
                 <ChevronRight className="w-4 h-4" />
               </Link>
               <button

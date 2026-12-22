@@ -197,7 +197,7 @@ export default function AgentWalletPage() {
                   walletJson.data.savedBank.bankAccountName ||
                   user?.name ||
                   user?.fullName ||
-                  "Accredited Operative",
+                  "Your Account",
                 isDefault: true,
               };
               setSavedAccounts([liveAcc]);
@@ -248,14 +248,14 @@ export default function AgentWalletPage() {
           } else {
             setResolvedAccountName(null);
             setResolveError(
-              json.error?.message || "Could not verify NUBAN account name for this bank."
+              json.error?.message || "Couldn't verify this account number. Check the digits and selected bank."
             );
           }
         }
       } catch {
         if (!cancelled) {
           setResolvedAccountName(null);
-          setResolveError("Network error while verifying NUBAN account.");
+          setResolveError("Network error while verifying your bank account.");
         }
       } finally {
         if (!cancelled) setIsResolvingName(false);
@@ -344,7 +344,7 @@ export default function AgentWalletPage() {
           requestedDate = new Date(json.data.processedAt);
         }
       } catch {
-        setPinError("Network error while authorizing payout. Please try again.");
+        setPinError("Network error while processing your withdrawal. Please try again.");
         setPin("");
         setIsSubmittingWithdrawal(false);
         return;
@@ -485,7 +485,7 @@ export default function AgentWalletPage() {
         setVerifiedCurrentPin("");
         setSetupPinFirst("");
         setPin("");
-        showToast("4-digit withdrawal PIN configured!");
+        showToast("Withdrawal PIN saved.");
         setCurrentView(pinReturnView);
       } catch {
         setPinError("Network error saving PIN.");
@@ -558,7 +558,7 @@ export default function AgentWalletPage() {
       return;
     }
     if (newAccountNumber.length !== 10 || !resolvedAccountName) {
-      showToast("Please wait for your 10-digit NUBAN account name to resolve.");
+      showToast("Wait a moment while we verify your 10-digit account number.");
       return;
     }
 
@@ -598,7 +598,7 @@ export default function AgentWalletPage() {
     setIsVerifyingAccount(false);
     setSavedAccounts((prev) => [...prev, newAcc]);
     setSelectedAccount(newAcc);
-    showToast("Bank account verified and linked successfully!");
+    showToast("Bank account linked.");
     setNewAccountNumber("");
     setSelectedBankCode("");
     setResolvedAccountName(null);
@@ -631,20 +631,20 @@ export default function AgentWalletPage() {
       {currentView === "earnings" && (
         <div className="space-y-6">
           <AgentTopNav
-            title="Earnings"
-            subtitle="Operative wallet balance, bank payouts & transaction history"
+            title="Your Earnings"
+            subtitle="Withdraw your earnings and manage your payout bank account"
           />
 
           {/* Balance Card */}
           <div className="bg-[var(--bg-card)] rounded-md p-5 space-y-4 shadow-[0_0_10px_rgba(0,0,0,0.03)]">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="text-xs text-[var(--text-muted)] font-medium block">Balance</span>
+                <span className="text-xs text-[var(--text-muted)] font-medium block">Available Balance</span>
                 <div className="text-4xl font-extrabold text-[var(--text-heading)] tracking-tight mt-1">
                   ₦{balance.toLocaleString()}
                 </div>
                 <p className="text-xs text-[var(--text-muted)] mt-1">
-                  ₦{pendingReview.toLocaleString()} pending review
+                  ₦{pendingReview.toLocaleString()} pending approval
                 </p>
               </div>
 
@@ -694,7 +694,7 @@ export default function AgentWalletPage() {
                 <span className="text-[11px] text-[var(--text-muted)] block truncate mt-0.5">
                   {selectedAccount
                     ? selectedAccount.accountName
-                    : "No NUBAN payout account linked yet"}
+                    : "Add a Nigerian bank account to withdraw your earnings"}
                 </span>
               </div>
             </div>
@@ -736,7 +736,7 @@ export default function AgentWalletPage() {
               <EmptyState
                 preset="payouts"
                 title="No payouts yet"
-                description="Your completed task disbursements and withdrawal transactions will appear here."
+                description="Payouts from completed tasks and your bank withdrawals will show up here."
               />
             ) : (
               <div className="space-y-2.5">
@@ -794,7 +794,7 @@ export default function AgentWalletPage() {
             showBack={true}
             onBack={() => setCurrentView("earnings")}
             title="Withdraw"
-            subtitle="Transfer earnings to verified Nigerian bank account"
+            subtitle="Send money to your linked bank account"
           />
 
           <div className="space-y-1">
@@ -886,7 +886,7 @@ export default function AgentWalletPage() {
                 <span className="font-medium truncate">
                   {selectedAccount
                     ? `${selectedAccount.bankName} •••• ${selectedAccount.accountNumber.slice(-4)} (${selectedAccount.accountName})`
-                    : "Add a verified Nigerian bank account"}
+                    : "Add your bank account"}
                 </span>
               </div>
               <ChevronDown className="w-4 h-4 text-[var(--text-muted)] shrink-0 ml-2" />
@@ -918,7 +918,7 @@ export default function AgentWalletPage() {
             <AgentTopNav
               showBack={true}
               onBack={() => setCurrentView("withdraw")}
-              title="Review withdraw"
+              title="Review Withdrawal"
               hideRightControls={true}
             />
 
@@ -969,7 +969,7 @@ export default function AgentWalletPage() {
             <div className="bg-[var(--info-light)] border border-[var(--info)]/25 rounded-[22px] p-4 flex items-start gap-3">
               <Info className="w-5 h-5 text-[var(--info)] shrink-0 mt-0.5" />
               <p className="text-xs text-[var(--info)] leading-relaxed font-medium">
-                Transfers to Nigerian banks usually land within hours, and always within 1 business day. You&apos;ll get a WhatsApp confirmation.
+                Most bank transfers arrive within a few hours (or up to 1 business day).
               </p>
             </div>
           </div>
@@ -1034,14 +1034,14 @@ export default function AgentWalletPage() {
                   ? "Re-enter your 4-digit PIN to confirm"
                   : hasWithdrawalPin
                   ? "Choose your new 4-digit PIN"
-                  : "Protect your operative payouts"}
+                  : "Secure your withdrawals"}
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
                 {hasWithdrawalPin && !verifiedCurrentPin
                   ? "Enter your current 4-digit PIN before setting a new one."
                   : setupPinFirst
                   ? "Enter the same 4 digits one more time."
-                  : "Choose a 4-digit security PIN required whenever you withdraw funds."}
+                  : "Set a 4-digit PIN you'll use whenever you withdraw money."}
               </p>
             </div>
 
@@ -1065,7 +1065,7 @@ export default function AgentWalletPage() {
               {isSavingPin && (
                 <div className="flex items-center gap-2 text-xs text-[var(--primary)] font-semibold pt-1">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Saving security PIN...</span>
+                  <span>Saving your PIN...</span>
                 </div>
               )}
 
@@ -1143,7 +1143,7 @@ export default function AgentWalletPage() {
                 setPinError(null);
                 setCurrentView("review");
               }}
-              title="Confirm withdrawal"
+              title="Confirm Withdrawal"
               hideRightControls={true}
             />
 
@@ -1164,7 +1164,7 @@ export default function AgentWalletPage() {
 
             <div className="py-6 flex flex-col items-center justify-center space-y-3 min-h-[80px]">
               <p className="text-xs text-[var(--text-muted)] font-medium">
-                Enter your 4-digit security PIN
+                Enter your 4-digit withdrawal PIN
               </p>
               <div className="flex items-center justify-center gap-3.5 min-h-[16px]">
                 {[0, 1, 2, 3].map((index) => {
@@ -1185,7 +1185,7 @@ export default function AgentWalletPage() {
               {isSubmittingWithdrawal && (
                 <div className="flex items-center gap-2 text-xs text-[var(--primary)] font-semibold pt-1">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Authorizing withdrawal...</span>
+                  <span>Processing withdrawal...</span>
                 </div>
               )}
 
@@ -1323,9 +1323,9 @@ export default function AgentWalletPage() {
 
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-[var(--text-heading)]">Select account</h2>
+                <h2 className="text-base sm:text-lg font-bold text-[var(--text-heading)]">Choose Bank Account</h2>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  Choose the account where you would like your money to be sent.
+                  Pick where to send your withdrawal.
                 </p>
               </div>
               <button
@@ -1411,7 +1411,7 @@ export default function AgentWalletPage() {
             showBack={true}
             onBack={() => setCurrentView(savedAccounts.length > 0 ? "withdraw" : "earnings")}
             title="Add Bank Account"
-            subtitle="Link verified NUBAN account for instant disbursements"
+            subtitle="Enter your 10-digit Nigerian bank account number"
           />
 
           <div className="space-y-2">
@@ -1443,7 +1443,7 @@ export default function AgentWalletPage() {
             {isResolvingName && (
               <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] px-1 pt-0.5">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--primary)]" />
-                <span>Verifying NUBAN account holder via Paystack...</span>
+                <span>Checking account name...</span>
               </div>
             )}
 
@@ -1478,7 +1478,7 @@ export default function AgentWalletPage() {
                   : "bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-color)] cursor-not-allowed opacity-60"
               }`}
             >
-              {isVerifyingAccount ? "Linking account..." : "Continue"}
+              {isVerifyingAccount ? "Saving account..." : "Save Bank Account"}
             </button>
           </div>
         </form>

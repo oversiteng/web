@@ -122,12 +122,12 @@ function deriveViewMode(task: TaskDetail): ViewMode {
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: "Draft · Unpaid",
   PENDING: "Submitted",
-  MATCHED: "Agent matched",
-  AGENT_EN_ROUTE: "Agent en route",
+  MATCHED: "Agent assigned",
+  AGENT_EN_ROUTE: "Agent on the way",
   AGENT_ON_SITE: "Agent on site",
   IN_PROGRESS: "In progress",
-  REPORT_SUBMITTED: "Report submitted",
-  UNDER_REVIEW: "Review quote",
+  REPORT_SUBMITTED: "Report ready",
+  UNDER_REVIEW: "Quote ready",
   COMPLETED: "Completed",
   CANCELLED: "Cancelled",
   DISPUTED: "Disputed",
@@ -227,7 +227,7 @@ export default function TaskDetailPage({
                   m.desc ||
                   (m.targetDate
                     ? `Target date: ${new Date(m.targetDate).toLocaleDateString()}`
-                    : "Awaiting field operative update."),
+                    : "Waiting for agent update."),
                 agentNote: m.agentNote || null,
                 structuredData:
                   m.structuredData && typeof m.structuredData === "object"
@@ -258,7 +258,7 @@ export default function TaskDetailPage({
 
         const hasAgent = Boolean(t.agentId);
         const agentName = hasAgent
-          ? t.agent?.name || t.agentName || "Assigned Field Agent"
+          ? t.agent?.name || t.agentName || "Assigned agent"
           : null;
         const agentBadge = hasAgent
           ? t.agent?.badge || `OS-${String(t.agentId).slice(0, 4).toUpperCase()}`
@@ -298,12 +298,12 @@ export default function TaskDetailPage({
               : addrLine
             : agentName
               ? `Assigned to ${agentName}`
-              : "Awaiting agent allocation",
+              : "Waiting for an agent",
           status: t.status,
           moduleType: t.moduleType,
           agent: agentName,
           agentBadge,
-          agentRole: t.agent?.title || "Accredited Manager",
+          agentRole: t.agent?.title || "Field Agent",
           timeOnTask:
             t.completedAt && t.createdAt
               ? (() => {
@@ -330,12 +330,12 @@ export default function TaskDetailPage({
               );
             return mediaCount > 0
               ? `${mediaCount} file${mediaCount === 1 ? "" : "s"} · geo-tagged`
-              : "No media uploaded";
+              : "No files uploaded yet";
           })(),
           totalCharged:
             creditsRequired > 0
               ? `${creditsRequired.toLocaleString()} Credits`
-              : "Pending Admin Quote",
+              : "Quote pending",
           riskRating: t.report?.riskRating || null,
           refNumber: `OS-2026-${t.id.slice(0, 5).toUpperCase()}`,
           managerNote:
@@ -345,7 +345,7 @@ export default function TaskDetailPage({
             t.report?.findings ||
             "",
           reportName: t.report?.id ? (t.report?.title || `${t.title || "Task"} report`) : "",
-          reportSize: t.report?.id ? "Certified PDF · Ready to view" : "",
+          reportSize: t.report?.id ? "PDF report · Ready to view" : "",
           priceNgn: t.priceNgn ? Number(t.priceNgn) : 0,
           completedAt: t.completedAt || null,
           createdAt: t.createdAt || null,
@@ -623,7 +623,7 @@ export default function TaskDetailPage({
             task.formData?.instructions) && (
             <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-4 sm:p-5 mb-5 shadow-xs space-y-2.5">
               <h3 className="text-[14px] font-bold text-[var(--text-heading)]">
-                Request Brief &amp; Submitted Details
+                Your Request Details
               </h3>
               {(task.formData?.describeProject || task.description) && (
                 <p className="text-[13px] text-[var(--text-muted)] whitespace-pre-line leading-relaxed">
@@ -694,19 +694,17 @@ export default function TaskDetailPage({
                 <div className="flex items-center gap-2.5 text-blue-600 dark:text-blue-400 mb-2">
                   <ShieldCheck className="w-5 h-5" />
                   <h3 className="text-[15px] font-bold">
-                    Oversite Price Proposal
+                    Price Quote
                   </h3>
                 </div>
                 <p className="text-[13px] text-zinc-600 dark:text-zinc-300 leading-relaxed mb-4">
-                  The Oversite verification operations team has audited your
-                  scope requirements and prepared the binding tariff schedule
-                  below.
+                  Here is the cost breakdown for your request.
                 </p>
 
                 {task.proposalDetails.scope && (
                   <div className="bg-zinc-50 dark:bg-zinc-800/60 rounded-xl p-3.5 mb-4 text-[12.5px] text-zinc-600 dark:text-zinc-300 leading-relaxed">
                     <strong className="text-zinc-900 dark:text-white block mb-1">
-                      Investigation Scope:
+                      Scope of Work:
                     </strong>
                     {task.proposalDetails.scope}
                   </div>
@@ -714,14 +712,14 @@ export default function TaskDetailPage({
 
                 <div className="space-y-2.5 pt-2 border-t border-zinc-100 dark:border-zinc-800 text-[13.5px]">
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">Professional Agent Fee</span>
+                    <span className="text-zinc-500">Service fee</span>
                     <span className="font-semibold text-zinc-900 dark:text-white">
                       ₦{task.proposalDetails.baseFee.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-zinc-500">
-                      Statutory Agency / Registry Costs
+                      Official filing &amp; registry fees
                     </span>
                     <span className="font-semibold text-zinc-900 dark:text-white">
                       ₦{task.proposalDetails.filingCost.toLocaleString()}
@@ -729,7 +727,7 @@ export default function TaskDetailPage({
                   </div>
                   <div className="flex justify-between pt-2 border-t border-[var(--border-color)] text-[15px] font-bold">
                     <span className="text-[var(--text-heading)]">
-                      Total Agreed Tariff
+                      Total
                     </span>
                     <span className="text-[var(--primary)]">
                       ₦{task.proposalDetails.total.toLocaleString()}
@@ -758,7 +756,7 @@ export default function TaskDetailPage({
                 )}
                 {isInitializingPayment
                   ? "Opening payment..."
-                  : `Accept Proposal & Pay ₦${task.proposalDetails.total.toLocaleString()}`}
+                  : `Accept & Pay ₦${task.proposalDetails.total.toLocaleString()}`}
               </button>
             </div>
           )}
@@ -775,8 +773,8 @@ export default function TaskDetailPage({
                 Payment Pending
               </h3>
               <p className="text-[13.5px] text-[var(--text-muted)] max-w-sm leading-relaxed px-4">
-                Complete checkout to mobilize an accredited field operative to
-                this site.
+                Complete your payment so we can assign a field agent to your
+                task.
               </p>
 
               {paymentError && (
@@ -799,7 +797,7 @@ export default function TaskDetailPage({
                 )}
                 <span>
                   {isInitializingPayment
-                    ? "Opening Paystack..."
+                    ? "Redirecting to payment..."
                     : `Complete Payment (${task.totalCharged || "₦12,100"})`}
                 </span>
               </button>
@@ -826,7 +824,7 @@ export default function TaskDetailPage({
                         ? task.liveLocation.distanceMeters <= 500
                           ? `On site at ${task.projectName}`
                           : `${(task.liveLocation.distanceMeters / 1000).toFixed(1)} km from ${task.projectName}`
-                        : `Live monitoring in progress · ${task.projectName}`}
+                        : `Sharing live location · ${task.projectName}`}
                     </p>
                   </div>
                   <span className="px-3 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xs font-bold inline-flex items-center gap-1.5 shrink-0">
@@ -931,7 +929,7 @@ export default function TaskDetailPage({
                                   {m.agentNote && (
                                     <div className="p-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)]/60 text-[12px] text-[var(--text-heading)]">
                                       <span className="font-bold text-[var(--primary)]">
-                                        Field Report Note:{" "}
+                                        Agent note:{" "}
                                       </span>
                                       {m.agentNote}
                                     </div>
@@ -972,7 +970,7 @@ export default function TaskDetailPage({
                                             });
                                           }}
                                           className="relative w-28 h-20 sm:w-32 sm:h-22 rounded-xl overflow-hidden border border-[var(--border-color)] bg-zinc-100 dark:bg-zinc-800 group/thumb cursor-pointer shadow-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-                                          title="Click to inspect full-size media"
+                                          title="View full image"
                                         >
                                           <img
                                             src={resolveMediaUrl(imgUrl, { width: 320 })}
@@ -1001,7 +999,7 @@ export default function TaskDetailPage({
                                           className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[var(--primary)] hover:underline"
                                         >
                                           <FileText className="w-3.5 h-3.5" />
-                                          <span>View Shared Document (PDF) →</span>
+                                          <span>Open PDF →</span>
                                         </a>
                                       </div>
                                     );
@@ -1015,8 +1013,7 @@ export default function TaskDetailPage({
                     </div>
                   ) : (
                     <p className="text-[13px] text-[var(--text-muted)]">
-                      Milestones are being configured by the Oversite operations
-                      team.
+                      Your task milestones will appear here once work begins.
                     </p>
                   )}
                 </div>
@@ -1026,7 +1023,7 @@ export default function TaskDetailPage({
               {task.managerNote && (
                 <div>
                   <h3 className="text-[16px] font-bold text-[var(--text-heading)] mb-2.5">
-                    Oversite manager note
+                    Summary note
                   </h3>
                   <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs">
                     <p className="text-[13.5px] text-[var(--text-heading)] leading-relaxed">
@@ -1081,10 +1078,10 @@ export default function TaskDetailPage({
                 {/* Row 2 */}
                 <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
                   <span className="text-[var(--text-muted)] font-medium">
-                    Accredited Manager
+                    Assigned agent
                   </span>
                   <span className="font-bold text-[var(--text-heading)]">
-                    {task.agent || "Pending Allocation"}
+                    {task.agent || "Not assigned yet"}
                   </span>
                 </div>
 
@@ -1196,7 +1193,7 @@ export default function TaskDetailPage({
                       {alreadyRated
                         ? `Rated (${task.clientRating?.rating}/5 ★)`
                         : isRatingWindowExpired
-                        ? "Rating Closed (7d Passed)"
+                        ? "Rating Period Ended"
                         : "Rate Agent"}
                     </button>
 
@@ -1235,7 +1232,7 @@ export default function TaskDetailPage({
                 <p className="text-[11px] text-zinc-400 flex items-center gap-1 mt-0.5">
                   <MapPin className="w-3 h-3 text-[var(--primary)]" />
                   <span>
-                    Geo-tagged Milestone Media ({lightboxState.index + 1} of{" "}
+                    Geo-tagged photo ({lightboxState.index + 1} of{" "}
                     {lightboxState.images.length})
                   </span>
                 </p>
@@ -1319,8 +1316,7 @@ export default function TaskDetailPage({
                   Thank You!
                 </h3>
                 <p className="text-[13px] text-[var(--text-muted)] mb-5">
-                  Your feedback has been routed to the Oversite Quality Control
-                  team.
+                  Thanks for sharing your feedback.
                 </p>
                 <button
                   type="button"
@@ -1339,8 +1335,7 @@ export default function TaskDetailPage({
                   Rate {task.agent || "Agent"}
                 </h3>
                 <p className="text-[12.5px] text-[var(--text-muted)] mb-4">
-                  How satisfied were you with the timeliness and accuracy of
-                  this inspection?
+                  How was your experience with this task?
                 </p>
                 <div className="flex items-center justify-center gap-2 mb-5">
                   {[1, 2, 3, 4, 5].map((star) => (
@@ -1364,7 +1359,7 @@ export default function TaskDetailPage({
                   rows={3}
                   value={ratingComment}
                   onChange={(e) => setRatingComment(e.target.value)}
-                  placeholder="Leave an optional remark or testimonial..."
+                  placeholder="Share your experience (optional)..."
                   className="w-full bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-2xl p-3.5 text-[13px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--primary)] mb-5 resize-none"
                 />
                 <div className="flex gap-2.5">
@@ -1404,11 +1399,11 @@ export default function TaskDetailPage({
                   <CheckCircle2 className="w-7 h-7" />
                 </div>
                 <h3 className="text-[17px] font-bold text-[var(--text-heading)] mb-1">
-                  Ticket Filed
+                  Issue Reported
                 </h3>
                 <p className="text-[13px] text-[var(--text-muted)] mb-5">
-                  Oversite Admin has received your escalation and will contact
-                  you via email & messages.
+                  We&apos;ve received your report and will follow up with you
+                  shortly.
                 </p>
                 <button
                   type="button"
@@ -1430,14 +1425,14 @@ export default function TaskDetailPage({
                   </h3>
                 </div>
                 <p className="text-[12.5px] text-[var(--text-muted)] mb-4 leading-relaxed">
-                  Notice discrepancies with this report or need agent
-                  re-inspection? Describe below for admin intervention.
+                  Spot something missing or inaccurate? Let us know what needs
+                  another look.
                 </p>
                 <textarea
                   rows={4}
                   value={issueText}
                   onChange={(e) => setIssueText(e.target.value)}
-                  placeholder="Describe what needs correction or re-audit..."
+                  placeholder="Tell us what needs to be fixed or checked again..."
                   className="w-full bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-2xl p-3.5 text-[13px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] outline-none focus:border-rose-500 mb-5 resize-none"
                 />
                 <div className="flex gap-2.5">
@@ -1446,7 +1441,7 @@ export default function TaskDetailPage({
                     onClick={() => setIsIssueModalOpen(false)}
                     className="flex-1 py-3 rounded-full bg-[var(--bg-secondary)] text-[var(--text-heading)] font-bold text-[14px] cursor-pointer"
                   >
-                    Dismiss
+                    Cancel
                   </button>
                   <button
                     type="button"
@@ -1454,7 +1449,7 @@ export default function TaskDetailPage({
                     onClick={handleSubmitIssue}
                     className="flex-1 py-3 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-[14px] disabled:opacity-50 cursor-pointer"
                   >
-                    {isSubmittingIssue ? "Filing..." : "File Ticket"}
+                    {isSubmittingIssue ? "Sending..." : "Submit Issue"}
                   </button>
                 </div>
               </div>

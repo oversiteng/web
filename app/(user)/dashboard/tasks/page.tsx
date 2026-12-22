@@ -149,12 +149,12 @@ function TasksPageContent() {
           else if (t.status === "PENDING") st = "pending";
 
           const agentDisplay =
-            t.agentName || (t.agentId ? "Assigned Agent" : "Oversite Team");
+            t.agentName || (t.agentId ? "Assigned agent" : "Awaiting agent");
 
           return {
             id: t.id,
-            title: t.title || "Custom Task",
-            subtitle: `${t.locationAddress || cat} · ${agentDisplay} · recent`,
+            title: t.title || "Untitled task",
+            subtitle: `${t.locationAddress || cat} · ${agentDisplay}`,
             category: cat,
             status: st,
             agent: agentDisplay,
@@ -290,9 +290,9 @@ function TasksPageContent() {
           <div className="bg-[var(--primary)] text-white rounded-2xl px-4 py-3.5 shadow-xl flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5 shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="text-[13.5px] font-bold leading-tight">Payment confirmed!</p>
+              <p className="text-[13.5px] font-bold leading-tight">Payment confirmed</p>
               <p className="text-[12px] opacity-85 mt-0.5">
-                Your task is now submitted and queued for agent assignment.
+                We&apos;ve received your request and are assigning an agent.
               </p>
             </div>
             <button
@@ -474,11 +474,11 @@ function TasksPageContent() {
             <div className="space-y-2">
               {[
                 { id: "all", label: "All Tasks" },
-                { id: "pending", label: "Submitted (Awaiting Dispatch)" },
-                { id: "in_progress", label: "In progress" },
+                { id: "pending", label: "Submitted" },
+                { id: "in_progress", label: "In Progress" },
                 { id: "ready", label: "Ready" },
-                { id: "review", label: "Review (Price Proposal)" },
-                { id: "draft", label: "Draft (Unpaid)" },
+                { id: "review", label: "Quote Ready" },
+                { id: "draft", label: "Unpaid Draft" },
                 { id: "completed", label: "Completed" },
               ].map((opt) => (
                 <button
@@ -515,7 +515,7 @@ function TasksPageContent() {
           >
             <div className="w-12 h-1 bg-[var(--border-color)] rounded-full mx-auto mb-5 shrink-0" />
             <h3 className="text-[18px] font-bold text-[var(--text-heading)] text-center mb-5 shrink-0">
-              Request New Service / Task
+              New Request
             </h3>
             <div className="space-y-2.5 overflow-y-auto max-h-[60vh] pr-1">
               <Link

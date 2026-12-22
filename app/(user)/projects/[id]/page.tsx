@@ -26,14 +26,14 @@ export default async function ProjectMilestonesPage(props: {
       target: "Due Sept 28, 2026",
       status: "IN_PROGRESS",
       pct: 65,
-      notes: "Onsite technical supervisor verifying sandcrete block batch quality.",
+      notes: "Your site supervisor is checking sandcrete block quality and mortar mix on site.",
     },
     {
       title: "Milestone 4: Timber Roof Trusses & Aluminum Cladding",
       target: "Due Oct 20, 2026",
       status: "PENDING",
       pct: 0,
-      notes: "Contractor material supply quotation under service review.",
+      notes: "Reviewing your contractor's roofing material quote against current market prices.",
     },
   ];
 
@@ -50,26 +50,26 @@ export default async function ProjectMilestonesPage(props: {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-4">
         <div>
           <span className="text-xs font-semibold text-blue-400 uppercase tracking-wider">
-            ProWatch Milestone Tracker • #{id}
+            Project Milestone Tracker • #{id}
           </span>
           <h1 className="text-2xl font-bold text-white tracking-tight mt-0.5">
             4-Bedroom Terrace Duplex Construction
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Supervised by Engr. Musa S. (Technical Supervisor COREN #4192)
+            Your Supervisor: Engr. Musa S. (COREN #4192)
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <button className="px-3.5 py-2 rounded-xl bg-blue-500 hover:bg-blue-400 text-slate-950 font-semibold text-xs transition-colors">
-            Request Ad-Hoc Site Audit
+            Request Extra Site Visit
           </button>
         </div>
       </div>
 
       {/* Milestone Progress Gantt / Stepper */}
       <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-6">
-        <h2 className="text-sm font-semibold text-slate-200 uppercase tracking-wider">Milestone Breakdown & Service Stages</h2>
+        <h2 className="text-sm font-semibold text-slate-200 uppercase tracking-wider">Your Project Milestones</h2>
 
         <div className="space-y-4">
           {milestones.map((m, idx) => (

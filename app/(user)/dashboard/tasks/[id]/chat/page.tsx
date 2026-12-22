@@ -107,7 +107,7 @@ export default function TaskChatPage({
                   cardType: "MILESTONE_SUBMISSION",
                   milestoneTitle: m.message,
                   stageDetails:
-                    "Milestone status verified by assigned field agent",
+                    "Milestone completed by your agent",
                   status: "Completed",
                 };
               }
@@ -177,7 +177,7 @@ export default function TaskChatPage({
                 milestoneObj = {
                   cardType: "MILESTONE_SUBMISSION",
                   milestoneTitle: newChat.message,
-                  stageDetails: "Milestone status verified by assigned field agent",
+                  stageDetails: "Milestone completed by your agent",
                   status: "Completed",
                 };
               }
@@ -279,7 +279,7 @@ export default function TaskChatPage({
                 milestoneObj = {
                   cardType: "MILESTONE_SUBMISSION",
                   milestoneTitle: m.message,
-                  stageDetails: "Milestone status verified by assigned field agent",
+                  stageDetails: "Milestone completed by your agent",
                   status: "Completed",
                 };
               }
@@ -371,7 +371,7 @@ export default function TaskChatPage({
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        setSendError(json.error?.message || "Failed to send message.");
+        setSendError(json.error?.message || "Couldn't send message. Please try again.");
         setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
       } else if (json.data) {
         setMessages((prev) =>
@@ -388,7 +388,7 @@ export default function TaskChatPage({
         );
       }
     } catch {
-      setSendError("Network error while routing message to Admin.");
+      setSendError("Couldn't send message. Please try again.");
       setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
     } finally {
       setIsSending(false);
@@ -396,10 +396,10 @@ export default function TaskChatPage({
   }
 
   const agentName = isPropertyOversite
-    ? task?.assignedManager?.name || "Personal Property Manager"
+    ? task?.assignedManager?.name || "Property Manager"
     : hasAssignedAgent
-      ? task?.agent?.name || task?.agentName || "Assigned Field Agent"
-      : "Awaiting Agent Assignment";
+      ? task?.agent?.name || task?.agentName || "Field Agent"
+      : "Waiting for an agent";
   const agentBadge = isPropertyOversite
     ? "PROPERTY-MANAGER"
     : hasAssignedAgent
@@ -466,7 +466,7 @@ export default function TaskChatPage({
           </h2>
           <p className="text-[12px] text-[var(--text-muted)] truncate">
             {isPropertyOversite
-              ? `Oversite Personal Property Manager · ${taskTitle.replace(/^Property Oversight:\s*/i, "")}`
+              ? `Property Manager · ${taskTitle.replace(/^Property Oversight:\s*/i, "")}`
               : agentBadge
                 ? `Field Agent #${agentBadge} · ${taskTitle}`
                 : taskTitle}
@@ -479,7 +479,7 @@ export default function TaskChatPage({
               ? `/properties/${task.propertyId}`
               : `/dashboard/tasks/${taskId}`
           }
-          title={isPropertyOversite ? "View Property Overview" : "View Task Dossier"}
+          title={isPropertyOversite ? "View property details" : "View task details"}
           className="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--bg-secondary)] transition-colors"
         >
           <ExternalLink className="w-4 h-4" />
@@ -498,24 +498,23 @@ export default function TaskChatPage({
               <Clock className="w-6 h-6" />
             </div>
             <h3 className="text-[15px] font-bold text-[var(--text-heading)]">
-              Conversation Not Yet Created
+              No agent assigned yet
             </h3>
             <p className="text-[12.5px] text-[var(--text-muted)] max-w-xs mx-auto leading-relaxed">
-              This conversation will open automatically as soon as an accredited
-              field agent accepts your task.
+              Chat opens as soon as an agent is assigned to your task.
             </p>
           </div>
         ) : messages.length === 0 ? (
           <div className="py-16 text-center space-y-2 px-4">
             <p className="text-[14px] font-semibold text-[var(--text-heading)]">
               {isPropertyOversite
-                ? "Chatting with Oversite Property Intelligence"
-                : `${agentName} has accepted this task`}
+                ? "Message your Property Manager"
+                : `Chat with ${agentName}`}
             </p>
             <p className="text-[12.5px] text-[var(--text-muted)] max-w-xs mx-auto leading-relaxed">
               {isPropertyOversite
-                ? "Request an on-demand update on site summary, word on the street, expert review, state policy, or vicinity landmarks."
-                : "Send a message below. Your message will be reviewed by Oversite Admin and forwarded to the agent."}
+                ? "Ask about site updates, local feedback, valuation insights, or nearby developments."
+                : "Send a message about this task."}
             </p>
           </div>
         ) : (
@@ -628,7 +627,7 @@ export default function TaskChatPage({
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--primary)]/12 text-[var(--primary)] text-xs font-semibold hover:bg-[var(--primary)]/20 transition-colors"
                         >
                           <FileText className="w-3.5 h-3.5" />
-                          <span>Official PDF Report Generated · Open PDF</span>
+                          <span>Open PDF Report</span>
                         </Link>
                       </div>
                     )}
@@ -676,15 +675,15 @@ export default function TaskChatPage({
                         <span>{formatMessageTime(m.createdAt)}</span>
                         {isPending ? (
                           <span className="font-semibold bg-black/15 px-2 py-0.5 rounded-full">
-                            Sent
+                            In review
                           </span>
                         ) : isRefined ? (
                           <span className="font-semibold bg-black/15 px-2 py-0.5 rounded-full">
-                            Delivered
+                            Edited
                           </span>
                         ) : isRejected ? (
                           <span className="font-semibold bg-black/25 px-2 py-0.5 rounded-full">
-                            Not Delivered
+                            Not delivered
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1">
@@ -699,9 +698,8 @@ export default function TaskChatPage({
                       <div className="max-w-[85%] sm:max-w-[78%] rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 px-3 py-2 flex items-start gap-2 text-[11.5px] text-red-600 dark:text-red-400">
                         <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                         <span>
-                          <strong>Admin Warning:</strong>{" "}
                           {m.rejectionReason ||
-                            "This message violated communication policies and was not delivered to the agent."}
+                            "This message couldn't be delivered because it goes against our messaging guidelines."}
                         </span>
                       </div>
                     )}
@@ -719,8 +717,8 @@ export default function TaskChatPage({
                     <div className="flex items-center justify-between gap-3 mt-1.5 text-[10.5px] text-[var(--text-muted)]">
                       <span>{formatMessageTime(m.createdAt)}</span>
                       {m.moderationStatus === "REFINED_BY_ADMIN" && (
-                        <span className="text-[10px] text-[var(--primary)] font-semibold">
-                          Verified by Admin
+                        <span className="text-[10px] text-[var(--text-muted)] font-medium">
+                          Edited
                         </span>
                       )}
                     </div>
@@ -756,10 +754,10 @@ export default function TaskChatPage({
             onChange={(e) => setInputText(e.target.value)}
             placeholder={
               isPropertyOversite
-                ? "Message your Personal Property Manager..."
+                ? "Write a message..."
                 : canChat
                   ? "Type a message..."
-                  : "Chat unlocks once an agent accepts this task..."
+                  : "Chat opens once an agent is assigned..."
             }
             className="flex-1 bg-[#F4F6F4] dark:bg-[var(--bg-card)] text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] rounded-xl px-4 py-3 border border-[var(--border-color)]/60 focus:border-[var(--primary)] focus:outline-none transition-colors shadow-xs disabled:opacity-50"
           />

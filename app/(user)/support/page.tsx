@@ -22,16 +22,16 @@ interface SupportFaqItem {
 
 const DEFAULT_FAQS: SupportFaqItem[] = [
   {
-    q: "How do milestone inspections and verifications work?",
-    a: "Oversite deploys certified field operatives (identified by their OS-XXXXXX code) to conduct physical on-site visits with geo-tagged high-resolution photos, measurements, and verification reports compiled directly into your Oversite Vault.",
+    q: "How do inspections and verifications work?",
+    a: "We assign a verified field agent in the area to visit the site, take geo-tagged photos and measurements, and upload a full report to your Document Vault.",
   },
   {
-    q: "Who executes my requested task?",
-    a: "When you request and pay for a service, Oversite manages the entire execution end-to-end. You communicate directly with Oversite Command & Support while our vetted field operatives carry out the physical assignment.",
+    q: "How do I communicate with my assigned agent?",
+    a: "Once an agent is assigned to your task, a chat opens right inside your task page so you can share instructions, track milestones, and review updates.",
   },
   {
-    q: "How fast will field operatives be dispatched?",
-    a: "Standard dispatches occur within 24–48 hours of payment confirmation. Priority and Emergency Enforcement requests receive same-day dispatch.",
+    q: "How quickly is an agent assigned?",
+    a: "Most tasks are assigned within 24–48 hours. Urgent requests and higher membership tiers get priority assignment.",
   },
 ];
 
@@ -110,9 +110,7 @@ export default function SupportPage() {
       {/* ── Title Heading ── */}
       <div className="text-center mb-10">
         <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-heading)] leading-snug">
-          Hello, How can we
-          <br />
-          Help you?
+          How can we help you?
         </h2>
       </div>
 
@@ -126,7 +124,7 @@ export default function SupportPage() {
           <div className="flex items-center gap-4">
             <MessageSquare className="w-5 h-5 text-[var(--text-heading)] stroke-[1.8]" />
             <span className="text-[14.5px] font-semibold text-[var(--text-heading)] group-hover:text-[var(--primary)] transition-colors">
-              Contact Live Chat
+              Live chat
             </span>
           </div>
           <ChevronRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors" />
@@ -140,7 +138,7 @@ export default function SupportPage() {
           <div className="flex items-center gap-4">
             <Mail className="w-5 h-5 text-[var(--text-heading)] stroke-[1.8]" />
             <span className="text-[14.5px] font-semibold text-[var(--text-heading)] group-hover:text-[var(--primary)] transition-colors">
-              Send us a mail
+              Email us
             </span>
           </div>
           <ChevronRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors" />

@@ -170,20 +170,26 @@ export default function AgentTasksPage() {
       {loading ? (
         <div className="flex flex-col items-center justify-center min-h-[300px] gap-2">
           <Loader2 className="w-8 h-8 animate-spin text-[var(--primary)]" />
-          <p className="text-xs text-[var(--text-muted)]">Loading your field tasks...</p>
+          <p className="text-xs text-[var(--text-muted)]">Loading your tasks...</p>
         </div>
       ) : displayTasks.length === 0 ? (
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-md p-10 text-center space-y-3 shadow-[0_0_10px_rgba(0,0,0,0.03)]">
           <div className="w-12 h-12 rounded-full bg-[var(--primary-light)] text-[var(--primary)] flex items-center justify-center mx-auto">
             <ClipboardList className="w-6 h-6" />
           </div>
-          <h3 className="text-[var(--text-heading)] font-bold text-sm">No tasks in this category</h3>
+          <h3 className="text-[var(--text-heading)] font-bold text-sm">
+            {filter === "ACTIVE"
+              ? "No active tasks"
+              : filter === "UNDER_REVIEW"
+              ? "Nothing under review"
+              : "No completed tasks yet"}
+          </h3>
           <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
             {filter === "ACTIVE"
-              ? "You have no active field tasks. Browse the Queue to claim incoming inspection jobs."
+              ? "You don't have any active tasks right now. Check the queue to pick up new work."
               : filter === "UNDER_REVIEW"
-              ? "No inspection reports currently undergoing QA review."
-              : "Your completed task logs will be archived here."}
+              ? "You don't have any submitted reports waiting for review."
+              : "Tasks you finish and get approved will show up here."}
           </p>
           {filter === "ACTIVE" && (
             <div className="pt-2">
@@ -191,7 +197,7 @@ export default function AgentTasksPage() {
                 href="/agent/queue"
                 className="px-5 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-semibold transition-all shadow-xs inline-block"
               >
-                Browse Dispatch Queue
+                View Available Tasks
               </Link>
             </div>
           )}
@@ -217,7 +223,7 @@ export default function AgentTasksPage() {
                 ? "View submission"
                 : isCompleted
                   ? "View summary"
-                  : "Start arrival";
+                  : "Open task";
 
             return (
               <Link
@@ -234,7 +240,7 @@ export default function AgentTasksPage() {
                   {isHappeningNow ? (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#dcfce7] text-[#15803d] text-[11px] font-extrabold tracking-wide uppercase">
                       <PlayCircle className="w-3.5 h-3.5 fill-[#22c55e] text-white" />
-                      HAPPENING NOW
+                      IN PROGRESS
                     </span>
                   ) : isUnderReview ? (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-purple-500/15 text-purple-500 text-[11px] font-bold uppercase tracking-wide">
@@ -272,7 +278,7 @@ export default function AgentTasksPage() {
                   <p className="text-[12.5px] text-[var(--text-muted)] flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                     <span className="truncate">
-                      {task.locationAddress || "Coverage LGA coordinates recorded"}
+                      {task.locationAddress || "Address in task brief"}
                     </span>
                   </p>
                 </div>
@@ -281,7 +287,7 @@ export default function AgentTasksPage() {
                 <div className="flex items-end justify-between gap-3 pt-2">
                   <div>
                     <span className="block text-[11px] text-[var(--text-muted)] font-medium">
-                      Estimated Payout
+                      Your Payout
                     </span>
                     <span className="block text-[17px] font-extrabold text-[var(--primary)] tracking-tight mt-0.5">
                       {formatCurrency(payoutNgn)}

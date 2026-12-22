@@ -176,17 +176,17 @@ export default function ProjectOrderReviewPage() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h1 className="text-[17px] sm:text-[19px] font-bold text-[var(--text-heading)] tracking-tight">
-            Order review
+            Review your request
           </h1>
         </div>
 
         {/* Card 1: Project Details Card */}
         <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs space-y-3.5">
-          {/* Row 1: Task */}
+          {/* Row 1: Service */}
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-[var(--text-muted)]">Task</span>
+            <span className="text-[var(--text-muted)]">Service</span>
             <span className="font-semibold text-[var(--text-heading)] text-right">
-              Project Supervision & Monitoring
+              Project Monitoring
             </span>
           </div>
 
@@ -212,7 +212,7 @@ export default function ProjectOrderReviewPage() {
           <div className="border-b border-[var(--border-color)]/60" />
 
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-            <span className="text-[var(--text-muted)]">Supervisor expertise</span>
+            <span className="text-[var(--text-muted)]">Preferred specialist</span>
             <span className="font-semibold text-[var(--text-heading)] text-right">
               {supervisorExpertise}
             </span>
@@ -223,7 +223,7 @@ export default function ProjectOrderReviewPage() {
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
             <span className="text-[var(--text-muted)]">Milestones</span>
             <span className="font-semibold text-[var(--text-heading)] text-right">
-              {milestonesCount > 0 ? `${milestonesCount} stage(s) defined` : "To be defined with Admin"}
+              {milestonesCount > 0 ? `${milestonesCount} stage(s) added` : "We'll set these up with you"}
             </span>
           </div>
 
@@ -248,7 +248,7 @@ export default function ProjectOrderReviewPage() {
             <>
               <div className="border-b border-[var(--border-color)]/60" />
               <div className="flex items-start justify-between text-[13.5px] sm:text-[14px] gap-3">
-                <span className="text-[var(--text-muted)] shrink-0">Site location</span>
+                <span className="text-[var(--text-muted)] shrink-0">Site address</span>
                 <span className="font-semibold text-[var(--text-heading)] text-right max-w-[240px]">
                   {siteLocation}
                 </span>
@@ -272,7 +272,7 @@ export default function ProjectOrderReviewPage() {
             <>
               <div className="border-b border-[var(--border-color)]/60" />
               <div className="flex items-start justify-between text-[13.5px] sm:text-[14px] gap-3">
-                <span className="text-[var(--text-muted)] shrink-0">Key outcomes</span>
+                <span className="text-[var(--text-muted)] shrink-0">Focus areas</span>
                 <span className="font-semibold text-[var(--text-heading)] text-right line-clamp-2 max-w-[240px]">
                   {keyOutcomes}
                 </span>
@@ -337,14 +337,14 @@ export default function ProjectOrderReviewPage() {
             </div>
 
             <h2 className="text-[18px] font-bold text-[var(--text-heading)]">
-              Project Commissioned!
+              Project Monitoring Requested
             </h2>
             <p className="text-[12.5px] text-[var(--text-muted)] mt-2 leading-relaxed">
-              Your supervisor inspection for{" "}
+              We&apos;ve received your request for{" "}
               <span className="font-semibold text-[var(--text-heading)]">
                 {projectTitle}
               </span>{" "}
-              has been commissioned and scheduled.
+              and are assigning a qualified supervisor to your site.
             </p>
 
             <div className="mt-6 space-y-2">
@@ -352,7 +352,7 @@ export default function ProjectOrderReviewPage() {
                 href="/dashboard/tasks"
                 className="w-full py-3.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold text-[14px] flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer active:scale-95"
               >
-                <span>Track Live Supervision</span>
+                <span>Track Your Project</span>
                 <ChevronRight className="w-4 h-4" />
               </Link>
               <button

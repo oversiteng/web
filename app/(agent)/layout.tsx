@@ -122,11 +122,12 @@ export default function AgentLayout({ children }: { children: React.ReactNode })
     return null;
   }
 
-  const agentName = user?.name || user?.fullName || "Agent";
-  const agentInitial = agentName.charAt(0).toUpperCase() || "A";
+  const rawName = (user?.name || user?.fullName || "").trim();
+  const cleanName = rawName && rawName.toLowerCase() !== "agent" ? rawName : "";
+  const agentInitial = (cleanName || "O").charAt(0).toUpperCase();
   const rawId = (user?.id || "12344").replace(/[^a-zA-Z0-9]/g, "");
   const agentIdCode = rawId.slice(-5).toUpperCase() || "12344";
-  const agentIdDisplay = `Agent #OS-${agentIdCode}`;
+  const agentIdDisplay = cleanName ? `${cleanName} · #OS-${agentIdCode}` : `#OS-${agentIdCode}`;
 
   const rating = user?.agentProfile?.rating ? parseFloat(user.agentProfile.rating).toFixed(1) : "0.0";
   const totalTasks = typeof user?.agentProfile?.totalTasks === "number" ? user.agentProfile.totalTasks : 0;
@@ -148,7 +149,7 @@ export default function AgentLayout({ children }: { children: React.ReactNode })
                 className="h-7 w-auto" 
               />
               <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--primary-light)] text-[var(--primary)] border border-[var(--primary-border)]">
-                Agent
+                {`#OS-${agentIdCode}`}
               </span>
             </Link>
           </div>
@@ -166,7 +167,7 @@ export default function AgentLayout({ children }: { children: React.ReactNode })
             >
               <div className="flex items-center gap-2 text-xs font-semibold">
                 <span className={`w-2 h-2 rounded-full ${isOnline ? "bg-[var(--primary)] animate-pulse" : "bg-[var(--text-muted)]"}`} />
-                <span>{isOnline ? "Online (Available)" : "Offline (Unavailable)"}</span>
+                <span>{isOnline ? "Online · Taking tasks" : "Offline"}</span>
               </div>
               <Power className="w-3.5 h-3.5 shrink-0" />
             </button>

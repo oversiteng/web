@@ -24,7 +24,7 @@ export const POST = withAuth(
             success: false,
             error: {
               code: "VALIDATION_ERROR",
-              message: "A valid amountNgn of at least ₦1,000 is required for bank withdrawal.",
+              message: "Minimum withdrawal amount is ₦1,000.",
             },
           },
           { status: 400 }
@@ -127,7 +127,7 @@ export const POST = withAuth(
               success: false,
               error: {
                 code: "VALIDATION_ERROR",
-                message: "No bank account specified and no saved account found on your operative profile. Please link a bank account first.",
+                message: "Please add a bank account before withdrawing.",
               },
             },
             { status: 400 }
@@ -168,8 +168,8 @@ export const POST = withAuth(
       await db.insert(notifications).values({
         userId: user.sub,
         type: "PAYMENT",
-        title: "Bank Payout Dispatched",
-        body: `₦${numAmount.toLocaleString()} has been transferred to your registered bank account (${destAccountNumber}). Reference: ${gatewayRef}.`,
+        title: "Withdrawal Sent",
+        body: `₦${numAmount.toLocaleString()} has been sent to your bank account (${destAccountNumber}). Ref: ${gatewayRef}.`,
       });
 
       return NextResponse.json<
@@ -198,7 +198,7 @@ export const POST = withAuth(
             status: transaction.status,
             processedAt: now.toISOString(),
           },
-          message: "Payout withdrawal completed and transferred to bank account.",
+          message: "Withdrawal sent to your bank account.",
         },
         { status: 201 }
       );

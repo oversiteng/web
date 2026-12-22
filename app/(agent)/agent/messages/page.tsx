@@ -73,14 +73,14 @@ export default function AgentMessagesPage() {
       {loading ? (
         <div className="flex items-center justify-center py-16 text-[var(--text-muted)] gap-2 text-sm">
           <Loader2 className="w-4 h-4 animate-spin" />
-          <span>Loading task conversations...</span>
+          <span>Loading your chats...</span>
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-10 text-center space-y-2">
           <MessageSquare className="w-8 h-8 text-[var(--text-muted)] mx-auto opacity-50" />
-          <p className="text-sm font-semibold text-[var(--text-heading)]">No task conversations yet</p>
+          <p className="text-sm font-semibold text-[var(--text-heading)]">No chats yet</p>
           <p className="text-xs text-[var(--text-muted)]">
-            Accept an assignment from the queue to start communicating with Oversite Command and the client.
+            Once you accept a task, your chat for that task will appear here.
           </p>
         </div>
       ) : (
@@ -105,7 +105,7 @@ export default function AgentMessagesPage() {
                   <span>
                     {t.lastMessage
                       ? formatChatPreview(t.lastMessage)
-                      : "Tap to open moderated task thread"}
+                      : "Open task chat"}
                   </span>
                 </p>
               </div>

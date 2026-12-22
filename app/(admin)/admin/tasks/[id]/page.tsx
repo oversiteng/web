@@ -192,7 +192,7 @@ export default function AdminTaskDetailPage() {
       });
       const json = await res.json();
       if (json.success) {
-        showToast(isSubTask ? "Agent Task Pay & SLA saved" : "Client Fee, Agent Pay & SLA saved");
+        showToast(isSubTask ? "Agent payout & turnaround saved" : "Pricing & turnaround saved");
         loadTaskData();
       } else {
         showToast(json.error?.message || "Failed to save changes");
@@ -239,14 +239,14 @@ export default function AdminTaskDetailPage() {
       const json = await res.json();
       if (json.success) {
         showToast(
-          `Operative invited (${Number(acceptanceWindowInput) || 2}h acceptance window)`
+          `Agent invited (${Number(acceptanceWindowInput) || 2}h acceptance window)`
         );
         loadTaskData();
       } else {
-        showToast(json.error?.message || "Failed to assign operative");
+        showToast(json.error?.message || "Failed to assign agent");
       }
     } catch {
-      showToast("Failed to assign operative");
+      showToast("Failed to assign agent");
     } finally {
       setAssigningAgentId(null);
     }
@@ -460,7 +460,7 @@ export default function AdminTaskDetailPage() {
         <div className="flex items-center gap-2">
           <div className="w-48">
             <ResponsiveSelect
-              label="Task Lifecycle Status"
+              label="Task Status"
               value={task.status}
               onChange={(val) => handleStatusChange(val)}
               options={TASK_STATUSES.map((s) => ({
@@ -500,7 +500,7 @@ export default function AdminTaskDetailPage() {
             <span className="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[11px] font-bold inline-flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
               <span>
-                Live Operative
+                Agent Live
                 {typeof task.formData.liveLocation.distanceMeters === "number"
                   ? ` · ${
                       task.formData.liveLocation.distanceMeters < 1000
@@ -519,13 +519,13 @@ export default function AdminTaskDetailPage() {
             {task.property?.address || task.locationAddress || "No address"}
           </span>
           <span>
-            Client:{" "}
+            Customer:{" "}
             <strong className="text-[var(--text-heading)]">
-              {task.clientName || "Oversite Client"}
+              {task.clientName || "Customer"}
             </strong>
           </span>
           <span>
-            Operative:{" "}
+            Agent:{" "}
             <strong className="text-[var(--text-heading)]">
               {task.agentName || task.agentCode || "Unassigned"}
             </strong>
@@ -544,7 +544,7 @@ export default function AdminTaskDetailPage() {
         <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-4 space-y-2.5 text-xs">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-heading)]">
-              Client Submitted Brief &amp; Selections
+              Request Details
             </h2>
             {typeof task.formData?.creditsRequired === "number" && (
               <span className="px-2 py-0.5 rounded bg-[var(--primary)]/10 text-[var(--primary)] font-bold text-[11px]">
@@ -593,7 +593,7 @@ export default function AdminTaskDetailPage() {
           )}
           {task.formData?.instructions && task.formData.instructions !== "None" && (
             <div className="rounded bg-[var(--bg-secondary)] px-2.5 py-1.5">
-              <span className="text-[10px] text-[var(--text-muted)] block">Client Instructions</span>
+              <span className="text-[10px] text-[var(--text-muted)] block">Special Instructions</span>
               <span className="font-medium text-[var(--text-heading)]">{task.formData.instructions}</span>
             </div>
           )}
@@ -603,9 +603,9 @@ export default function AdminTaskDetailPage() {
       {/* Clean Underline Tabs */}
       <div className="flex items-center gap-6 border-b border-[var(--border-color)] overflow-x-auto">
         {[
-          { id: "PAY_SLA", label: isSubTask ? "Agent Pay & SLA" : "Economics & SLA" },
-          { id: "DELIVERABLES", label: "Scope & Structuring" },
-          { id: "OPERATIVE", label: "Operative Assignment" },
+          { id: "PAY_SLA", label: isSubTask ? "Payout & Turnaround" : "Pricing & Turnaround" },
+          { id: "DELIVERABLES", label: "Scope & Instructions" },
+          { id: "OPERATIVE", label: "Assign Agent" },
           ...(bpUsesMilestones || (task.milestones && task.milestones.length > 0)
             ? [{ id: "MILESTONES", label: `Milestones (${task.milestones?.length || 0})` }]
             : []),
@@ -634,12 +634,12 @@ export default function AdminTaskDetailPage() {
           >
             <div>
               <h2 className="text-sm font-semibold text-[var(--text-heading)]">
-                {isSubTask ? "Subscription Task — Agent Pay & SLA" : "Task Economics & SLA"}
+                {isSubTask ? "Agent Payout & Turnaround" : "Pricing & Turnaround"}
               </h2>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 {isSubTask
-                  ? "Covered by the client's subscription (₦0 client charge). Configure the field operative's task payout and turnaround target."
-                  : "Set the client service fee and the exact payout shown to the field operative upon completion."}
+                  ? "Included in the customer's subscription (₦0 customer fee). Set the agent payout and target turnaround time."
+                  : "Set the customer fee, agent payout, and turnaround time."}
               </p>
             </div>
 
@@ -647,7 +647,7 @@ export default function AdminTaskDetailPage() {
               {!isSubTask && (
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-[var(--text-heading)] block">
-                    Client Service Fee (NGN)
+                    Customer Fee (₦)
                   </label>
                   <input
                     type="number"
@@ -660,7 +660,7 @@ export default function AdminTaskDetailPage() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[var(--text-heading)] block">
-                  Agent Task Pay (NGN)
+                  Agent Payout (₦)
                 </label>
                 <input
                   type="number"
@@ -673,7 +673,7 @@ export default function AdminTaskDetailPage() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[var(--text-heading)] block">
-                  Agent Target Turnaround (Hours)
+                  Agent Turnaround (Hours)
                 </label>
                 <input
                   type="number"
@@ -685,7 +685,7 @@ export default function AdminTaskDetailPage() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[var(--text-heading)] block">
-                  Client Promised SLA (Auto-Buffered)
+                  Customer Turnaround (With QA Buffer)
                 </label>
                 <div className="h-10 px-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] flex items-center justify-between text-xs">
                   <span className="font-semibold text-[var(--text-heading)]">
@@ -700,7 +700,7 @@ export default function AdminTaskDetailPage() {
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-[var(--text-heading)] block">
-                Scope &amp; Operational Notes
+                Internal Notes
               </label>
               <textarea
                 rows={3}
@@ -735,20 +735,20 @@ export default function AdminTaskDetailPage() {
               </div>
               <div className="space-y-3 text-xs">
                 <div className="flex justify-between py-2 border-b border-[var(--border-color)]">
-                  <span className="text-[var(--text-muted)]">Client Pays</span>
+                  <span className="text-[var(--text-muted)]">Customer Pays</span>
                   <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                     ₦0 (Included in Plan)
                   </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-[var(--border-color)]">
-                  <span className="text-[var(--text-muted)]">Agent Earns</span>
+                  <span className="text-[var(--text-muted)]">Agent Payout</span>
                   <span className="font-semibold text-[var(--primary)]">
                     {formatCurrency(agentPayNum)}
                   </span>
                 </div>
                 <div className="flex justify-between py-1">
                   <span className="font-semibold text-[var(--text-heading)]">
-                    Recurring Cadence
+                    Schedule
                   </span>
                   <span className="font-bold text-[var(--text-heading)]">
                     {String(task.formData?.scheduleCadence || "SEMI_ANNUALLY").replace(
@@ -766,13 +766,13 @@ export default function AdminTaskDetailPage() {
               </h3>
               <div className="space-y-3 text-xs">
                 <div className="flex justify-between py-2 border-b border-[var(--border-color)]">
-                  <span className="text-[var(--text-muted)]">Client Pays</span>
+                  <span className="text-[var(--text-muted)]">Customer Pays</span>
                   <span className="font-semibold text-[var(--text-heading)]">
                     {formatCurrency(clientPaidNum)}
                   </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-[var(--border-color)]">
-                  <span className="text-[var(--text-muted)]">Agent Earns</span>
+                  <span className="text-[var(--text-muted)]">Agent Payout</span>
                   <span className="font-semibold text-[var(--primary)]">
                     {formatCurrency(agentPayNum)}
                   </span>
@@ -893,14 +893,14 @@ export default function AdminTaskDetailPage() {
 
         return (
           <div className="space-y-4">
-            {/* Acceptance Window Setting & Pool Notice */}
+            {/* Acceptance Window Setting */}
             <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div>
                 <p className="font-semibold text-[var(--text-heading)]">
-                  Direct Invitation Acceptance Window
+                  Invitation Acceptance Window
                 </p>
                 <p className="text-[11px] text-[var(--text-muted)]">
-                  Operatives directly assigned (`MATCHED`) must accept within this window before the task can be reassigned. Unassigned (`PENDING`) tasks are visible in the Available Tasks pool for agents to apply.
+                  Invited agents must accept within this timeframe before you can reassign the task. Unassigned pending tasks remain open for agents to apply.
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -922,10 +922,10 @@ export default function AdminTaskDetailPage() {
               <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--primary)]/30 p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-[var(--text-heading)]">
-                    Operative Applications ({applications.length})
+                    Agent Applications ({applications.length})
                   </h3>
                   <span className="px-2 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] text-[10.5px] font-semibold">
-                    From Available Queue Pool
+                    Open Pool
                   </span>
                 </div>
                 <div className="divide-y divide-[var(--border-color)] border border-[var(--border-color)] rounded-md">
@@ -968,13 +968,13 @@ export default function AdminTaskDetailPage() {
             {rejections.length > 0 && (
               <div className="rounded-lg bg-amber-500/5 border border-amber-500/25 p-4 space-y-2 text-xs">
                 <p className="font-semibold text-amber-700 dark:text-amber-300">
-                  Recent Operative Declines ({rejections.length})
+                  Recent Agent Declines ({rejections.length})
                 </p>
                 <div className="space-y-1.5">
                   {rejections.slice(0, 3).map((rej, idx) => (
                     <p key={idx} className="text-[11px] text-[var(--text-muted)]">
                       <strong className="text-[var(--text-heading)]">
-                        {rej.agentName || "Operative"}:
+                        {rej.agentName || "Agent"}:
                       </strong>{" "}
                       {rej.reason}
                     </p>
@@ -983,15 +983,15 @@ export default function AdminTaskDetailPage() {
               </div>
             )}
 
-            {/* Full Directory of Active Operatives with Reliability Score */}
+            {/* Full Directory of Active Agents */}
             <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-semibold text-[var(--text-heading)]">
-                    Recommended &amp; Available Field Operatives
+                    Recommended &amp; Available Agents
                   </h2>
                   <p className="text-xs text-[var(--text-muted)]">
-                    Ranked automatically by Specialty Match, Proximity to Task Location, Tasks Completed, and 7-Day Credibility Score.
+                    Ranked by specialty, distance to site, completed tasks, and rating.
                   </p>
                 </div>
                 <div className="relative sm:w-64">
@@ -1000,7 +1000,7 @@ export default function AdminTaskDetailPage() {
                     type="text"
                     value={agentSearch}
                     onChange={(e) => setAgentSearch(e.target.value)}
-                    placeholder="Search operatives..."
+                    placeholder="Search agents..."
                     className="w-full h-9 pl-9 pr-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)] focus:outline-none focus:border-[var(--primary)]"
                   />
                 </div>
@@ -1009,7 +1009,7 @@ export default function AdminTaskDetailPage() {
               <div className="divide-y divide-[var(--border-color)] border border-[var(--border-color)] rounded-md">
                 {rankedAgents.length === 0 ? (
                   <p className="p-6 text-center text-xs text-[var(--text-muted)]">
-                    No active operatives found.
+                    No active agents found.
                   </p>
                 ) : (
                   rankedAgents.map((agent, idx) => {
@@ -1035,7 +1035,7 @@ export default function AdminTaskDetailPage() {
                               </span>
                             )}
                             <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-semibold">
-                              {reliabilityPct}% Credibility · ★ {rec.ratingNum.toFixed(1)}
+                              {reliabilityPct}% · ★ {rec.ratingNum.toFixed(1)}
                             </span>
                             {rec.isPrimarySpecialty && (
                               <span className="px-2 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px] font-semibold">
@@ -1060,8 +1060,8 @@ export default function AdminTaskDetailPage() {
                             ·{" "}
                             {Array.isArray(agent.coverageAreas) &&
                             agent.coverageAreas.length > 0
-                              ? `Corridors: ${agent.coverageAreas.slice(0, 3).join(", ")}`
-                              : agent.location || agent.state || "General Corridor"}{" "}
+                              ? `Areas: ${agent.coverageAreas.slice(0, 3).join(", ")}`
+                              : agent.location || agent.state || "All Areas"}{" "}
                             · KYC {agent.kycStatus}
                           </p>
                         </div>
@@ -1220,10 +1220,10 @@ export default function AdminTaskDetailPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-[var(--text-heading)]">
-                  Operative Brief
+                  Agent Instructions
                 </h3>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Instructions for the assigned operative.
+                  Step-by-step instructions for the assigned agent.
                 </p>
               </div>
               <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-heading)] cursor-pointer shrink-0">
@@ -1313,7 +1313,7 @@ export default function AdminTaskDetailPage() {
           <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <h3 className="text-sm font-semibold text-[var(--text-heading)]">
-                Operative Form Fields ({bpInputs.length})
+                Agent Form Fields ({bpInputs.length})
               </h3>
               {bpUsesMilestones && Array.isArray(task.milestones) && task.milestones.length > 0 && (
                 <span className="text-[11px] text-[var(--text-muted)]">
@@ -1470,7 +1470,7 @@ export default function AdminTaskDetailPage() {
           <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <h3 className="text-sm font-semibold text-[var(--text-heading)]">
-                Required Evidence Photo / Document Slots ({bpEvidenceSlots.length})
+                Required Photos &amp; Documents ({bpEvidenceSlots.length})
               </h3>
               {bpUsesMilestones && Array.isArray(task.milestones) && task.milestones.length > 0 && (
                 <span className="text-[11px] text-[var(--text-muted)]">

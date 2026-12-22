@@ -139,7 +139,7 @@ export default function AgentCoveragePage() {
 
     setIsSaving(false);
     setSavedSuccess(true);
-    showToast("Coverage area & work preferences updated!");
+    showToast("Coverage areas saved.");
     setTimeout(() => setSavedSuccess(false), 2500);
   };
 
@@ -165,7 +165,7 @@ export default function AgentCoveragePage() {
       <AgentTopNav
         showBack={true}
         onBack={() => router.replace("/settings/profile")}
-        title="Where you work"
+        title="Your Coverage Areas"
         hideRightControls={true}
         className="mb-5"
       />
@@ -174,7 +174,7 @@ export default function AgentCoveragePage() {
         {/* Coverage Area Section */}
         <div className="space-y-3.5">
           <label className="block text-[14px] font-bold text-[var(--text-heading)]">
-            Coverage area
+            Areas you cover
           </label>
 
           {/* Search / Add Input */}
@@ -243,10 +243,10 @@ export default function AgentCoveragePage() {
           )}
         </div>
 
-        {/* Agent Type (Correlated with Signup & Locked) */}
+        {/* Specialty (Locked to Signup Profile) */}
         <div className="space-y-2">
           <label className="block text-[14px] font-bold text-[var(--text-heading)]">
-            Agent type
+            Your specialty
           </label>
           <div className="flex items-center justify-between gap-3 bg-[var(--bg-card)]/80 border border-[var(--border-color)] rounded-lg px-4 py-3 opacity-90 cursor-not-allowed shadow-2xs">
             <span className="text-[13.5px] font-semibold text-[var(--text-heading)]">
@@ -255,7 +255,7 @@ export default function AgentCoveragePage() {
             <Lock className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
           </div>
           <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-            Your agent specialization is linked to your signup and accreditation profile. Only Central Operations can update your agent type after KYC verification.
+            Set during signup. Contact support if you need to update your specialty after verification.
           </p>
         </div>
 
@@ -263,10 +263,10 @@ export default function AgentCoveragePage() {
         <div className="flex items-center justify-between gap-4 py-1">
           <div>
             <h3 className="text-[14px] font-bold text-[var(--text-heading)]">
-              Accept weekend tasks
+              Available on weekends
             </h3>
             <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
-              Often pay a premium fee
+              Get matched with weekend tasks (often higher-paying)
             </p>
           </div>
 

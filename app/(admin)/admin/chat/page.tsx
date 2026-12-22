@@ -129,7 +129,7 @@ export default function AdminInboxModerationPage() {
             moduleType: t.moduleType,
             taskStatus: t.status,
             clientId: t.userId,
-            clientName: t.clientName || "Oversite Client",
+            clientName: t.clientName || "Customer",
             agentId: t.agentId || null,
             agentName: t.agentName || null,
             agentCode: t.agentCode || null,
@@ -326,7 +326,7 @@ export default function AdminInboxModerationPage() {
       if (!json.success) throw new Error(json.error?.message || "Failed to send");
       setComposerText("");
       await loadMessages(selectedThread.taskId);
-      showToast(`Sent to ${targetParty === "AGENT" ? "Operative" : "Client"}`);
+      showToast(`Sent to ${targetParty === "AGENT" ? "agent" : "customer"}`);
     } catch (err: any) {
       showToast(err.message || "Failed to send message");
     } finally {
@@ -372,7 +372,7 @@ export default function AdminInboxModerationPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search task, client, operative..."
+                placeholder="Search task, customer, or agent..."
                 className="w-full h-9 pl-9 pr-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)] focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
@@ -471,7 +471,7 @@ export default function AdminInboxModerationPage() {
                     </span>
                   </div>
                   <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                    Client: <strong className="text-[var(--text-heading)]">{selectedThread.clientName}</strong> · Operative:{" "}
+                    Customer: <strong className="text-[var(--text-heading)]">{selectedThread.clientName}</strong> · Agent:{" "}
                     <strong className="text-[var(--text-heading)]">
                       {selectedThread.agentName || selectedThread.agentCode || "Unassigned"}
                     </strong>
@@ -493,7 +493,7 @@ export default function AdminInboxModerationPage() {
                   <DynamicLoadingState variant="documents" count={3} />
                 ) : messages.length === 0 ? (
                   <div className="py-16 text-center text-xs text-[var(--text-muted)]">
-                    No messages in this thread yet. Use the composer below to message the Client or Operative.
+                    No messages yet. Use the box below to message the customer or agent.
                   </div>
                 ) : (
                   messages.map((msg) => {
@@ -509,12 +509,12 @@ export default function AdminInboxModerationPage() {
                       (!isClient && msg.receiverId === selectedThread.clientId);
 
                     const senderLabel = isClient
-                      ? `Client (${selectedThread.clientName})`
+                      ? `Customer (${selectedThread.clientName})`
                       : isAgent
-                      ? `Operative (${selectedThread.agentName || selectedThread.agentCode})`
+                      ? `Agent (${selectedThread.agentName || selectedThread.agentCode})`
                       : msg.receiverId === selectedThread.clientId
-                      ? `Oversite → Client`
-                      : `Oversite → Operative`;
+                      ? `Oversite → Customer`
+                      : `Oversite → Agent`;
 
                     const isPending = msg.moderationStatus === "PENDING_REVIEW";
                     const isRejected = msg.moderationStatus === "REJECTED";
@@ -713,7 +713,7 @@ export default function AdminInboxModerationPage() {
                 className="p-3.5 border-t border-[var(--border-color)] bg-[var(--bg-card)] space-y-2.5"
               >
                 <div className="flex items-center gap-2 text-[11px]">
-                  <span className="text-[var(--text-muted)] font-medium">Direct Message To:</span>
+                  <span className="text-[var(--text-muted)] font-medium">Send to:</span>
                   <button
                     type="button"
                     onClick={() => setTargetParty("CLIENT")}
@@ -723,7 +723,7 @@ export default function AdminInboxModerationPage() {
                         : "bg-[var(--bg-secondary)] text-[var(--text-heading)]"
                     }`}
                   >
-                    Client ({selectedThread.clientName})
+                    Customer ({selectedThread.clientName})
                   </button>
                   <button
                     type="button"
@@ -735,7 +735,7 @@ export default function AdminInboxModerationPage() {
                         : "bg-[var(--bg-secondary)] text-[var(--text-heading)]"
                     }`}
                   >
-                    Operative ({selectedThread.agentName || selectedThread.agentCode || "Unassigned"})
+                    Agent ({selectedThread.agentName || selectedThread.agentCode || "Unassigned"})
                   </button>
                 </div>
 
@@ -744,9 +744,11 @@ export default function AdminInboxModerationPage() {
                     type="text"
                     value={composerText}
                     onChange={(e) => setComposerText(e.target.value)}
-                    placeholder={`Write to ${
-                      targetParty === "AGENT" ? "Operative" : selectedThread.clientName
-                    } as Oversite Admin...`}
+                    placeholder={`Message ${
+                      targetParty === "AGENT"
+                        ? selectedThread.agentName || "agent"
+                        : selectedThread.clientName
+                    }...`}
                     className="flex-1 h-9 px-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)] focus:outline-none focus:border-[var(--primary)]"
                   />
                   <button

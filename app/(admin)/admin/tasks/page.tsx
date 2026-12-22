@@ -27,7 +27,7 @@ import { useAuth } from "@/context/AuthContext";
 const PAGE_SIZE = 12;
 
 const MODULE_OPTIONS = [
-  { key: "ALL", label: "All Modules" },
+  { key: "ALL", label: "All Services" },
   { key: "PROPERTY_OVERSITE", label: "Property Oversite" },
   { key: "PROJECT_WATCH", label: "Project Watch" },
   { key: "DUE_DILIGENCE", label: "Due Diligence" },
@@ -192,16 +192,16 @@ function SwipeableTaskCard({
           </p>
         </div>
 
-        {/* Client & Operative Info */}
+        {/* Customer & Agent Info */}
         <div className="grid grid-cols-2 gap-2 pt-2 border-t border-emerald-500/15 text-[11px]">
           <div className="min-w-0">
-            <p className="text-[var(--text-muted)]">Client</p>
+            <p className="text-[var(--text-muted)]">Customer</p>
             <p className="font-semibold text-[var(--text-heading)] truncate">
-              {task.clientName || "Oversite Client"}
+              {task.clientName || "Customer"}
             </p>
           </div>
           <div className="min-w-0">
-            <p className="text-[var(--text-muted)]">Operative</p>
+            <p className="text-[var(--text-muted)]">Agent</p>
             <p
               className={`font-semibold truncate flex items-center gap-1 ${
                 task.agentId
@@ -237,7 +237,7 @@ function SwipeableTaskCard({
                 e.stopPropagation();
                 onEditPay(task);
               }}
-              title="Set Agent Pay"
+              title="Set Agent Payout"
               className="p-1 rounded bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-emerald-500 text-[var(--text-heading)] cursor-pointer"
             >
               <Wallet className="w-3 h-3 text-emerald-600" />
@@ -350,12 +350,12 @@ export default function AdminTasksCommandPage() {
           )
         );
         setEditingTask(null);
-        showToast(`Agent Task Pay updated to ${formatCurrency(json.data.agentPayoutNgn)}`);
+        showToast(`Agent payout updated to ${formatCurrency(json.data.agentPayoutNgn)}`);
       } else {
-        showToast(json.error?.message || "Failed to update task pay");
+        showToast(json.error?.message || "Failed to update agent payout");
       }
     } catch {
-      showToast("Network error while saving task pay");
+      showToast("Network error while saving agent payout");
     } finally {
       setIsSavingPay(false);
     }
@@ -378,7 +378,7 @@ export default function AdminTasksCommandPage() {
       const json = await res.json();
       if (json.success) {
         setTasks((prev) => prev.filter((t) => t.id !== taskToDelete.id));
-        showToast(json.message || `Deleted "${taskToDelete.title}" & notified client`);
+        showToast(json.message || `Deleted "${taskToDelete.title}" and notified customer`);
       } else {
         showToast(json.error?.message || "Failed to delete task");
       }
@@ -495,7 +495,7 @@ export default function AdminTasksCommandPage() {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search tasks, clients, agents..."
+                placeholder="Search tasks, customers, or agents..."
                 className="w-full h-9 pl-9 pr-3 rounded-md bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)] focus:outline-none focus:border-[var(--primary)]"
               />
             </div>
@@ -538,7 +538,7 @@ export default function AdminTasksCommandPage() {
 
         {showFilters && (
           <div className="px-5 py-3 bg-[var(--bg-secondary)]/60 border-t border-[var(--border-color)] flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-semibold text-[var(--text-muted)] mr-1">Module:</span>
+            <span className="font-semibold text-[var(--text-muted)] mr-1">Service:</span>
             {MODULE_OPTIONS.map((mod) => (
               <button
                 key={mod.key}
@@ -565,7 +565,7 @@ export default function AdminTasksCommandPage() {
         <DynamicLoadingState variant="documents" count={6} />
       ) : paginated.length === 0 ? (
         <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-10 text-center text-xs text-[var(--text-muted)]">
-          No tasks match the current filter.
+          No tasks match your filters.
         </div>
       ) : (
         <>
@@ -592,9 +592,9 @@ export default function AdminTasksCommandPage() {
                   <thead className="border-b border-[var(--border-color)] text-[11px] text-[var(--text-muted)]">
                     <tr>
                       <th className="px-5 py-3 font-semibold">Task</th>
-                      <th className="px-4 py-3 font-semibold">Client</th>
-                      <th className="px-4 py-3 font-semibold">Operative</th>
-                      <th className="px-4 py-3 font-semibold">Credits &amp; Agent Pay</th>
+                      <th className="px-4 py-3 font-semibold">Customer</th>
+                      <th className="px-4 py-3 font-semibold">Agent</th>
+                      <th className="px-4 py-3 font-semibold">Credits &amp; Payout</th>
                       <th className="px-4 py-3 font-semibold">Status</th>
                       <th className="px-4 py-3 font-semibold">Created</th>
                       <th className="px-5 py-3 font-semibold text-right">Actions</th>
@@ -628,7 +628,7 @@ export default function AdminTasksCommandPage() {
                             </p>
                           </td>
                           <td className="px-4 py-3.5 text-[var(--text-heading)]">
-                            {task.clientName || "Oversite Client"}
+                            {task.clientName || "Customer"}
                           </td>
                           <td className="px-4 py-3.5">
                             {task.agentId ? (
@@ -668,7 +668,7 @@ export default function AdminTasksCommandPage() {
                                 className="px-2.5 h-8 rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] hover:border-[var(--primary)] text-[var(--text-heading)] text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <Wallet className="w-3.5 h-3.5 text-[var(--primary)]" />
-                                <span>Pay</span>
+                                <span>Payout</span>
                               </button>
                               <button
                                 type="button"
@@ -740,7 +740,7 @@ export default function AdminTasksCommandPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-[var(--text-heading)]">
-                  Set Agent Task Pay
+                  Set Agent Payout
                 </h3>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate max-w-[300px]">
                   {editingTask.title}
@@ -757,7 +757,7 @@ export default function AdminTasksCommandPage() {
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-[var(--text-heading)] block">
-                Agent Task Pay (NGN)
+                Agent Payout (₦)
               </label>
               <input
                 type="number"
@@ -782,7 +782,7 @@ export default function AdminTasksCommandPage() {
                 className="inline-flex items-center gap-1.5 px-4 h-9 rounded-md bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
                 <Check className="w-3.5 h-3.5" />
-                <span>{isSavingPay ? "Saving..." : "Save Pay"}</span>
+                <span>{isSavingPay ? "Saving..." : "Save Payout"}</span>
               </button>
             </div>
           </form>
@@ -794,11 +794,11 @@ export default function AdminTasksCommandPage() {
         open={Boolean(taskToDelete)}
         onCancel={() => setTaskToDelete(null)}
         onConfirm={handleConfirmDeleteTask}
-        title="Delete Task & Notify Client"
+        title="Delete Task & Notify Customer"
         description={
           deleteRefundCredits > 0
-            ? `Permanently delete "${taskToDelete?.title}"? ${deleteRefundCredits} Oversite credits will be automatically refunded to the client's credit balance and they will be notified.`
-            : `Permanently delete "${taskToDelete?.title}"? The client will be notified that this task was removed by Central Operations.`
+            ? `Delete "${taskToDelete?.title}"? ${deleteRefundCredits} credits will be refunded to the customer automatically, and they'll be notified.`
+            : `Delete "${taskToDelete?.title}"? This can't be undone, and the customer will be notified.`
         }
         confirmLabel={deleteRefundCredits > 0 ? "Delete & Refund Credits" : "Delete Task"}
         loading={isDeletingTask}

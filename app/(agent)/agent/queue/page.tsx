@@ -103,9 +103,9 @@ function getRemainingTurnaround(offer: {
 
   if (remainingMs <= 0) {
     return {
-      badgeText: `Due now (${totalHours}h SLA)`,
-      detailValue: "Due Immediately",
-      detailSubtext: `${totalHours}h turnaround window elapsed`,
+      badgeText: "Due now",
+      detailValue: "Due now",
+      detailSubtext: `${totalHours}h deadline passed`,
       textColor,
       iconColor,
       pillClass,
@@ -116,7 +116,7 @@ function getRemainingTurnaround(offer: {
     return {
       badgeText: `${remainingHours}h left`,
       detailValue: `${remainingHours} ${remainingHours === 1 ? "Hour" : "Hours"} Left`,
-      detailSubtext: `Counted from task submission (${totalHours}h total)`,
+      detailSubtext: `${totalHours}h target window`,
       textColor,
       iconColor,
       pillClass,
@@ -130,7 +130,7 @@ function getRemainingTurnaround(offer: {
   return {
     badgeText: `${remainingHours}h left`,
     detailValue: formatted,
-    detailSubtext: `Counted from task submission (${totalHours}h total)`,
+    detailSubtext: `${totalHours}h target window`,
     textColor,
     iconColor,
     pillClass,
@@ -297,9 +297,9 @@ export default function AgentQueuePage() {
         setOffers((prev) => prev.filter((o) => o.id !== selectedOffer.id));
         setIsDeclineOpen(false);
         setSelectedOffer(null);
-        showToast("Assignment declined. Task returned to open matching pool.");
+        showToast("Task declined.");
       } else {
-        showToast(json?.error?.message || "Could not decline assignment.");
+        showToast(json?.error?.message || "Could not decline task.");
       }
     } catch {
       showToast("Network error. Could not decline.");
@@ -338,7 +338,7 @@ export default function AgentQueuePage() {
       if (res.ok && json.success) {
         setIsApplyOpen(false);
         await fetchQueue();
-        showToast("Application submitted to Central Operations!");
+        showToast("Application sent. We'll notify you once reviewed.");
       } else {
         showToast(json?.error?.message || "Could not submit application.");
       }
@@ -429,8 +429,8 @@ export default function AgentQueuePage() {
 
       {/* ── 1. Unified Agent Top Navigation Bar ── */}
       <AgentTopNav
-        title="Dispatch Queue"
-        subtitle="Direct task invitations & open corridor pool"
+        title="Task Queue"
+        subtitle="Tasks assigned to you and open tasks in your area"
       />
 
       {/* ── 2. Primary 2-Tab Switcher: Assigned to You vs Available Tasks ── */}
@@ -521,7 +521,7 @@ export default function AgentQueuePage() {
       {loading ? (
         <div className="flex flex-col items-center justify-center min-h-[260px] gap-2">
           <Loader2 className="w-8 h-8 animate-spin text-[var(--primary)]" />
-          <p className="text-xs text-[var(--text-muted)]">Scanning active dispatch corridors...</p>
+          <p className="text-xs text-[var(--text-muted)]">Loading available tasks...</p>
         </div>
       ) : filteredOffers.length === 0 ? (
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl p-10 text-center space-y-3">
@@ -530,13 +530,13 @@ export default function AgentQueuePage() {
           </div>
           <h3 className="text-[var(--text-heading)] font-bold text-sm">
             {queueTab === "ASSIGNED"
-              ? "No direct task invitations right now"
-              : "No unassigned tasks in the open pool"}
+              ? "No tasks assigned to you right now"
+              : "No open tasks in your area right now"}
           </h3>
           <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto leading-relaxed">
             {queueTab === "ASSIGNED"
-              ? "When Central Operations assigns a task directly to you, it will appear here with a 2-hour acceptance window. Check the Available Tasks tab to apply for open missions."
-              : "New unassigned inspection tasks matching your coverage corridor will appear here in real time."}
+              ? "Tasks assigned directly to you appear here with a 2-hour window to accept. Check Available Tasks to apply for open work."
+              : "New tasks in your coverage areas will show up here as soon as they're posted."}
           </p>
         </div>
       ) : (
@@ -566,7 +566,7 @@ export default function AgentQueuePage() {
                       className={`text-xs px-2.5 py-1 rounded-md flex items-center gap-1.5 font-semibold ${turnaround.pillClass}`}
                     >
                       <Clock className={`w-3.5 h-3.5 shrink-0 ${turnaround.iconColor}`} />
-                      <span>Turnaround: {turnaround.badgeText}</span>
+                      <span>{turnaround.badgeText}</span>
                     </span>
                   </div>
 
@@ -592,7 +592,7 @@ export default function AgentQueuePage() {
                   <p className="text-xs text-[var(--text-muted)] leading-relaxed mt-1 line-clamp-2">
                     {offer.executionBlueprint?.operationalBrief ||
                       offer.description ||
-                      "Field verification, boundary assessment and geo-tagged audit report required."}
+                      "Visit the site, verify the requested details, and upload clear photos."}
                   </p>
                 </div>
 
@@ -600,7 +600,7 @@ export default function AgentQueuePage() {
                 <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] pt-0.5">
                   <MapPin className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                   <span className="truncate font-medium text-[var(--text-heading)]">
-                    {offer.locationAddress || "Coverage LGA Verified"}
+                    {offer.locationAddress || "Address in task brief"}
                   </span>
                 </div>
 
@@ -608,7 +608,7 @@ export default function AgentQueuePage() {
                 <div className="flex items-center justify-between pt-3 border-t border-[var(--border-color)] gap-3">
                   <div>
                     <span className="block text-[11px] text-[var(--text-muted)]">
-                      Payout
+                      Your Payout
                     </span>
                     <span className="text-base font-bold text-[var(--primary)]">
                       {formatCurrency(payout)}
@@ -705,7 +705,7 @@ export default function AgentQueuePage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="bg-[var(--bg-secondary)] borderborder-[var(--bg-card)] rounded-xl p-3.5 flex flex-col justify-between">
                     <span className="text-xs text-[var(--text-muted)] font-medium">
-                      Payout
+                      Your Payout
                     </span>
                     <span className="text-2xl font-bold text-[var(--primary)] mt-1">
                       {formatCurrency(
@@ -713,14 +713,14 @@ export default function AgentQueuePage() {
                       )}
                     </span>
                     <span className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                      Released to wallet upon QA approval
+                      Paid to your wallet once approved
                     </span>
                   </div>
 
                   <div className="bg-[var(--bg-card)] borderborder-[var(--border-color)] rounded-xl p-3.5 flex flex-col justify-between">
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-[var(--text-muted)] font-medium">
-                        Target Turnaround
+                        Deadline
                       </span>
                       <Clock className={`w-3.5 h-3.5 ${turnaround.iconColor}`} />
                     </div>
@@ -743,7 +743,7 @@ export default function AgentQueuePage() {
                   <span>Location:</span>
                 </span>
                 <span className="font-semibold text-[var(--text-heading)] text-right break-words">
-                  {selectedOffer.locationAddress || "Coverage LGA Verified"}
+                  {selectedOffer.locationAddress || "Address in task brief"}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border-color)]">
@@ -763,7 +763,7 @@ export default function AgentQueuePage() {
               <p className="text-xs text-[var(--text-muted)] leading-relaxed whitespace-pre-line">
                 {selectedOffer.executionBlueprint?.operationalBrief ||
                   selectedOffer.description ||
-                  "Conduct an accredited physical site visit, verify all boundary and compliance parameters, and upload geo-tagged photo evidence."}
+                  "Visit the site, verify the details requested below, and upload clear photos."}
               </p>
             </div>
 
@@ -917,7 +917,7 @@ export default function AgentQueuePage() {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-lg font-bold text-[var(--text-heading)] leading-snug">
-                  Accept Task Assignment
+                  Accept This Task
                 </h3>
                 <p className="text-[13px] text-[var(--text-muted)] mt-0.5 truncate">
                   {stripTaskModulePrefix(selectedOffer.title)}
@@ -936,38 +936,38 @@ export default function AgentQueuePage() {
             {/* Terms & Conditions */}
             <div className="rounded-xl bg-[var(--bg-secondary)]/80 p-4 space-y-3">
               <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-heading)]">
-                Assignment Terms &amp; Conditions
+                Before You Accept
               </p>
               <ul className="space-y-2.5 text-[13px] text-[var(--text-body)] leading-relaxed">
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-[var(--text-heading)]">Authentic Evidence:</strong> All photos, findings, and data submitted must be original, unedited, and gathered directly for this task.
+                    <strong className="text-[var(--text-heading)]">Original Proof:</strong> Upload clear, unedited photos and accurate findings from the site.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-[var(--text-heading)]">Turnaround &amp; Updates:</strong> Complete required stages within the target turnaround window and send timely updates when needed.
+                    <strong className="text-[var(--text-heading)]">On-Time Delivery:</strong> Finish before the deadline and send an update if anything delays you.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-[var(--text-heading)]">Confidentiality:</strong> Keep property and client details strictly confidential. All communication must stay within Oversite.
+                    <strong className="text-[var(--text-heading)]">Privacy:</strong> Keep property and client details private. Keep all chat on Oversite.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-[var(--text-heading)]">QA &amp; Payout:</strong> Payout is released to your wallet once your submission passes Oversite QA review.
+                    <strong className="text-[var(--text-heading)]">Your Payout:</strong> Funds move to your wallet as soon as your report is approved.
                   </span>
                 </li>
               </ul>
             </div>
 
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              By clicking <strong className="text-[var(--text-heading)]">Agree &amp; Accept Task</strong>, you confirm that you have read and agree to these terms and conditions.
+              By accepting, you agree to the terms above.
             </p>
 
             <div className="flex items-center gap-2.5">
@@ -1004,7 +1004,7 @@ export default function AgentQueuePage() {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-[var(--text-heading)]">
-                Decline Direct Assignment
+                Decline This Task
               </h3>
               <button
                 type="button"
@@ -1015,15 +1015,15 @@ export default function AgentQueuePage() {
               </button>
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              Please state why you are declining{" "}
-              <strong className="text-[var(--text-heading)]">{selectedOffer.title}</strong> so Central Operations can reassign it immediately.
+              Let us know why you can&apos;t take{" "}
+              <strong className="text-[var(--text-heading)]">{selectedOffer.title}</strong> so we can reassign it.
             </p>
             <textarea
               required
               rows={3}
               value={declineReason}
               onChange={(e) => setDeclineReason(e.target.value)}
-              placeholder="e.g. Currently on another site outside this LGA corridor / Scheduling conflict..."
+              placeholder="e.g. On another site, schedule conflict, or too far away..."
               className="w-full p-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-heading)] focus:outline-none focus:border-[var(--primary)]"
             />
             <div className="flex gap-2 pt-1">
@@ -1080,31 +1080,31 @@ export default function AgentQueuePage() {
             {/* Terms & Conditions */}
             <div className="rounded-xl bg-[var(--bg-secondary)]/80 p-4 space-y-3">
               <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-heading)]">
-                Assignment Terms &amp; Conditions
+                Before You Apply
               </p>
               <ul className="space-y-2.5 text-[13px] text-[var(--text-body)] leading-relaxed">
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-[var(--text-heading)]">Authentic Evidence:</strong> All photos, findings, and data submitted must be original, unedited, and gathered directly for this task.
+                    <strong className="text-[var(--text-heading)]">Original Proof:</strong> Upload clear, unedited photos and accurate findings from the site.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-[var(--text-heading)]">Turnaround &amp; Updates:</strong> Complete required stages within the target turnaround window and send timely updates when needed.
+                    <strong className="text-[var(--text-heading)]">On-Time Delivery:</strong> Finish before the deadline and send an update if anything delays you.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-[var(--text-heading)]">Confidentiality:</strong> Keep property and client details strictly confidential. All communication must stay within Oversite.
+                    <strong className="text-[var(--text-heading)]">Privacy:</strong> Keep property and client details private. Keep all chat on Oversite.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-[var(--primary)] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-[var(--text-heading)]">QA &amp; Payout:</strong> Payout is released to your wallet once your submission passes Oversite QA review.
+                    <strong className="text-[var(--text-heading)]">Your Payout:</strong> Funds move to your wallet as soon as your report is approved.
                   </span>
                 </li>
               </ul>
@@ -1113,20 +1113,20 @@ export default function AgentQueuePage() {
             {/* Optional Note */}
             <div className="space-y-1.5">
               <label className="block text-[13px] font-semibold text-[var(--text-heading)]">
-                Note to Operations{" "}
+                Your Note{" "}
                 <span className="font-normal text-[var(--text-muted)]">(Optional)</span>
               </label>
               <textarea
                 rows={2}
                 value={applyPitch}
                 onChange={(e) => setApplyPitch(e.target.value)}
-                placeholder="Share your proximity, availability, or any relevant note..."
+                placeholder="Mention how close you are or when you can start..."
                 className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] text-sm text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)] resize-none"
               />
             </div>
 
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              By submitting this application, you confirm that you have read and agree to the Assignment Terms &amp; Conditions above.
+              By applying, you agree to the terms above.
             </p>
 
             <div className="flex items-center gap-2.5">
@@ -1142,7 +1142,7 @@ export default function AgentQueuePage() {
                 disabled={actionLoading}
                 className="flex-[1.4] py-3 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[13px] font-bold text-white cursor-pointer flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
               >
-                {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Agree & Submit Application"}
+                {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Agree & Apply"}
               </button>
             </div>
           </form>
@@ -1158,14 +1158,14 @@ export default function AgentQueuePage() {
             </div>
             <h3 className="text-base font-bold text-[var(--text-heading)]">Task Accepted!</h3>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              &quot;{confirmedOffer.title}&quot; is now in your Active Tasks and scheduled on your calendar.
+              &quot;{confirmedOffer.title}&quot; is now in My Tasks.
             </p>
             <div className="pt-2">
               <Link
                 href={`/agent/tasks/${confirmedOffer.id}`}
                 className="w-full py-3 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-xs font-bold text-white transition-colors shadow-xs inline-block"
               >
-                Open Active Task
+                Go to Task
               </Link>
             </div>
           </div>

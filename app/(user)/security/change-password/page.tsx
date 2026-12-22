@@ -55,12 +55,12 @@ export default function ChangePasswordPage() {
     }
 
     if (newPassword !== confirmPassword) {
-      setErrorMessage("New password and confirm password do not match.");
+      setErrorMessage("Passwords do not match.");
       return;
     }
 
     if (currentPassword === newPassword) {
-      setErrorMessage("New password must be different from current password.");
+      setErrorMessage("Your new password must be different from your current password.");
       return;
     }
 
@@ -331,7 +331,7 @@ export default function ChangePasswordPage() {
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-[var(--text-heading)]">Reset password</h3>
-                  <p className="text-xs text-[var(--text-muted)]">Recovery via registered email</p>
+                  <p className="text-xs text-[var(--text-muted)]">We&apos;ll email you a reset link</p>
                 </div>
               </div>
               <button
@@ -347,9 +347,9 @@ export default function ChangePasswordPage() {
             {!forgotSent ? (
               <div className="space-y-4">
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  We will send password reset instructions to your account email{" "}
+                  We&apos;ll send a password reset link to{" "}
                   <span className="font-semibold text-[var(--text-heading)]">
-                    {user?.email || "your registered email"}
+                    {user?.email || "your email"}
                   </span>
                   .
                 </p>
@@ -375,9 +375,9 @@ export default function ChangePasswordPage() {
                   <Check className="w-6 h-6 stroke-[2.5]" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-[var(--text-heading)]">Reset link dispatched</h4>
+                  <h4 className="text-sm font-bold text-[var(--text-heading)]">Reset email sent</h4>
                   <p className="text-xs text-[var(--text-muted)] mt-1">
-                    Check your inbox and follow the secure link to set a new password.
+                    Check your inbox and follow the link to set a new password.
                   </p>
                 </div>
                 <button

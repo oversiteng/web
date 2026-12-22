@@ -150,7 +150,7 @@ export default function DocumentVaultPage() {
           onActiveChange: setIsSearching,
           query: searchQuery,
           onQueryChange: setSearchQuery,
-          placeholder: "Search documents by name...",
+          placeholder: "Search documents...",
         }}
         rightSlot={
           <button
@@ -211,7 +211,7 @@ export default function DocumentVaultPage() {
             <EmptyState
               preset="documents"
               action={{
-                label: "Request a Verification Task",
+                label: "Request a Service",
                 href: "/dashboard",
               }}
             />

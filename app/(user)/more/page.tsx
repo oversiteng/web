@@ -46,7 +46,7 @@ export default function MorePage() {
   }, [user, router]);
 
   const isAgent = user?.role === "AGENT";
-  const displayName = user?.name || user?.fullName || "Oversite User";
+  const displayName = user?.name || user?.fullName || "My Account";
   const displayEmail = user?.email || "";
   const initials =
     displayName
@@ -54,7 +54,7 @@ export default function MorePage() {
       .map((p) => p[0])
       .join("")
       .slice(0, 2)
-      .toUpperCase() || "OU";
+      .toUpperCase() || "MA";
 
   const handleConfirmLogout = () => {
     setIsLoggingOut(true);
@@ -162,7 +162,7 @@ export default function MorePage() {
                   Settings
                 </h3>
                 <p className="text-[12px] text-[var(--text-muted)] truncate">
-                  Update profile and manage account
+                  Profile, theme, notifications, and language
                 </p>
               </div>
               <ChevronRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors shrink-0" />
@@ -200,7 +200,7 @@ export default function MorePage() {
                       Verification
                     </h3>
                     <p className="text-[12px] text-[var(--text-muted)] truncate">
-                      6-step accreditation &amp; KYC documents
+                      Identity and credential verification
                     </p>
                   </div>
                   <ChevronRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors shrink-0" />
@@ -218,10 +218,10 @@ export default function MorePage() {
               </div>
               <div className="flex-1 min-w-0">
                 <h3 className="text-[14.5px] font-semibold text-[var(--text-heading)]">
-                  {isAgent ? "Field Assignments" : "Document Vault"}
+                  {isAgent ? "My Tasks" : "Document Vault"}
                 </h3>
                 <p className="text-[12px] text-[var(--text-muted)] truncate">
-                  {isAgent ? "Active tasks, drafts and history" : "Reports, copies and evidence"}
+                  {isAgent ? "Active tasks, drafts, and history" : "Your reports, certificates, and photos"}
                 </p>
               </div>
               <ChevronRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors shrink-0" />
@@ -240,7 +240,7 @@ export default function MorePage() {
                   {isAgent ? "Earnings and Payouts" : "Billing and Payments"}
                 </h3>
                 <p className="text-[12px] text-[var(--text-muted)] truncate">
-                  {isAgent ? "Balance, bank accounts and payouts" : "Plan, methods and history"}
+                  {isAgent ? "Balance, bank accounts, and payouts" : "Plans, credits, cards, and receipts"}
                 </p>
               </div>
               <ChevronRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors shrink-0" />
@@ -259,7 +259,7 @@ export default function MorePage() {
                   Security
                 </h3>
                 <p className="text-[12px] text-[var(--text-muted)] truncate">
-                  Change password, 2FA
+                  Password, PIN, 2FA, and active devices
                 </p>
               </div>
               <ChevronRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors shrink-0" />
@@ -278,7 +278,7 @@ export default function MorePage() {
                   Support
                 </h3>
                 <p className="text-[12px] text-[var(--text-muted)] truncate">
-                  Chat support for quick response
+                  Live chat, email, and FAQs
                 </p>
               </div>
               <ChevronRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors shrink-0" />
@@ -297,7 +297,7 @@ export default function MorePage() {
                   About
                 </h3>
                 <p className="text-[12px] text-[var(--text-muted)] truncate">
-                  Learn more about oversite
+                  About Oversite
                 </p>
               </div>
               <ChevronRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-[var(--text-heading)] transition-colors shrink-0" />
@@ -317,7 +317,7 @@ export default function MorePage() {
               </div>
               <div className="flex-1 min-w-0">
                 <h3 className="text-[14.5px] font-semibold text-[var(--text-heading)]">
-                  Logout
+                  Sign Out
                 </h3>
                 <p className="text-[12px] text-[var(--text-muted)] truncate">
                   Sign out of your account
@@ -340,7 +340,7 @@ export default function MorePage() {
                   Delete Account
                 </h3>
                 <p className="text-[12px] text-[var(--text-muted)] truncate">
-                  Permanently remove your data
+                  Permanently delete your account and data
                 </p>
               </div>
               <ChevronRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-rose-500 shrink-0" />
@@ -366,7 +366,7 @@ export default function MorePage() {
               Logout
             </h3>
             <p className="text-[13.5px] text-[var(--text-muted)] mt-2 mb-6 leading-relaxed">
-              Are you sure you want to log out?
+              Are you sure you want to sign out?
             </p>
 
             <div className="flex items-center justify-end gap-3">
@@ -384,7 +384,7 @@ export default function MorePage() {
                 onClick={handleConfirmLogout}
                 className="px-3 py-1.5 text-[14.5px] font-medium text-rose-500 hover:text-rose-600 transition-colors cursor-pointer disabled:opacity-50"
               >
-                {isLoggingOut ? "Logging out..." : "Logout"}
+                {isLoggingOut ? "Signing out..." : "Sign Out"}
               </button>
             </div>
           </div>

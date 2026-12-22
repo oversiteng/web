@@ -49,7 +49,7 @@ export default function AddCardPage() {
     if (!isFormValid) return;
 
     setIsSubmitting(true);
-    setToastMessage("Card saved successfully!");
+    setToastMessage("Card saved");
 
     setTimeout(() => {
       router.push("/billing");
@@ -156,7 +156,7 @@ export default function AddCardPage() {
               type="text"
               value={cardholderName}
               onChange={(e) => setCardholderName(e.target.value)}
-              placeholder="John Doe"
+              placeholder="Name on card"
               className="w-full bg-transparent text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] outline-none font-medium"
             />
           </div>

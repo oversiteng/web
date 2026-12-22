@@ -72,7 +72,7 @@ export default function PropertyOversitePage() {
               <ArrowLeft className="w-5 h-5" />
             </button>
             <h1 className="text-[17px] sm:text-[18px] font-bold text-[var(--text-heading)] tracking-tight">
-              Property Oversite
+              Property Oversight
             </h1>
           </div>
 
@@ -82,13 +82,13 @@ export default function PropertyOversitePage() {
             className="w-full py-4 rounded-full bg-[#85e19e] hover:bg-[#74d38e] text-zinc-950 font-semibold text-[15px] sm:text-[16px] flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.99] cursor-pointer"
           >
             <Plus className="w-5 h-5 stroke-[2.5]" />
-            <span>List Property</span>
+            <span>Add Property</span>
           </Link>
 
-          {/* ── Section Title: Listed Properties ── */}
+          {/* ── Section Title: Your Properties ── */}
           <div className="flex items-center justify-between mt-7 mb-4 px-1">
             <h2 className="text-[15px] sm:text-[16px] font-semibold text-[var(--text-heading)]">
-              Listed Properties
+              Your Properties
             </h2>
             <span className="text-[13px] text-[var(--text-muted)] font-medium">
               {properties.length} properties
@@ -99,15 +99,15 @@ export default function PropertyOversitePage() {
           <div className="space-y-3.5">
             {isLoading ? (
               <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)]/70 p-6 text-center text-[13px] text-[var(--text-muted)]">
-                Loading your listed properties...
+                Loading your properties...
               </div>
             ) : properties.length === 0 ? (
               <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)]/70 p-6 text-center space-y-2">
                 <p className="text-[14px] font-semibold text-[var(--text-heading)]">
-                  No properties listed yet
+                  No properties added yet
                 </p>
                 <p className="text-[12.5px] text-[var(--text-muted)]">
-                  Tap &ldquo;List Property&rdquo; above to add your first property for geospatial monitoring and field visits.
+                  Tap &ldquo;Add Property&rdquo; above to register a property and schedule a site visit.
                 </p>
               </div>
             ) : (
@@ -156,10 +156,10 @@ export default function PropertyOversitePage() {
             </div>
             <div className="flex-1">
               <h4 className="text-[14px] font-semibold text-[var(--text-heading)]">
-                Continuous Geospatial Monitoring
+                Scheduled Site Visits &amp; Monitoring
               </h4>
               <p className="text-[12px] sm:text-[12.5px] text-[var(--text-muted)] mt-1 leading-relaxed">
-                Every listed property receives scheduled field agent visits, boundary encroachment audits, and document vault records.
+                Select any property above to request a field agent visit, check boundary beacons, and get fresh geo-tagged photos saved to your Document Vault.
               </p>
             </div>
           </div>

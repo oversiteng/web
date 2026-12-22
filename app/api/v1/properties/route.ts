@@ -129,7 +129,7 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
           success: false,
           error: {
             code: "QUOTA_EXCEEDED",
-            message: `You have reached your ${subscriptionTier} plan property monitoring limit (${maxPropertyQuota} properties, including properties removed within the current 30-day cycle). Upgrade your plan or contact Oversite Support to add more properties.`,
+            message: `You've reached the ${maxPropertyQuota}-property limit on your ${subscriptionTier} plan (including properties removed in the last 30 days). Upgrade your plan or contact support to add more.`,
           },
         },
         { status: 403 }
@@ -187,17 +187,17 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       })
       .returning();
 
-    // Notify user that property is under Admin verification before monitoring tasks are dispatched
+    // Notify user that property verification has started
     await db
       .insert(notifications)
       .values({
         userId: user.sub,
         type: "SYSTEM",
-        title: `Property Submitted for Review: ${title}`,
+        title: `Verification Started: ${title}`,
         body:
           effectiveOwnership === "OWNED"
-            ? `Your property "${title}" (${address}) has been submitted to Central Operations for ownership & coordinate verification. Once approved, your Personal Property Manager will activate baseline monitoring.`
-            : `Your Encroachment Watch listing "${title}" (${address}) has been submitted for coordinate & corridor verification. You will be notified as soon as monitoring is activated.`,
+            ? `Welcome to Oversite. We've started verifying "${title}" (${address}). Once confirmed, your property manager will begin regular monitoring. Message us anytime if you have questions or want an update.`
+            : `Welcome to Oversite. We've started verifying "${title}" (${address}) for encroachment watch. You'll get an update as soon as monitoring is active.`,
       })
       .catch(() => {});
 
@@ -232,7 +232,7 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
           error: {
             code: "UNAUTHORIZED",
             message:
-              "User account associated with this session no longer exists in database. Please re-authenticate.",
+              "Your session has expired. Please sign in again.",
           },
         },
         { status: 401 }

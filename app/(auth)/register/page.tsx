@@ -212,8 +212,8 @@ export default function RegisterPage() {
             Verify Your Email
           </h1>
           <p className="text-[13px] font-medium text-[var(--text-muted)] leading-relaxed">
-            Enter the 6-digit code sent to{" "}
-            <strong className="text-[var(--text-heading)]">{email.trim()}</strong> to complete your account verification.
+            Enter the 6-digit code we sent to{" "}
+            <strong className="text-[var(--text-heading)]">{email.trim()}</strong>.
           </p>
         </div>
 
@@ -294,9 +294,9 @@ export default function RegisterPage() {
           <ArrowLeft className="w-6 h-6 text-[var(--text-heading)]" />
         </button>
         <div className="flex flex-col">
-          <h1 className="text-[26px] font-bold text-[var(--text-heading)] mb-1.5">Sign Up</h1>
+          <h1 className="text-[26px] font-bold text-[var(--text-heading)] mb-1.5">Create your account</h1>
           <p className="text-[13px] font-medium text-[var(--text-muted)] leading-relaxed">
-            Create an account to continue!
+            Monitor properties, verify documents, and run errands across Nigeria.
           </p>
         </div>
       </div>
@@ -353,7 +353,7 @@ export default function RegisterPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. mailali@gmail.com"
+              placeholder="you@example.com"
               className="w-full py-2.5 px-3.5 bg-transparent text-[var(--text-heading)] placeholder:text-[#a0aab4] focus:outline-none text-xs font-medium"
               required
             />
@@ -462,7 +462,7 @@ export default function RegisterPage() {
             disabled={loading}
             className="w-full py-2.5 rounded-lg bg-[var(--primary)] text-white font-semibold text-[13px] active:scale-[0.99] transition-all hover:bg-[var(--primary-hover)] flex justify-center items-center cursor-pointer"
           >
-            {loading ? "Creating..." : "Register"}
+            {loading ? "Creating account..." : "Create account"}
           </button>
         </div>
       </form>

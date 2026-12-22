@@ -244,9 +244,9 @@ export default function AdminPropertiesListingsPage() {
       if (!json.success) throw new Error(json.error?.message || "Failed to dispense task");
       await loadPropertyDetail(detail.id);
       await loadProperties();
-      showToast(`${label} task dispensed to Operations`);
+      showToast(`${label} task created`);
     } catch (err: any) {
-      showToast(err.message || "Failed to dispense task");
+      showToast(err.message || "Failed to create task");
     } finally {
       setDispensingAction(null);
     }
@@ -261,9 +261,9 @@ export default function AdminPropertiesListingsPage() {
         intelCategory === "POLICY_UPDATE"
           ? { text: intelSummary.trim() }
           : intelCategory === "LANDMARK"
-          ? { name: intelHeadline.trim() || "Vicinity Landmark", feature: intelSummary.trim() }
+          ? { name: intelHeadline.trim() || "Nearby Landmark", feature: intelSummary.trim() }
           : {
-              headline: intelHeadline.trim() || "Oversite Intelligence Update",
+              headline: intelHeadline.trim() || "Property Update",
               summary: intelSummary.trim(),
             };
 
@@ -274,13 +274,13 @@ export default function AdminPropertiesListingsPage() {
         body: JSON.stringify({ category: intelCategory, entry }),
       });
       const json = await res.json();
-      if (!json.success) throw new Error(json.error?.message || "Failed to publish intel");
+      if (!json.success) throw new Error(json.error?.message || "Failed to publish update");
       setIntelHeadline("");
       setIntelSummary("");
       await loadPropertyDetail(detail.id);
-      showToast("Timeline intelligence published to property & client view");
+      showToast("Update published to property timeline");
     } catch (err: any) {
-      showToast(err.message || "Failed to publish intelligence");
+      showToast(err.message || "Failed to publish update");
     } finally {
       setPublishingIntel(false);
     }
@@ -379,7 +379,7 @@ export default function AdminPropertiesListingsPage() {
               <ChevronLeft className="w-4 h-4" />
               <span>Back</span>
             </button>
-            <span className="text-[var(--text-muted)]">/ Properties Listings /</span>
+            <span className="text-[var(--text-muted)]">/ Properties /</span>
             <span className="font-semibold text-[var(--text-heading)] truncate max-w-[200px]">
               {detail?.title || "Loading..."}
             </span>
@@ -398,7 +398,7 @@ export default function AdminPropertiesListingsPage() {
                         reviewStatus: "APPROVED",
                         ownershipVerificationStatus: "VERIFIED",
                       },
-                      "Property verified, owner notified & baseline monitoring activated!"
+                      "Property verified and monitoring activated."
                     )
                   }
                   className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
@@ -415,8 +415,8 @@ export default function AdminPropertiesListingsPage() {
               <Building2 className="w-3.5 h-3.5" />
               <span>
                 {detail?.assignedAgent
-                  ? "Reassign Personal Manager"
-                  : "Assign Personal Manager"}
+                  ? "Change Manager"
+                  : "Assign Manager"}
               </span>
             </button>
           </div>
@@ -465,11 +465,8 @@ export default function AdminPropertiesListingsPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <h3 className="text-base font-bold text-[var(--text-heading)]">
-                          Assign Listing to a Manager
+                          Assign Property Manager
                         </h3>
-                        <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                          Assign a manager to this property.
-                        </p>
                       </div>
                       <button
                         type="button"
@@ -572,7 +569,7 @@ export default function AdminPropertiesListingsPage() {
                         }}
                         className="px-4 h-9 rounded-md bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                       >
-                        {savingPatch ? "Saving..." : "Assign Role"}
+                        {savingPatch ? "Saving..." : "Save Manager"}
                       </button>
                     </div>
                   </div>
@@ -642,7 +639,7 @@ export default function AdminPropertiesListingsPage() {
                       Quick Actions
                     </h3>
                     <p className="text-[11px] text-[var(--text-muted)]">
-                      Click any action to view its approved timeline history or dispense a new task.
+                      View past updates or create a new task.
                     </p>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -656,8 +653,8 @@ export default function AdminPropertiesListingsPage() {
                           disabled={restricted}
                           title={
                             restricted
-                              ? "Only available for client-owned properties with access permission"
-                              : `View ${action.label} history & dispatch`
+                              ? "Only available for verified customer-owned properties"
+                              : `View ${action.label} history or create task`
                           }
                           onClick={() => setActiveDrawerAction(action.key)}
                           className={`flex items-center gap-2 px-3 py-2.5 rounded-md border text-xs font-medium text-left transition-colors ${
@@ -684,7 +681,7 @@ export default function AdminPropertiesListingsPage() {
                     <div className="flex items-center gap-1.5">
                       <CalendarClock className="w-4 h-4 text-[var(--primary)]" />
                       <h3 className="text-sm font-semibold text-[var(--text-heading)]">
-                        Recurring Cadence
+                        Inspection Schedule
                       </h3>
                     </div>
                     <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400">
@@ -692,11 +689,10 @@ export default function AdminPropertiesListingsPage() {
                     </span>
                   </div>
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    Defaults to Every 6 Months (Annually on Basic plan). End users can adjust
-                    frequency within their subscription plan&apos;s min/max bounds.
+                    Default is every 6 months (annually on Basic). Customers can adjust this within their plan limits.
                   </p>
                   <ResponsiveSelect
-                    label="Recurring Cadence"
+                    label="Inspection Schedule"
                     value={detail.scheduleConfig?.cadence || "SEMI_ANNUALLY"}
                     disabled={savingPatch}
                     onChange={(val) =>
@@ -714,13 +710,13 @@ export default function AdminPropertiesListingsPage() {
                   />
                 </div>
 
-                {/* Property Manager Information Card */}
+                {/* Property Manager Card */}
                 <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] p-5 space-y-5">
                   <h3 className="text-sm font-semibold text-[var(--text-heading)]">
-                    Property Manager Information
+                    Property Manager
                   </h3>
                   {detail.assignedAgent ? (() => {
-                    const mgrName = detail.assignedAgent.name || "Assigned Operative";
+                    const mgrName = detail.assignedAgent.name || "Assigned Agent";
                     const mgrParts = mgrName.trim().split(/\s+/);
                     const mgrAvatar = resolveMediaUrl(detail.assignedAgent.avatarUrl);
                     return (
@@ -828,7 +824,7 @@ export default function AdminPropertiesListingsPage() {
                     <div className="col-span-2 sm:col-span-3">
                       <p className="text-[var(--text-muted)] mb-1">Details</p>
                       <p className="text-[var(--text-heading)] leading-relaxed">
-                        {detail.description || "No additional landmark description provided."}
+                        {detail.description || "No extra notes provided."}
                       </p>
                     </div>
                   </div>
@@ -858,7 +854,7 @@ export default function AdminPropertiesListingsPage() {
                   {/* Property Owner Details */}
                   <div className="pt-4 border-t border-[var(--border-color)] space-y-3">
                     <h3 className="text-sm font-semibold text-[var(--text-heading)]">
-                      Property Owner Details
+                      Property Owner
                     </h3>
                     <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                       {resolveMediaUrl(detail.owner?.avatarUrl) ? (
@@ -902,16 +898,16 @@ export default function AdminPropertiesListingsPage() {
                   </div>
                 </div>
 
-                {/* Dispensed Tasks History */}
+                {/* Property Tasks History */}
                 <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] overflow-hidden">
                   <div className="px-5 py-3.5 border-b border-[var(--border-color)]">
                     <h3 className="text-sm font-semibold text-[var(--text-heading)]">
-                      Dispensed Tasks ({detail.tasks?.length || 0})
+                      Property Tasks ({detail.tasks?.length || 0})
                     </h3>
                   </div>
                   {!detail.tasks || detail.tasks.length === 0 ? (
                     <div className="p-6 text-center text-xs text-[var(--text-muted)]">
-                      No tasks dispensed for this property yet. Use Quick Actions to dispense one.
+                      No tasks created for this property yet. Use Quick Actions to start one.
                     </div>
                   ) : (
                     <div className="divide-y divide-[var(--border-color)]">
@@ -959,7 +955,7 @@ export default function AdminPropertiesListingsPage() {
                   return (tl.expertReviews || []).map((e: any) => ({
                     id: e.id,
                     date: e.createdAt,
-                    title: e.headline || "Expert Review Report",
+                    title: e.headline || "Expert Review",
                     body: e.summary,
                     meta: e.reviewer ? `${e.reviewer}${e.rating ? ` · ${e.rating}` : ""}` : e.rating,
                   }));
@@ -968,7 +964,7 @@ export default function AdminPropertiesListingsPage() {
                   return (tl.policyUpdates || []).map((e: any) => ({
                     id: e.id,
                     date: e.createdAt || e.dateLabel,
-                    title: "State Policy Directive",
+                    title: "State Policy Update",
                     body: e.text,
                     meta: null,
                   }));
@@ -977,7 +973,7 @@ export default function AdminPropertiesListingsPage() {
                   return (tl.wordOnStreet || []).map((e: any) => ({
                     id: e.id,
                     date: e.createdAt,
-                    title: e.headline || "Community Inquiry",
+                    title: e.headline || "Community Update",
                     body: e.summary,
                     meta: e.confidenceScore ? `Confidence: ${e.confidenceScore}` : null,
                   }));
@@ -986,20 +982,20 @@ export default function AdminPropertiesListingsPage() {
                   return (tl.landmarks || []).map((e: any) => ({
                     id: e.id,
                     date: e.createdAt || e.addedLabel,
-                    title: e.name || "Vicinity Landmark",
+                    title: e.name || "Nearby Landmark",
                     body: `${e.distance || ""}${e.distance && e.feature ? " — " : ""}${e.feature || ""}`,
                     meta: null,
                   }));
                 }
-                // Fallback for Building Material Cost / Vulnerability Test: show related dispensed tasks
+                // Fallback for Building Material Cost / Vulnerability Test: show related property tasks
                 return (detail.tasks || [])
                   .filter((t: any) => (t.formData as any)?.quickActionType === actionKey)
                   .map((t: any) => ({
                     id: t.id,
                     date: t.createdAt,
                     title: t.title,
-                    body: `Task status: ${String(t.status || "").replace(/_/g, " ")}`,
-                    meta: t.completedAt ? `Completed ${formatShortDate(t.completedAt)}` : "In Operations Queue",
+                    body: `Status: ${String(t.status || "").replace(/_/g, " ")}`,
+                    meta: t.completedAt ? `Completed ${formatShortDate(t.completedAt)}` : "In Progress",
                   }));
               };
 
@@ -1040,7 +1036,7 @@ export default function AdminPropertiesListingsPage() {
                             {isReviewPair
                               ? "Review"
                               : isCommunityPair
-                              ? "Community Intel"
+                              ? "Community Updates"
                               : activeCfg.label}
                           </h3>
                           <span className="text-[11px] font-medium text-[var(--text-muted)]">
@@ -1113,8 +1109,7 @@ export default function AdminPropertiesListingsPage() {
                               No approved {activeCfg.label.toLowerCase()} reports yet
                             </p>
                             <p className="text-[11px] text-[var(--text-muted)] max-w-xs mx-auto leading-relaxed">
-                              Dispense a new task below for a field operative to gather findings.
-                              Once submitted and approved in QA, it will appear in this timeline.
+                              Create a task below to send an agent. Approved findings will appear here.
                             </p>
                           </div>
                         ) : (
@@ -1166,7 +1161,7 @@ export default function AdminPropertiesListingsPage() {
                       {/* Sticky Footer: Intentional Task Dispatch Button */}
                       <div className="p-4 border-t border-[var(--border-color)] bg-[var(--bg-secondary)]/50 space-y-2">
                         <p className="text-[11px] text-[var(--text-muted)]">
-                          Subscription-included task (₦0 client charge) · Predefined agent inputs
+                          Included in subscription (₦0 customer fee)
                         </p>
                         <button
                           type="button"
@@ -1178,7 +1173,7 @@ export default function AdminPropertiesListingsPage() {
                         >
                           <Plus className="w-4 h-4" />
                           <span>
-                            {busy ? "Dispensing Task..." : `Dispense New ${activeCfg.label} Task`}
+                            {busy ? "Creating Task..." : `Create ${activeCfg.label} Task`}
                           </span>
                         </button>
                       </div>
@@ -1332,7 +1327,7 @@ export default function AdminPropertiesListingsPage() {
           </div>
         ) : paginated.length === 0 ? (
           <div className="p-10 text-center text-xs text-[var(--text-muted)]">
-            No properties match the current filter.
+            No properties match your filters.
           </div>
         ) : (
           <>

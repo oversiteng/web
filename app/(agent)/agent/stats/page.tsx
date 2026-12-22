@@ -11,14 +11,14 @@ const TIER_GOAL = 150;
 function formatTierTitle(tier?: string | null): string {
   switch ((tier || "").toUpperCase()) {
     case "PLATINUM":
-      return "Platinum Tier Agent";
+      return "Platinum Tier";
     case "SILVER":
-      return "Silver Tier Agent";
+      return "Silver Tier";
     case "BRONZE":
-      return "Bronze Tier Agent";
+      return "Bronze Tier";
     case "GOLD":
     default:
-      return "Gold Tier Agent";
+      return "Gold Tier";
   }
 }
 
@@ -47,8 +47,8 @@ export default function AgentStatsPage() {
       <AgentTopNav
         showBack={true}
         backHref="/agent/more"
-        title="Performance & Tier"
-        subtitle="Accreditation rating & tier milestones"
+        title="Your Performance"
+        subtitle="Your rating, completed tasks, and tier progress"
       />
 
       {/* Card 1: Tier Progress Card */}
@@ -78,7 +78,7 @@ export default function AgentStatsPage() {
           <div>
             <h2 className="text-lg font-bold text-[var(--text-heading)]">{tierTitle}</h2>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Top 15% of field investigators
+              Your current tier
             </p>
           </div>
         </div>
@@ -100,8 +100,8 @@ export default function AgentStatsPage() {
 
           <p className="text-[11.5px] text-[var(--text-muted)] text-center pt-0.5">
             {remainingTasks > 0
-              ? `${remainingTasks} more tasks at 4.8+ unlocks higher-value assignments.`
-              : "Platinum tier unlocked — priority dispatch & surge bonuses active."}
+              ? `Complete ${remainingTasks} more tasks with a 4.8+ rating to unlock Platinum perks.`
+              : "You're in Platinum Tier — priority task access and weekend bonuses are active."}
           </p>
         </div>
       </div>
@@ -114,7 +114,7 @@ export default function AgentStatsPage() {
             <Star className="w-5 h-5 fill-amber-400 text-amber-400 shrink-0" />
           </div>
           <p className="text-xs text-[var(--text-muted)] font-medium mt-1.5">
-            Average rating
+            Your rating
           </p>
         </div>
 
@@ -123,7 +123,7 @@ export default function AgentStatsPage() {
             {totalTasks}
           </div>
           <p className="text-xs text-[var(--text-muted)] font-medium mt-1.5">
-            Tasks all time
+            Completed tasks
           </p>
         </div>
 
@@ -154,7 +154,7 @@ export default function AgentStatsPage() {
             Platinum Tier Benefits
           </h3>
           <p className="text-xs text-[var(--text-body)] leading-relaxed">
-            Priority job dispatch in Lagos, instant withdrawal processing, and +15% surge bonus on weekend tasks.
+            Get priority access to new tasks, faster withdrawals, and a 15% bonus on weekend work.
           </p>
         </div>
       </div>

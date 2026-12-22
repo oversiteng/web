@@ -83,7 +83,7 @@ export default function MessagesPage() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h1 className="text-[16px] font-bold text-[var(--text-heading)]">
-            Agent Communications
+            Messages
           </h1>
           <div className="w-9" />
         </div>
@@ -93,10 +93,10 @@ export default function MessagesPage() {
             <MessageSquare className="w-8 h-8 stroke-[2]" />
           </div>
           <h2 className="text-[16px] font-bold text-[var(--text-heading)]">
-            Moderator &amp; Task Chat
+            No messages yet
           </h2>
           <p className="text-[13px] text-[var(--text-muted)] mt-2 max-w-[300px] leading-relaxed">
-            Direct end-to-end communication with OverSite operations moderators and assigned clients.
+            Task conversations will appear here once you&apos;re assigned to a task.
           </p>
         </div>
       </div>
@@ -114,7 +114,7 @@ export default function MessagesPage() {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search by agent name or task..."
+          placeholder="Search messages or tasks..."
           className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)]/70 text-[13.5px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)] transition-all shadow-2xs"
         />
       </div>
@@ -136,10 +136,10 @@ export default function MessagesPage() {
           ) : (
             <EmptyState
               preset="chat"
-              title="No active agent conversations yet"
-              description="Conversations are created automatically once an accredited field agent accepts one of your submitted tasks."
+              title="No messages yet"
+              description="Chats open automatically once an agent is assigned to your task."
               action={{
-                label: "View My Tasks",
+                label: "View Tasks",
                 href: "/dashboard/tasks",
               }}
             />

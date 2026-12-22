@@ -50,7 +50,7 @@ function LoginFormContent() {
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        setErrorMessage(data.error?.message || "Invalid credentials. Please try again.");
+        setErrorMessage(data.error?.message || "Incorrect email or password. Please try again.");
         setLoading(false);
         return;
       }
@@ -151,7 +151,7 @@ function LoginFormContent() {
             Two-Factor Authentication
           </h1>
           <p className="text-[13px] font-medium text-[var(--text-muted)] leading-relaxed">
-            Enter the 6-digit verification code sent to your registered email address.
+            Enter the 6-digit code sent to your email.
           </p>
         </div>
 
@@ -190,7 +190,7 @@ function LoginFormContent() {
         </form>
 
         <p className="text-center text-xs text-[var(--text-muted)] mt-6">
-          Didn&apos;t receive the code? Check your spam folder or return to sign in to request a new code.
+          Didn&apos;t get the code? Check your spam folder or go back to sign in again.
         </p>
       </div>
     );
@@ -205,10 +205,10 @@ function LoginFormContent() {
           </h1>
           <p className="text-[13px] font-medium text-(--text-muted) leading-relaxed">
             {isAgentMode ? (
-              <>Sign in to manage your inspection tasks, field reports and earnings.</>
+              <>Sign in to view available tasks, submit reports, and track your earnings.</>
             ) : (
               <>
-                Sign in to manage your property, tasks and documents<br />from anywhere in the world.
+                Sign in to monitor your properties, track tasks, and view reports<br />from anywhere.
               </>
             )}
           </p>
@@ -232,7 +232,7 @@ function LoginFormContent() {
               type="text"
               value={email}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
-              placeholder="e.g. mailali@gmail.com"
+              placeholder="you@example.com"
               className="w-full py-3 px-6 bg-transparent text-(--text-heading) placeholder:text-[#a0aab4] focus:outline-none text-[12px] font-medium"
               required
             />
@@ -293,9 +293,9 @@ function LoginFormContent() {
         <p className="text-[12px] text-(--text-muted)">
           {isAgentMode ? (
             <>
-              Looking for property inspections?{" "}
+              Need a property inspected?{" "}
               <Link href="/login" className="font-bold text-(--primary) hover:underline">
-                Client Login
+                Sign in here
               </Link>
             </>
           ) : (

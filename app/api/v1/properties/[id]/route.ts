@@ -233,7 +233,7 @@ export const PATCH = withAuth<{ id: string }>(
             error: {
               code: "PROPERTY_IDENTITY_LOCKED",
               message:
-                "Property physical address and title parcel cannot be altered once verification or field tasks have commenced. You may still update the property nickname, landmark notes, and photos.",
+                "You can't change the address or parcel number after verification or tasks have started. You can still edit the property name, notes, and photos.",
             },
           },
           { status: 400 }
@@ -399,7 +399,7 @@ export const DELETE = withAuth<{ id: string }>(
             success: false,
             error: {
               code: "ACTIVE_TASKS_EXIST",
-              message: `This property cannot be deleted while an active field task ("${activeTasksOnProperty[0].title}") is in progress or under review.`,
+              message: `You can't delete this property while "${activeTasksOnProperty[0].title}" is still in progress.`,
             },
           },
           { status: 400 }

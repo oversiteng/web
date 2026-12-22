@@ -109,7 +109,7 @@ export default function RegisterPropertyPage() {
             json.data.longitude
           ).toFixed(6)}`;
           setForm((prev) => ({ ...prev, gps: coords }));
-          showToast(`Coordinates locked: ${coords}`);
+          showToast(`Coordinates saved: ${coords}`);
           setIsLocating(false);
           return;
         }
@@ -131,7 +131,7 @@ export default function RegisterPropertyPage() {
         },
         () => {
           setIsLocating(false);
-          showToast("Unable to fetch device GPS. You may enter coordinates manually.");
+          showToast("Couldn't detect your GPS location. Please enter coordinates manually.");
         },
         { enableHighAccuracy: true, timeout: 8000 }
       );
@@ -161,7 +161,7 @@ export default function RegisterPropertyPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (baselinePhotos.length >= 3) {
-      showToast("Maximum of 3 baseline reference photos allowed.");
+      showToast("You can upload up to 3 reference photos.");
       return;
     }
     const reader = new FileReader();
@@ -286,8 +286,8 @@ export default function RegisterPropertyPage() {
           Add a property
         </h2>
         <p className="text-[13px] text-[var(--text-muted)] mt-1 leading-relaxed">
-          Specify whether you legally own this property or are monitoring it for
-          encroachment.
+          Choose whether you own this property or want to watch it for boundary
+          activity.
         </p>
       </div>
 
@@ -332,7 +332,7 @@ export default function RegisterPropertyPage() {
               Owned Property
             </p>
             <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5">
-              Legal ownership &amp; title
+              You own the title
             </p>
           </button>
 
@@ -400,7 +400,7 @@ export default function RegisterPropertyPage() {
                 <p className="text-[12px] text-[var(--text-muted)] leading-snug mt-0.5 truncate">
                   {proofFileName
                     ? `Attached: ${proofFileName}`
-                    : "Attach survey plan, deed of assignment or C of O"}
+                    : "Upload your survey plan, deed of assignment, or C of O"}
                 </p>
               </div>
             </div>
@@ -509,7 +509,7 @@ export default function RegisterPropertyPage() {
             rows={3}
             value={form.landmarkDescription}
             onChange={handleInputChange}
-            placeholder="Describe landmarks, gate color, security protocols or access road conditions..."
+            placeholder="Nearby landmarks, gate color, estate access rules, or road conditions..."
             className="w-full p-4 rounded-[20px] bg-[var(--bg-card)] border border-[var(--border-color)] focus:border-[var(--primary)] text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] outline-none transition-colors shadow-xs resize-none leading-relaxed"
           />
         </div>
@@ -556,8 +556,8 @@ export default function RegisterPropertyPage() {
             </span>
           </div>
           <p className="text-[12.5px] text-[var(--text-muted)] leading-snug">
-            Provide baseline photographs for field agents to compare against
-            during oversite.
+            Upload current photos of your property so field agents can spot
+            changes during visits.
           </p>
 
           <input
@@ -638,7 +638,7 @@ export default function RegisterPropertyPage() {
                   Select property type
                 </h2>
                 <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5">
-                  Choose the category that best matches this property
+                  Choose the option that best matches your property
                 </p>
               </div>
               <button

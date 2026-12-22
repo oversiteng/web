@@ -23,8 +23,8 @@ export default function SupportChatPage() {
     {
       id: "m-1",
       sender: "agent",
-      senderName: "Oversite CRS Support",
-      text: "Hello there! Welcome to Oversite Support. How can our Customer Relations & Support team assist you today?",
+      senderName: "Oversite Support",
+      text: "Hi! How can we help you today?",
       time: new Date().toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",
@@ -148,10 +148,10 @@ export default function SupportChatPage() {
 
         <div>
           <h1 className="text-[15px] font-bold text-[var(--text-heading)] leading-snug">
-            Oversite Support (CRS)
+            Oversite Support
           </h1>
           <p className="text-[12px] text-[var(--text-muted)]">
-            Live Customer Relations &amp; Support Helpdesk
+            Usually replies within a few minutes
           </p>
         </div>
       </div>
@@ -210,7 +210,7 @@ export default function SupportChatPage() {
             type="text"
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
-            placeholder="Message Oversite CRS Support..."
+            placeholder="Write a message..."
             className="w-full bg-transparent text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] outline-none"
           />
           <button

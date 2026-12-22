@@ -165,7 +165,7 @@ export const POST = withAuth<{ messageId: string }>(
                 summary:
                   parsedCard?.stageDetails ||
                   existingReports[0].summary ||
-                  "Official verification report compiled and approved by Oversite Admin.",
+                  "Verification report reviewed and approved by Oversite.",
                 pdfS3Key: `/api/v1/reports/${existingReports[0].id}/pdf?inline=1`,
                 compiledBy: user.sub,
                 compiledAt: now,
@@ -181,7 +181,7 @@ export const POST = withAuth<{ messageId: string }>(
                 summary:
                   parsedCard?.stageDetails ||
                   finalDisplayMessage ||
-                  "Official verification report compiled and approved by Oversite Admin.",
+                  "Verification report reviewed and approved by Oversite.",
                 findings: parsedCard?.stageDetails || finalDisplayMessage || null,
                 status: "APPROVED",
                 completionPct: 100,
@@ -219,7 +219,7 @@ export const POST = withAuth<{ messageId: string }>(
         updatedStatus = "REJECTED";
         finalRejectionReason =
           rejectionReason?.trim() ||
-          "Submission / message rejected by Admin. Please review warning and resubmit.";
+          "This message couldn't be delivered. Please review the note and try again.";
 
         if (parsedCard?.milestoneId) {
           const [ms] = await db
@@ -310,8 +310,8 @@ export const POST = withAuth<{ messageId: string }>(
             await db.insert(notifications).values({
               userId: senderRow.id,
               type: "ALERT",
-              title: "Policy Warning Issued",
-              body: `Your message was rejected (${finalRejectionReason || "Policy violation"}). Strike #${nextStrikes.length} has been recorded on your account.`,
+              title: "Message Not Delivered",
+              body: `Your message wasn't delivered (${finalRejectionReason || "Policy violation"}). Warning #${nextStrikes.length} recorded on your account.`,
               taskId: updatedMessage.taskId,
             });
           }
@@ -342,10 +342,10 @@ export const POST = withAuth<{ messageId: string }>(
           const displayBody =
             updatedMessage.moderatedMessage ||
             updatedMessage.message ||
-            "You have a new message on your ongoing task.";
+            "You have a new message on your task.";
           const preview =
             displayBody.trim().startsWith("{")
-              ? `New task update card on "${taskRow?.title || "your task"}"`
+              ? `New update on "${taskRow?.title || "your task"}"`
               : displayBody.length > 120
                 ? `${displayBody.slice(0, 117)}...`
                 : displayBody;
@@ -381,11 +381,11 @@ export const POST = withAuth<{ messageId: string }>(
         message:
           action === "APPROVE"
             ? generatePdf
-              ? "Approved, PDF generated, and delivered to end user."
-              : "Approved and released to recipient."
+              ? "Approved, report PDF generated, and delivered."
+              : "Message approved and delivered."
             : action === "REFINE"
-              ? "Modified by Admin and dispatched to recipient."
-              : "Rejected with warning sent to sender.",
+              ? "Message edited and delivered."
+              : "Message rejected and sender notified.",
       });
     } catch (error) {
       return NextResponse.json(
@@ -432,7 +432,7 @@ export const DELETE = withAuth<{ messageId: string }>(
 
       return NextResponse.json({
         success: true,
-        message: "Message removed from task thread.",
+        message: "Message deleted.",
       });
     } catch (error) {
       return NextResponse.json(

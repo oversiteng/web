@@ -15,32 +15,32 @@ const AVAILABLE_SERVICES = [
   {
     id: "quick_errands",
     label: "Quick Errands",
-    desc: "Remote ad-hoc task execution on demand, including physical verifications, document pickups, queuing, and utility payments.",
+    desc: "On-demand errands including site checks, document pickups, and bill payments.",
   },
   {
     id: "proversite",
-    label: "Property Oversite (Proversite)",
-    desc: "Remote property surveillance, geo-tagged progress reports, adjoining development monitoring, and title/ownership verification.",
+    label: "Property Oversite",
+    desc: "Regular site visits, geo-tagged photos, neighborhood updates, and title checks.",
   },
   {
     id: "prowatch",
-    label: "Project Watch (ProWatch)",
-    desc: "Onsite supervision for active construction and renovation projects, contractor progress audits, and milestone tracking.",
+    label: "Project Monitoring",
+    desc: "On-site checks for active construction, contractor audits, and milestone tracking.",
   },
   {
     id: "duedil",
-    label: "Due Diligence (DueDil)",
-    desc: "Comprehensive background checks on individuals, vendors, CAC registrations, physical addresses, and pre-transaction audits.",
+    label: "Due Diligence",
+    desc: "Title searches, CAC checks, seller verification, and address confirmation.",
   },
   {
     id: "legal_advisory",
-    label: "Request Legal Advisory",
-    desc: "On-demand access to verified NBA lawyers for title advisory, land disputes, contract reviews, and legal documentation.",
+    label: "Legal Advisory",
+    desc: "Verified lawyers for title reviews, contracts, and property disputes.",
   },
   {
     id: "law_enforcement",
-    label: "Law Enforcement Agency Engagement",
-    desc: "Proxy representation and formal filing assistance with Lagos agencies (NPF, Lagos Task Force, EFCC, LASBCA, FCCPC).",
+    label: "Law Enforcement Liaison",
+    desc: "Petitions and formal filings with NPF, EFCC, LASBCA, FCCPC, and taskforce agencies.",
   },
 ];
 
@@ -91,7 +91,7 @@ export default function WaitlistModal({ isOpen, onClose, defaultPlan = "Basic Ti
         alert("Something went wrong. Please try again.");
       }
     } catch (err) {
-      alert("Network error.");
+      alert("Couldn't submit right now. Check your connection and try again.");
     } finally {
       setSubmitting(false);
     }
@@ -203,7 +203,7 @@ export default function WaitlistModal({ isOpen, onClose, defaultPlan = "Basic Ti
               <div className={styles.servicesSection} >
                 <div className={styles.servicesHeader} >
                   <label className={styles.sectionLabel} >
-                    Select Services You Need Currently:
+                    Which services do you need?
                   </label >
                   <button
                     type="button"

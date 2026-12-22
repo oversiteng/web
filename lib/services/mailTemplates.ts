@@ -208,13 +208,13 @@ export function renderEmailTemplate(
           "Strict Security Policy: No administrator may copy, export, or download platform data.",
         bodyHtml: `
           <h1 style="font-size: 20px; font-weight: 700; color: ${textColor}; margin: 0 0 12px;">
-            ${isReset ? "Temporary Admin Password Reset" : "Welcome to Oversite Admin Command"}
+            ${isReset ? "Temporary Admin Password Reset" : "Welcome to Oversite Admin"}
           </h1>
           <p style="font-size: 14px; line-height: 1.6; color: ${mutedColor}; margin: 0 0 20px;">
-            Dear ${escapeHtml(name)}, ${
+            Hi ${escapeHtml(name)}, ${
               isReset
-                ? "your temporary administrator password has been reset by the Super Admin."
-                : `you have been provisioned as an Oversite Administrator under <strong>${escapeHtml(department)}</strong>.`
+                ? "your temporary admin password has been reset."
+                : `your Oversite admin access has been set up for <strong>${escapeHtml(department)}</strong>.`
             }
           </p>
           <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; margin-bottom: 22px;">

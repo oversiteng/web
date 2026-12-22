@@ -172,7 +172,7 @@ export default function BillingPage() {
               </span>
             </div>
             <p className="text-[11px] text-[var(--text-muted)] mt-1">
-              Acquired top-ups &amp; refunds roll over indefinitely
+              Top-ups and refunds never expire
             </p>
           </div>
         </div>
@@ -181,7 +181,7 @@ export default function BillingPage() {
         {Array.isArray(creditWallet?.recentLedger) && creditWallet.recentLedger.length > 0 && (
           <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] p-4 mb-5 space-y-2.5">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Recent Credit Ledger
+              Recent Credit Activity
             </h3>
             <div className="divide-y divide-[var(--border-color)]/60">
               {creditWallet.recentLedger.slice(0, 6).map((entry: any) => (
@@ -191,7 +191,7 @@ export default function BillingPage() {
                       {entry.note || entry.entryType.replace(/_/g, " ")}
                     </p>
                     <p className="text-[11px] text-[var(--text-muted)]">
-                      {entry.pool === "MONTHLY" ? "Monthly Pool" : "Top-Up Pool"} ·{" "}
+                      {entry.pool === "MONTHLY" ? "Plan credits" : "Top-up credits"} ·{" "}
                       {new Date(entry.createdAt).toLocaleDateString()}
                     </p>
                   </div>
@@ -218,7 +218,7 @@ export default function BillingPage() {
         </div>
 
         <p className="text-[13px] text-[var(--text-muted)] leading-relaxed mb-6 max-w-sm">
-          Pay per task with Secured Payment guarantee. No subscription lock-in.
+          Pay per task with credits, or upgrade to an annual plan for included credits and discounts.
         </p>
 
         {/* Action Buttons */}
@@ -264,7 +264,7 @@ export default function BillingPage() {
               </div>
               <div>
                 <p className="text-[13.5px] font-medium text-[var(--text-heading)]">No payment card added</p>
-                <p className="text-[12px] text-[var(--text-muted)]">Save a card to enable one-tap task bookings</p>
+                <p className="text-[12px] text-[var(--text-muted)]">Save a card for faster checkout</p>
               </div>
             </div>
             <Link
@@ -319,7 +319,7 @@ export default function BillingPage() {
           <DynamicLoadingState variant="documents" count={2} />
         ) : history.length === 0 ? (
           <div className="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] text-center text-xs text-[var(--text-muted)]">
-            No transaction records found. Bookings and service disbursements will appear here.
+            No payments yet. Your receipts will appear here.
           </div>
         ) : (
           <div className="space-y-2">
@@ -372,7 +372,9 @@ export default function BillingPage() {
               Membership Preferences
             </h3>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed mb-6">
-              You are currently on the pay-per-task Starter Tier. No monthly recurring fees are charged.
+              {creditWallet?.tier && creditWallet.tier !== "FREE"
+                ? `You're on the ${creditWallet.tier} annual plan.`
+                : "You're on the Free plan—you only pay when you buy credits or book a task."}
             </p>
             <div className="flex gap-2">
               <button

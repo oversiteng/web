@@ -23,7 +23,7 @@ interface PaymentHistoryItem {
 
 const FILTER_OPTIONS: { id: FilterStatus; label: string }[] = [
   { id: "All", label: "All transactions" },
-  { id: "Paid", label: "Paid / Captured" },
+  { id: "Paid", label: "Paid" },
   { id: "Pending", label: "Pending" },
   { id: "Failed", label: "Failed" },
 ];

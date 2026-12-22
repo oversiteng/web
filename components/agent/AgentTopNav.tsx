@@ -105,11 +105,12 @@ export function AgentTopNav({
     }
   };
 
-  const agentName = user?.name || user?.fullName || "Agent";
-  const agentInitial = agentName.charAt(0).toUpperCase() || "A";
+  const rawName = (user?.name || user?.fullName || "").trim();
+  const cleanName = rawName && rawName.toLowerCase() !== "agent" ? rawName : "";
+  const agentInitial = (cleanName || "O").charAt(0).toUpperCase();
   const rawId = (user?.id || "12344").replace(/[^a-zA-Z0-9]/g, "");
   const agentIdCode = rawId.slice(-5).toUpperCase() || "12344";
-  const agentIdDisplay = `Agent #OS-${agentIdCode}`;
+  const agentIdDisplay = cleanName ? `${cleanName} · #OS-${agentIdCode}` : `#OS-${agentIdCode}`;
 
   const rating = user?.agentProfile?.rating ? parseFloat(user.agentProfile.rating).toFixed(1) : "0.0";
   const totalTasks = typeof user?.agentProfile?.totalTasks === "number" ? user.agentProfile.totalTasks : 0;
@@ -199,7 +200,7 @@ export function AgentTopNav({
                 ? "bg-[var(--primary-light)] border-[var(--primary-border)] text-[var(--primary)]"
                 : "bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-heading)]"
             }`}
-            title={isOnline ? "Click to go Offline" : "Click to go Online"}
+            title={isOnline ? "Switch offline" : "Go online"}
           >
             <span
               className={`w-2 h-2 rounded-full ${

@@ -144,7 +144,7 @@ export default function AgentTaskChatPage() {
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-secondary)] hover:bg-[var(--border-color)] text-xs font-semibold text-[var(--text-heading)] shrink-0"
         >
           <ClipboardList className="w-3.5 h-3.5 text-[var(--primary)]" />
-          <span>Task</span>
+          <span>View Task</span>
         </Link>
       </div>
 
@@ -153,12 +153,12 @@ export default function AgentTaskChatPage() {
         {loading ? (
           <div className="flex items-center justify-center h-full text-xs text-[var(--text-muted)] gap-2">
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Loading conversation...</span>
+            <span>Loading messages...</span>
           </div>
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center text-xs text-[var(--text-muted)] space-y-1">
             <p className="font-semibold text-[var(--text-heading)]">No messages yet</p>
-            <p>Send a message below. All messages are reviewed by Oversite Command before delivery.</p>
+            <p>Send a message below to share an update or ask a question about this task.</p>
           </div>
         ) : (
           messages.map((msg) => {
@@ -205,7 +205,7 @@ export default function AgentTaskChatPage() {
                     }`}
                   >
                     {msg.moderationStatus === "PENDING_REVIEW" && (
-                      <span className="font-semibold">Pending Admin Review ·</span>
+                      <span className="font-semibold">In review ·</span>
                     )}
                     <span>{timeStr}</span>
                   </div>

@@ -101,7 +101,7 @@ export function CreditOrderSummaryCard({
       <div className="flex items-center justify-between">
         <span className="text-[13.5px] text-[var(--text-muted)] flex items-center gap-1.5">
           <Coins className="w-4 h-4 text-[var(--primary)]" />
-          Service Credit Cost
+          Credit Cost
         </span>
         <div className="text-right">
           <span className="text-[16px] font-bold text-[var(--primary)]">
@@ -119,7 +119,7 @@ export function CreditOrderSummaryCard({
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-500">
           <Sparkles className="w-3.5 h-3.5" />
           <span>
-            {userTier} Plan Discount applied — you save {savedCredits} Credits
+            {userTier} plan discount — you save {savedCredits} credits
           </span>
         </div>
       )}
@@ -127,7 +127,7 @@ export function CreditOrderSummaryCard({
       <div className="border-b border-[var(--border-color)]/60" />
 
       <div className="flex items-center justify-between text-[13px]">
-        <span className="text-[var(--text-muted)]">Your Available Balance</span>
+        <span className="text-[var(--text-muted)]">Your balance</span>
         <span
           className={`font-bold ${
             hasEnough ? "text-[var(--text-heading)]" : "text-amber-500"
@@ -138,7 +138,7 @@ export function CreditOrderSummaryCard({
       </div>
 
       <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-        Credits are reserved on request and finalized when an operative is assigned. Pre-assignment cancellations receive a 100% credit refund.
+        Credits are held when you submit and charged once an agent is assigned. Cancel before assignment for a full refund.
       </p>
 
       {!hasEnough && availableCredits !== null && (
@@ -153,7 +153,7 @@ export function CreditOrderSummaryCard({
             href="/billing/plans"
             className="px-3 py-1.5 rounded-full bg-[var(--primary)] text-white text-[11px] font-bold shrink-0"
           >
-            Top Up Pack
+            Buy Credits
           </Link>
         </div>
       )}

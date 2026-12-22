@@ -90,7 +90,7 @@ export function DynamicLoadingState({
           {/* Dynamic Sync Status Notice */}
           <div className="flex items-center justify-center gap-2 pt-4 pb-2 text-[12px] text-[var(--text-muted)]">
             <Radio className="w-3.5 h-3.5 text-[var(--primary)] animate-pulse" />
-            <span>{message || "Syncing task activities across active field agents..."}</span>
+            <span>{message || "Loading your tasks..."}</span>
           </div>
         </div>
       )}
@@ -163,7 +163,7 @@ export function DynamicLoadingState({
           </div>
 
           <div className="text-center pt-3 pb-1 text-[12px] text-[var(--text-muted)]">
-            <span>{message || "Loading encrypted document records..."}</span>
+            <span>{message || "Loading your documents..."}</span>
           </div>
         </div>
       )}

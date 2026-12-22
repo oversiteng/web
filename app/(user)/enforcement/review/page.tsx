@@ -62,7 +62,7 @@ export default function LawEnforcementReviewPage() {
     const shield = searchParams.get("shield") === "true";
 
     setDraft({
-      fullName: "Complainant",
+      fullName: "Not provided",
       relationship: "Victim",
       incidentType: type,
       firstNoticedDisplay: "Recent",
@@ -79,9 +79,9 @@ export default function LawEnforcementReviewPage() {
   const taskTitle = `Law Enforcement Liaison · ${draft?.incidentType || "Incident Report"}`;
   const locationWhere = "Lagos";
   const timeWindow = draft?.emergencyEngagement
-    ? "2-Hour Emergency SLA"
+    ? "Urgent (within 2 hours)"
     : "Standard (24–48 hrs)";
-  const reportDelivery = "Document vault & email";
+  const reportDelivery = "Your Document Vault & email";
 
   const serviceFee = draft?.serviceFee ?? 15000;
   const emergencyFee = draft?.emergencyEngagement ? (draft?.emergencyFee ?? 5000) : 0;
@@ -168,15 +168,15 @@ export default function LawEnforcementReviewPage() {
               <ArrowLeft className="w-5 h-5" />
             </button>
             <h1 className="text-[17px] sm:text-[18px] font-bold text-[var(--text-heading)] tracking-tight">
-              Order review
+              Review your request
             </h1>
           </div>
 
-          {/* ── Card 1: Investigation Details Card ── */}
+          {/* ── Card 1: Case Details Card ── */}
           <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs">
-            {/* Row 1: Task */}
+            {/* Row 1: Service */}
             <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-              <span className="text-[var(--text-muted)] font-medium">Task</span>
+              <span className="text-[var(--text-muted)] font-medium">Service</span>
               <span className="font-bold text-[var(--text-heading)] text-right truncate max-w-[240px]">
                 {taskTitle}
               </span>
@@ -184,11 +184,11 @@ export default function LawEnforcementReviewPage() {
 
             <div className="border-b border-[var(--border-color)] my-3.5" />
 
-            {/* Row 2: Requester */}
+            {/* Row 2: Your name */}
             {draft?.fullName && (
               <>
                 <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-                  <span className="text-[var(--text-muted)] font-medium">Requester</span>
+                  <span className="text-[var(--text-muted)] font-medium">Your name</span>
                   <span className="font-bold text-[var(--text-heading)] text-right truncate max-w-[240px]">
                     {draft.fullName} ({draft.relationship || "Victim"})
                   </span>
@@ -197,11 +197,11 @@ export default function LawEnforcementReviewPage() {
               </>
             )}
 
-            {/* Row 3: ID Verification Document */}
+            {/* Row 3: Your ID document */}
             {draft?.fileName && (
               <>
                 <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-                  <span className="text-[var(--text-muted)] font-medium">ID document</span>
+                  <span className="text-[var(--text-muted)] font-medium">Your ID document</span>
                   <span className="font-bold text-[var(--primary)] text-right truncate max-w-[240px]">
                     {draft.fileName}
                   </span>
@@ -245,18 +245,18 @@ export default function LawEnforcementReviewPage() {
 
             {/* Row 6: Status */}
             <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-              <span className="text-[var(--text-muted)] font-medium">Status</span>
+              <span className="text-[var(--text-muted)] font-medium">Current status</span>
               <span className="font-bold text-[var(--text-heading)] text-right">
-                {draft?.isOngoing ? "Ongoing" : "Concluded / Stopped"}
+                {draft?.isOngoing ? "Still happening" : "Stopped"}
               </span>
             </div>
 
-            {/* Row 7: Suspect Info (if provided) */}
+            {/* Row 7: Person / group involved (if provided) */}
             {draft?.suspectName && (
               <>
                 <div className="border-b border-[var(--border-color)] my-3.5" />
                 <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-                  <span className="text-[var(--text-muted)] font-medium">Suspect</span>
+                  <span className="text-[var(--text-muted)] font-medium">Person / group involved</span>
                   <span className="font-bold text-[var(--text-heading)] text-right truncate max-w-[240px]">
                     {draft.suspectName}
                   </span>
@@ -296,7 +296,7 @@ export default function LawEnforcementReviewPage() {
                 <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
                   <span className="text-[var(--text-muted)] font-medium">Identity protection</span>
                   <span className="font-bold text-emerald-400 text-right">
-                    Shielded (Filed via Oversite)
+                    Protected (filed through Oversite)
                   </span>
                 </div>
               </>
@@ -304,9 +304,9 @@ export default function LawEnforcementReviewPage() {
 
             <div className="border-b border-[var(--border-color)] my-3.5" />
 
-            {/* Row 11: Time window */}
+            {/* Row 11: Response speed */}
             <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-              <span className="text-[var(--text-muted)] font-medium">Time window</span>
+              <span className="text-[var(--text-muted)] font-medium">Response speed</span>
               <span className="font-bold text-[var(--text-heading)] text-right">
                 {timeWindow}
               </span>
@@ -314,9 +314,9 @@ export default function LawEnforcementReviewPage() {
 
             <div className="border-b border-[var(--border-color)] my-3.5" />
 
-            {/* Row 12: Where */}
+            {/* Row 12: Jurisdiction */}
             <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-              <span className="text-[var(--text-muted)] font-medium">Where</span>
+              <span className="text-[var(--text-muted)] font-medium">Jurisdiction</span>
               <span className="font-bold text-[var(--text-heading)] text-right truncate max-w-[240px]">
                 {locationWhere}
               </span>
@@ -324,9 +324,9 @@ export default function LawEnforcementReviewPage() {
 
             <div className="border-b border-[var(--border-color)] my-3.5" />
 
-            {/* Row 13: Report */}
+            {/* Row 13: Updates & reports */}
             <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
-              <span className="text-[var(--text-muted)] font-medium">Report</span>
+              <span className="text-[var(--text-muted)] font-medium">Updates &amp; reports</span>
               <span className="font-bold text-[var(--text-heading)] text-right">
                 {reportDelivery}
               </span>
@@ -377,14 +377,14 @@ export default function LawEnforcementReviewPage() {
             </div>
 
             <h2 className="text-[18px] font-bold text-[var(--text-heading)]">
-              Liaison Request Commissioned!
+              Liaison Request Sent
             </h2>
             <p className="text-[12.5px] text-[var(--text-muted)] mt-2 leading-relaxed">
-              Your{" "}
+              We&apos;ve received your{" "}
               <span className="font-semibold text-[var(--text-heading)]">
                 {taskTitle}
               </span>{" "}
-              has been lodged and dispatched for law enforcement liaison. You can monitor file progress and updates in real time.
+              request and are assigning a law enforcement liaison officer to your case. You&apos;ll receive updates in your Document Vault and task timeline.
             </p>
 
             <div className="mt-6 space-y-2">
@@ -392,7 +392,7 @@ export default function LawEnforcementReviewPage() {
                 href="/dashboard/tasks"
                 className="w-full py-3.5 rounded-full bg-[#85e19e] hover:bg-[#74d38e] text-zinc-950 font-bold text-[14px] flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer active:scale-95"
               >
-                <span>Track Live Status</span>
+                <span>Track Your Case</span>
                 <ChevronRight className="w-4 h-4" />
               </Link>
               <button

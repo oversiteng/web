@@ -94,14 +94,14 @@ export default function ErrandDetailsPage() {
     if (needsPhotos) {
       instructions +=
         selectedOption.id === "building-material"
-          ? "\n[Requirement: Photo verification of merchant price boards & available stock]"
-          : "\n[Requirement: Real-time photo & video verification]";
+          ? "\n[Include photos of price boards and available stock]"
+          : "\n[Include geo-tagged photos and video proof]";
     }
     if (collectReceipt) {
       instructions +=
         selectedOption.id === "building-material"
-          ? "\n[Requirement: Collect written supplier price quotation sheet]"
-          : "\n[Requirement: Collect physical merchant receipt / invoice]";
+          ? "\n[Collect written price quote from supplier]"
+          : "\n[Collect stamped receipt or invoice]";
     }
     return instructions;
   }
@@ -117,7 +117,7 @@ export default function ErrandDetailsPage() {
       propertyId: selectedPropertyId || null,
       propertyLabel: selectedPropertyId
         ? properties.find((p) => p.id === selectedPropertyId)?.address || "Linked property"
-        : "None (Standalone errand without property link)",
+        : "Not linked to a property",
       pickupAddress: pickupAddress.trim(),
       deliveryAddress: isDocumentDelivery ? deliveryAddress.trim() : "",
       timeWindow,
@@ -192,7 +192,7 @@ export default function ErrandDetailsPage() {
         {/* ── Optional Property Link Selector ── */}
         <div className="mb-5">
           <PropertySelectDrawer
-            label="Property"
+            label="Link to a property (optional)"
             properties={properties}
             selectedPropertyId={selectedPropertyId}
             onSelect={(prop) => {
@@ -200,7 +200,7 @@ export default function ErrandDetailsPage() {
               if (prop) setPickupAddress(prop.address);
             }}
             allowNone={true}
-            noneLabel="None (Standalone errand without property link)"
+            noneLabel="Not linked to a property"
             returnUrl={`/errands/details?type=${selectedOption.id}`}
             loading={loadingProps}
           />
@@ -214,8 +214,8 @@ export default function ErrandDetailsPage() {
             <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
               {isDocumentDelivery ? "Pickup Address" : (
                 selectedOption.id === "building-material"
-                  ? "Target Market / Supplier Location"
-                  : "Errand Location / Address"
+                  ? "Market or Supplier Area"
+                  : "Errand Address"
               )}
             </label>
             <div className="relative">
@@ -256,7 +256,7 @@ export default function ErrandDetailsPage() {
           {/* Time Window */}
           <div>
             <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
-              Time Window
+              Preferred Time
             </label>
             <div className="relative">
               <select
@@ -291,7 +291,7 @@ export default function ErrandDetailsPage() {
           {/* ── Additional Options ── */}
           <div className="p-3 rounded-md bg-[#F4F6F4] dark:bg-[var(--bg-card)] border border-[var(--border-color)]/60 space-y-4 shadow-xs">
             <span className="block text-[11.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Additional Options
+              Extra Options
             </span>
 
             {/* Toggle 1: Express Priority */}
@@ -299,10 +299,10 @@ export default function ErrandDetailsPage() {
               <div className="space-y-0.5">
                 <span className="text-[13.5px] font-semibold text-[var(--text-heading)] flex items-center gap-1.5">
                   <Clock className="w-5 h-5 text-amber-500" />
-                  <span>Urgent/Expedite Inquiry (+₦3,000)</span>
+                  <span>Express Priority (+₦3,000)</span>
                 </span>
                 <p className="text-[11.5px] text-[var(--text-muted)]">
-                  Priority queue allocation with field turnaround under 2 hours.
+                  Assign a field agent right away for completion within 2 hours.
                 </p>
               </div>
               <button
@@ -330,13 +330,13 @@ export default function ErrandDetailsPage() {
                   <span>
                     {selectedOption.id === "building-material"
                       ? "Price Board & Stock Photos"
-                      : "Photo & Video Verification"}
+                      : "Photo & Video Proof"}
                   </span>
                 </span>
                 <p className="text-[11.5px] text-[var(--text-muted)]">
                   {selectedOption.id === "building-material"
-                    ? "Agent captures photos of merchant price boards and material stock"
-                    : "Field manager captures high-definition, GPS-stamped visual proofs."}
+                    ? "Your agent will take clear photos of supplier price lists and stock."
+                    : "Your agent will take geo-tagged photos and video proof on site."}
                 </p>
               </div>
               <button
@@ -363,14 +363,14 @@ export default function ErrandDetailsPage() {
                   <Receipt className="w-5 h-5 text-amber-500" />
                   <span>
                     {selectedOption.id === "building-material"
-                      ? "Collect Written Price Quotation Sheet"
-                      : "Collect Official Merchant Receipt"}
+                      ? "Collect Written Price Quote"
+                      : "Collect Stamped Receipt"}
                   </span>
                 </span>
                 <p className="text-[11.5px] text-[var(--text-muted)]">
                   {selectedOption.id === "building-material"
-                    ? "Oversite obtains a written, itemized quotation sheet from dealers"
-                    : "Physical stamped receipt will be scanned and archived in Document Vault."}
+                    ? "Your agent will get a written, itemized price quote from the supplier."
+                    : "We'll scan the stamped receipt and save it to your Document Vault."}
                 </p>
               </div>
               <button
@@ -409,7 +409,7 @@ export default function ErrandDetailsPage() {
           onClick={handleReviewOrder}
           className="w-full py-4 rounded-full bg-[var(--primary)] hover:bg-[#23993e] text-white font-bold text-[16px] transition-all duration-200 shadow-md active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {isNavigating ? "Loading review..." : "Send request"}
+          {isNavigating ? "Opening review..." : "Review request"}
         </button>
       </div>
     </div>

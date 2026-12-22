@@ -134,8 +134,8 @@ const featuresData = [
     layout: "vertical" as const,
   },
   {
-    title: "Assigned Accredited Managers",
-    text: "All properties and building projects listed are assigned to a unique Accredited Manager following due diligence and efficiency indices.",
+    title: "Dedicated Field Agents",
+    text: "Every property or project you add is paired with a verified field agent vetted for your location and needs.",
     lightImg: "/assets/img/landing/saas-2/features/02.png",
     darkImg: "/assets/img/landing/saas-2/features/02.png",
     layout: "horizontal" as const,
@@ -143,7 +143,7 @@ const featuresData = [
   },
   {
     title: "Use Vulnerability Tests",
-    text: "The quicket way to learn about the actions of usurpers, land disputers and grabbers is to bait them. We can perform the drill, unmask their frauds, so you can keep them at bay.",
+    text: "The quickest way to uncover unauthorized sellers, land grabbers, or title fraud is to test them. We run simulated buyer checks so you catch risks early.",
     lightImg: "/assets/img/landing/saas-2/features/03-light.png",
     darkImg: "/assets/img/landing/saas-2/features/03-dark.png",
     layout: "horizontal" as const,
@@ -217,14 +217,14 @@ const benefitsData = [
   {
     title: "Strict Privacy",
     stat: "Secured",
-    text: "Oversite.ng users and partners share actionable and verifiable data based on terms of service. Actors outside this engagement are null and void.",
+    text: "Your property records, title documents, and inspection reports stay private and encrypted.",
     icon: BenefitPrivacyIcon,
     colorClass: "danger" as const,
   },
   {
     title: "Reliable data",
     stat: "100%",
-    text: "Data points for evaluating the projected property value and other recommendations are highly reviewd by Estate Valuers for fidelity to the margin of admissible errors.",
+    text: "Data points for evaluating projected property values and market recommendations are reviewed by qualified estate valuers for accuracy.",
     icon: BenefitDataIcon,
     colorClass: "info" as const,
   },
@@ -251,7 +251,7 @@ const resourcesData = [
   },
   {
     title: "Property Landscape in 2025; A Data Driven Research",
-    text: "Time are changing and they are chaning fast. Alongside, they are changing the way we build, buy and sell. In 2025, government reforms and industry technologies...",
+    text: "Times are changing fast—and so is the way we build, buy, and sell. Government reforms and new tools are reshaping property ownership...",
     image: "/assets/img/landing/saas-2/resources/03.jpg",
     shares: 21,
     comments: 37,
@@ -485,7 +485,7 @@ export default function Home() {
       {/* ===== HOW IT WORKS (STEPS) ===== */}
       <section id="how-it-works" className={s.howItWorks}>
         <div className="container">
-          <h2 className={s.sectionTitle}>How does it work ?</h2>
+          <h2 className={s.sectionTitle}>How it works</h2>
 
           {/* Step 01: Content Left, Image Right */}
           <div className={s.stepRow}>
@@ -493,7 +493,7 @@ export default function Home() {
               <span className={s.badge}>Step 01</span>
               <h3>Register on the Platform</h3>
               <p>
-                Quick and easy registration process using desired name, valid email and contact phone number, we validate and approve your profile account.
+                Sign up in minutes with your name, email, and phone number.
               </p>
               <Link className={s.btnOutlinePill} href="/register">
                 Get Verified
@@ -544,15 +544,15 @@ export default function Home() {
               <ul className={s.checkList}>
                 <li>
                   <IconCheck className={s.checkIcon} />
-                  Enlist your project or property details
+                  Add your property or project location
                 </li>
                 <li>
                   <IconCheck className={s.checkIcon} />
-                  Provide emergency contact person
+                  Add a local point of contact (optional)
                 </li>
                 <li>
                   <IconCheck className={s.checkIcon} />
-                  Get Assigned Accredited Manager
+                  Get paired with a verified field agent
                 </li>
               </ul>
             </div>
@@ -581,7 +581,7 @@ export default function Home() {
               <span className={s.badge}>Step 03</span>
               <h3>Receive Dashboard Updates and Download Expert Review Data</h3>
               <p>
-                Once a verification of your listing is successful, an expert review is documented on intervals, with highlights on your dashboard, summary on Newsletters and Details on Downloadable Reports.
+                Track every site visit on your dashboard with geo-tagged photos, clear summaries, and downloadable PDF reports.
               </p>
               <Link className={s.btnOutlinePill} href="/register">
                 Get Started
@@ -624,7 +624,7 @@ export default function Home() {
                     type="button"
                     onClick={() => openWaitlist(`${p.name} Plan`)}
                   >
-                    Join Waitlist({p.name})
+                    Join Waitlist ({p.name})
                   </button >
                 </div >
               ))}
@@ -639,7 +639,7 @@ export default function Home() {
             {/* Testimonials Slider */}
             <div className={s.testimonialCard} >
               < p className={s.quoteText} >
-                & ldquo; {testimonialsData[activeTestimonial].quote}& rdquo;
+                &ldquo;{testimonialsData[activeTestimonial].quote}&rdquo;
               </p >
               <div className={s.quoteAuthor} >
                 <Image
@@ -676,14 +676,14 @@ export default function Home() {
             {/* Proof CTA */}
             <div className={s.proofCta} >
               <h2>
-                More than 2, 653 diaspora clients use Oversite.ng for remote monitoring of their building projects &amp; properties.
+                More than 2,650 property owners use Oversite.ng to monitor their building projects &amp; properties remotely.
               </h2 >
               < ul className={s.checkList} >
                 <li>
-                  <IconCheck className={s.checkIcon} /> 24 / 7 customer support
+                  <IconCheck className={s.checkIcon} /> 24/7 support
                 </li >
                 <li>
-                  <IconCheck className={s.checkIcon} /> Lifetime update
+                  <IconCheck className={s.checkIcon} /> Regular site updates
                 </li >
                 <li>
                   <IconCheck className={s.checkIcon} /> Forecasting and recommendations

@@ -93,8 +93,8 @@ export async function runDeadlineReminderSweep(): Promise<DeadlineSweepSummary> 
             notifyUser({
               userId: task.userId,
               type: "TASK_UPDATE",
-              title: `Delivery Deadline Reached: ${task.title}`,
-              body: `Your task "${task.title}" has reached its target delivery window (${dueFormatted}). Oversite Operations is prioritizing completion.`,
+              title: `Update on "${task.title}"`,
+              body: `Your task "${task.title}" reached its target completion time (${dueFormatted}). We're following up to wrap this up as quickly as possible.`,
               taskId: task.id,
               sendEmail: false,
               actionPath: `/dashboard/tasks/${task.id}`,
@@ -203,8 +203,8 @@ export async function runDeadlineReminderSweep(): Promise<DeadlineSweepSummary> 
           await notifyUser({
             userId: task.agentId,
             type: "ALERT",
-            title: `Action Needed: Accept "${task.title}"`,
-            body: `You have under 30 minutes left to accept "${task.title}" before it is released back to the dispatch pool.`,
+            title: `Accept "${task.title}" within 30 minutes`,
+            body: `You have under 30 minutes left to accept "${task.title}" before it's reassigned to another agent.`,
             taskId: task.id,
             sendEmail: true,
             emailTemplate: "TASK_DEADLINE",

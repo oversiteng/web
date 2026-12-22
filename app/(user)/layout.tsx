@@ -105,14 +105,14 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
   }
 
   const isAgent = user?.role === "AGENT";
-  const displayName = user?.name || user?.fullName || "Oversite User";
+  const displayName = user?.name || user?.fullName || "My Account";
   const initials = displayName
     .split(" ")
     .map((p) => p[0])
     .join("")
     .slice(0, 2)
-    .toUpperCase() || "OU";
-  const displayRole = isAgent ? "Accredited Agent" : "Client Account";
+    .toUpperCase() || "MA";
+  const displayRole = isAgent ? "Field Agent" : user?.email || "Personal";
   const rawId = (user?.id || "12344").replace(/[^a-zA-Z0-9]/g, "");
   const agentIdCode = rawId.slice(-5).toUpperCase() || "12344";
   const agentIdDisplay = `Agent #OS-${agentIdCode}`;

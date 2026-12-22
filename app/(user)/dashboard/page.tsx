@@ -117,7 +117,7 @@ export default function UserDashboard() {
   });
 
   const rawName = user?.name || user?.fullName || "";
-  const displayName = rawName.trim().split(" ")[0] || "User";
+  const firstName = rawName.trim().split(" ")[0] || "";
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -193,7 +193,9 @@ export default function UserDashboard() {
     <div className="space-y-6 relative pb-8">
       {/* Top Bar */}
       <div className="flex items-center justify-between pt-2">
-        <h1 className="text-[18px] sm:text-2xl font-bold text-[var(--text-heading)]">Good day! {displayName}</h1>
+        <h1 className="text-[18px] sm:text-2xl font-bold text-[var(--text-heading)]">
+          {firstName ? `Good day, ${firstName}!` : "Good day!"}
+        </h1>
         <Link href="/notifications" className="relative w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-(--bg-card) border border-transparent shadow-[0_0_10px_rgba(0,0,0,0.03)] flex items-center justify-center hover:bg-(--bg-secondary) transition-colors">
           <BellIcon className="w-6 h-6 sm:w-8 sm:h-8 text-[var(--text-heading)]" />
           {unreadNotifications > 0 && (
@@ -214,7 +216,7 @@ export default function UserDashboard() {
             <Checklist className="w-6 h-6 sm:w-8 sm:h-8 text-[var(--primary)] shrink-0 group-hover:scale-105 transition-transform" />
             <span className=" sm:text-[17px] font-bold text-[var(--text-heading)]">{summary.activeRequests}</span>
           </div>
-          <span className="text-[11px] sm:text-[13px] text-[var(--text-muted)] font-medium truncate">Task</span>
+          <span className="text-[11px] sm:text-[13px] text-[var(--text-muted)] font-medium truncate">Tasks</span>
         </Link>
         <Link
           href="/dashboard/tasks?filter=pending"
@@ -244,7 +246,7 @@ export default function UserDashboard() {
             <Flag className="w-6 h-6 sm:w-8 sm:h-8 text-red-500 shrink-0 group-hover:scale-105 transition-transform" />
             <span className=" sm:text-[17px] font-bold text-[var(--text-heading)]">0</span>
           </div>
-          <span className="text-[11px] sm:text-[13px] text-[var(--text-muted)] font-medium truncate">Flag</span>
+          <span className="text-[11px] sm:text-[13px] text-[var(--text-muted)] font-medium truncate">Flagged</span>
         </Link>
       </div>
 
@@ -289,8 +291,8 @@ export default function UserDashboard() {
         placement="DASHBOARD_HERO"
         heightClassName="h-[160px] sm:h-[220px]"
         fallbackSlides={CAROUSEL_IMAGES.map((img) => ({
-          title: "Simplify your real estate projects",
-          subtitle: "Get accurate updates in real time.",
+          title: "Monitor your properties from anywhere",
+          subtitle: "Get verified photos, reports, and site updates.",
           badgeText: "Featured",
           imageUrl: img,
         }))}
@@ -406,7 +408,7 @@ export default function UserDashboard() {
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-[18px] font-bold text-[var(--text-heading)]">Quick Actions</h2>
-                <p className="text-[13px] text-[var(--text-muted)] mt-0.5">Select a service to get started immediately</p>
+                <p className="text-[13px] text-[var(--text-muted)] mt-0.5">Choose a service</p>
               </div>
               <button
                 type="button"
@@ -431,7 +433,7 @@ export default function UserDashboard() {
                     Quick Errands
                   </p>
                   <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5 truncate">
-                    Material cost, document delivery, utility bills, parcel pickup
+                    Material pricing, deliveries, utility bills &amp; pickups
                   </p>
                 </div>
               </Link>
@@ -449,7 +451,7 @@ export default function UserDashboard() {
                     Legal Advisory
                   </p>
                   <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5 truncate">
-                    Verified NBA counsel for title review, contracts, and disputes
+                    Lawyers for title checks, contracts &amp; property disputes
                   </p>
                 </div>
               </Link>
@@ -467,7 +469,7 @@ export default function UserDashboard() {
                     Law Enforcement Liaison
                   </p>
                   <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5 truncate">
-                    Emergency on-site escalation & police/taskforce liaison
+                    Petitions, agency filings &amp; on-site police liaison
                   </p>
                 </div>
               </Link>
@@ -485,7 +487,7 @@ export default function UserDashboard() {
                     Vulnerability Test
                   </p>
                   <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5 truncate">
-                    Buy, sell & lease simulation for property risk detection
+                    Test your property against unauthorized sales or fraud
                   </p>
                 </div>
               </Link>
@@ -503,7 +505,7 @@ export default function UserDashboard() {
                     Property Oversite
                   </p>
                   <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5 truncate">
-                    Perimeter drone inspection, boundary verification & geo-photos
+                    Site visits, boundary checks &amp; geo-tagged photos
                   </p>
                 </div>
               </Link>
@@ -521,7 +523,7 @@ export default function UserDashboard() {
                     Due Diligence
                   </p>
                   <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5 truncate">
-                    CAC registry, vendor verification, litigation search
+                    Title searches, CAC checks &amp; seller verification
                   </p>
                 </div>
               </Link>
@@ -539,7 +541,7 @@ export default function UserDashboard() {
                     Document Vault
                   </p>
                   <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5 truncate">
-                    Certified copies, surveys, C of O, and deed documentation
+                    Your verified reports, surveys, titles &amp; deeds
                   </p>
                 </div>
               </Link>
@@ -557,7 +559,7 @@ export default function UserDashboard() {
                     Project Monitoring
                   </p>
                   <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5 truncate">
-                    Site construction progress, milestone tracking & billing
+                    Construction inspections &amp; milestone verification
                   </p>
                 </div>
               </Link>

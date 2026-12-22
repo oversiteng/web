@@ -11,7 +11,7 @@ const OpenFreeMapView = dynamic(() => import("@/components/OpenFreeMapView"), {
   ssr: false,
   loading: () => (
     <div className="h-[220px] rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] flex items-center justify-center text-xs text-[var(--text-muted)]">
-      Loading property map...
+      Loading site map...
     </div>
   ),
 });
@@ -377,7 +377,7 @@ export default function AgentTaskExecutionPage({
 
   const handleSaveDraft = () => {
     persistDraftToStorage();
-    showToast("Draft progress & captured media saved.");
+    showToast("Draft saved.");
   };
 
   const deriveSeverityFromVerdict = (verdict: string): "LOW" | "MEDIUM" | "HIGH" => {
@@ -630,7 +630,7 @@ export default function AgentTaskExecutionPage({
     }
 
     setIsSharingLocation(true);
-    showToast("Sharing live location with Operations & client...");
+    showToast("Live location sharing is on.");
 
     const watchId = navigator.geolocation.watchPosition(
       (position) => {
@@ -778,8 +778,8 @@ export default function AgentTaskExecutionPage({
         );
         showToast(
           feedbackType === "REPORT"
-            ? "Update & question sent to Operations."
-            : "Milestone submitted for review!"
+            ? "Update sent."
+            : "Milestone submitted for review."
         );
       } else {
         showToast("Could not send milestone update.");
@@ -795,7 +795,7 @@ export default function AgentTaskExecutionPage({
     const idx = extraSlots.length + 1;
     const newSlot: EvidenceSlot = {
       key: `extra_evidence_${idx}`,
-      label: `Additional Evidence #${idx}`,
+      label: `Extra Photo #${idx}`,
       required: false,
     };
     setExtraSlots((prev) => [...prev, newSlot]);
@@ -830,7 +830,7 @@ export default function AgentTaskExecutionPage({
           messageType: "TEXT",
         }),
       });
-      showToast("Message delivered to client feed");
+      showToast("Message sent.");
     } catch {
       showToast("Failed to send message");
     } finally {
@@ -899,7 +899,7 @@ export default function AgentTaskExecutionPage({
   const handleSubmitFinalReport = async () => {
     if (isSubmittingReport) return;
     setIsSubmittingReport(true);
-    showToast("Submitting inspection report...");
+    showToast("Submitting your report...");
 
     try {
       const token = await getStoredToken();
@@ -933,8 +933,8 @@ export default function AgentTaskExecutionPage({
 
       const structuredSummary = agentNotes.trim()
         ? `[Verdict: ${verificationVerdict}] ${agentNotes.trim()}`
-        : `[Verdict: ${verificationVerdict}] Completed field verification for ${task?.title || "assignment"
-        } at ${task?.locationAddress || "target site"} with ${mediaPayload.length} geo-tagged evidence captures.`;
+        : `[Verdict: ${verificationVerdict}] Completed inspection for ${task?.title || "task"
+        } at ${task?.locationAddress || "site"} with ${mediaPayload.length} photo(s).`;
 
       const res = await fetch(`/api/v1/tasks/${taskId}/reports`, {
         method: "POST",
@@ -980,11 +980,11 @@ export default function AgentTaskExecutionPage({
     }
   };
 
-  const moduleBadgeLabel = (task?.moduleType || "FIELD_MISSION").replace(/_/g, " ");
-  const displayTaskTitle = (task?.title || "Field Task").replace(
+  const moduleBadgeLabel = (task?.moduleType || "TASK").replace(/_/g, " ");
+  const displayTaskTitle = (task?.title || "Task").replace(
     /^(Property\s+Oversig?ht|Property\s+Oversite|Due\s+Diligence|Project\s+Watch|Document\s+Processing|Quick\s+Errands?|Legal\s+Advisory|Law\s+Enforcement|Vulnerability\s+Test)\s*[:\-–—]\s*/i,
     ""
-  ).trim() || task?.title || "Field Task";
+  ).trim() || task?.title || "Task";
 
   return (
     <div className="space-y-4 max-w-full pb-12" data-task-id={taskId}>
@@ -1000,7 +1000,7 @@ export default function AgentTaskExecutionPage({
       <AgentTopNav
         showBack={true}
         backHref="/agent/tasks"
-        title={task?.moduleType ? getModuleName(task.moduleType) : "Field Task"}
+        title={task?.moduleType ? getModuleName(task.moduleType) : "Task Details"}
       />
 
       {/* STEP NAVIGATION (Modern segmented switcher for steps 1-3) */}
@@ -1010,7 +1010,7 @@ export default function AgentTaskExecutionPage({
             {(
               [
                 { num: 1 as const, label: "Overview" },
-                { num: 2 as const, label: isMultiMilestoneTask ? "Milestones" : "Evidence" },
+                { num: 2 as const, label: isMultiMilestoneTask ? "Milestones" : "Photos" },
                 { num: 3 as const, label: "Review" },
               ] as const
             ).map((tab) => {
@@ -1110,7 +1110,7 @@ export default function AgentTaskExecutionPage({
                 latitude: propLat,
                 longitude: propLng,
                 title: displayTaskTitle,
-                description: task?.locationAddress || "Property Location",
+                description: task?.locationAddress || "Site Address",
                 color: "#10b981",
               },
               ...(agentCoords
@@ -1120,7 +1120,7 @@ export default function AgentTaskExecutionPage({
                       latitude: agentCoords.latitude,
                       longitude: agentCoords.longitude,
                       title: "Your Live Location",
-                      description: "Active GPS broadcast",
+                      description: "Sharing live",
                       color: "#3b82f6",
                     },
                   ]
@@ -1189,7 +1189,7 @@ export default function AgentTaskExecutionPage({
                 <div className="px-4 py-2.5 border-b border-[var(--border-color)] flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-heading)]">
                     <MapPin className="w-3.5 h-3.5 text-[var(--primary)]" />
-                    <span>Property Location</span>
+                    <span>Site Location</span>
                     {agentCoords && (
                       <span className="ml-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-bold inline-flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
@@ -1231,7 +1231,7 @@ export default function AgentTaskExecutionPage({
                     </>
                   ) : (
                     <span className="text-[var(--text-muted)]">
-                      Turn on <strong className="text-[var(--text-heading)]">Share Live Location</strong> to view road path, live distance, and estimated travel time.
+                      Turn on <strong className="text-[var(--text-heading)]">Share Live Location</strong> to see directions, distance, and travel time.
                     </span>
                   )}
                 </div>
@@ -1242,7 +1242,7 @@ export default function AgentTaskExecutionPage({
           {/* Task Summary Card */}
           <div className="bg-[var(--bg-card)] rounded-xl p-4 sm:p-5 shadow-xs space-y-3.5">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-color)]/60">
-              <span className="text-[13px] text-[var(--text-muted)] font-medium">Payout</span>
+              <span className="text-[13px] text-[var(--text-muted)] font-medium">Your Payout</span>
               <span className="text-lg font-bold text-[var(--primary)]">
                 ₦{agentPayoutNgn.toLocaleString()}
               </span>
@@ -1257,7 +1257,7 @@ export default function AgentTaskExecutionPage({
                 {task?.executionBlueprint?.operationalBrief ||
                   task?.instructions ||
                   task?.description ||
-                  "Complete all required deliverables and milestones as specified."}
+                  "Follow the task brief, upload clear photos, and submit your findings."}
               </p>
             </div>
           </div>
@@ -1269,7 +1269,7 @@ export default function AgentTaskExecutionPage({
               className="bg-[var(--bg-card)] hover:bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-heading)] font-semibold text-xs px-5 py-3 rounded-lg flex items-center gap-2 cursor-pointer transition-colors"
             >
               <MessageSquare className="w-4 h-4 text-[var(--primary)]" />
-              <span>Message</span>
+              <span>Task Chat</span>
             </Link>
             <button
               type="button"
@@ -1313,7 +1313,7 @@ export default function AgentTaskExecutionPage({
                     <span>Task Milestones</span>
                   </h4>
                   <p className="text-[13px] text-[var(--text-muted)] mt-0.5">
-                    Tap any stage to fill its data, upload photos, or send an update.
+                    Open each stage to fill in your findings and upload photos.
                   </p>
                 </div>
                 <span className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] text-xs font-bold text-[var(--text-heading)] shrink-0">
@@ -1460,7 +1460,7 @@ export default function AgentTaskExecutionPage({
                           {stageInputs.length > 0 && (
                             <div className="space-y-3.5">
                               <span className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                                Stage Information ({filledInputsCount}/{stageInputs.length})
+                                Your Findings ({filledInputsCount}/{stageInputs.length})
                               </span>
                               {stageInputs.map((inp, idx) => {
                                 const fieldKey = inp.field || inp.key || `input_${idx}`;
@@ -1632,7 +1632,7 @@ export default function AgentTaskExecutionPage({
                           {/* Note or Question to Operations */}
                           <div>
                             <label className="block text-[13px] font-semibold text-[var(--text-heading)] mb-1.5">
-                              Note / Question (Optional)
+                              Your Note or Question (Optional)
                             </label>
                             <input
                               type="text"
@@ -1643,7 +1643,7 @@ export default function AgentTaskExecutionPage({
                                   [m.id]: e.target.value,
                                 }))
                               }
-                              placeholder="Add a note, update, or question for Operations..."
+                              placeholder="Add an update or ask a question about this stage..."
                               className="w-full rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-color)] px-3.5 py-2.5 text-sm text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
                             />
                           </div>
@@ -1681,14 +1681,14 @@ export default function AgentTaskExecutionPage({
                 <div>
                   <h4 className="text-sm font-bold text-[var(--text-heading)] flex items-center gap-2">
                     <Camera className="w-4 h-4 text-[var(--primary)]" />
-                    <span>Required Photos &amp; Evidence</span>
+                    <span>Required Photos</span>
                   </h4>
                   <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                    Attached directly to the client inspection report &amp; QA dossier
+                    Take clear photos on site for each required angle below.
                   </p>
                 </div>
                 <span className="text-xs font-semibold text-[var(--text-heading)]">
-                  {Object.keys(capturedPhotos).length}/{allEvidenceSlots.length} captured
+                  {Object.keys(capturedPhotos).length}/{allEvidenceSlots.length} uploaded
                 </span>
               </div>
 
@@ -1760,7 +1760,7 @@ export default function AgentTaskExecutionPage({
                 className="w-full py-2.5 rounded-sm border border-dashed border-[var(--border-color)] hover:border-[var(--primary)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--primary)] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add Photo / Document Slot</span>
+                <span>Add Another Photo</span>
               </button>
             </div>
           )}
@@ -1811,11 +1811,11 @@ export default function AgentTaskExecutionPage({
               <div className="flex justify-between gap-3 text-[var(--text-muted)]">
                 <span>Location</span>
                 <span className="text-[var(--text-heading)] font-semibold truncate max-w-[240px]">
-                  {task?.locationAddress || "Target Site Verified"}
+                  {task?.locationAddress || "Address in task brief"}
                 </span>
               </div>
               <div className="flex justify-between gap-3 text-[var(--text-muted)]">
-                <span>Evidence Attached</span>
+                <span>Photos Attached</span>
                 <span className="text-[var(--primary)] font-bold">
                   {Object.keys(capturedPhotos).length +
                     Object.values(milestoneMedia).reduce((sum, arr) => sum + arr.length, 0)}{" "}
@@ -1831,7 +1831,7 @@ export default function AgentTaskExecutionPage({
                 </div>
               )}
               <div className="flex justify-between gap-3 text-[var(--text-muted)] pt-2 border-t border-[var(--border-color)]/60">
-                <span>Payout</span>
+                <span>Your Payout</span>
                 <span className="text-[var(--primary)] font-bold text-sm">
                   ₦{agentPayoutNgn.toLocaleString()}
                 </span>
@@ -1868,7 +1868,7 @@ export default function AgentTaskExecutionPage({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-semibold text-[var(--text-heading)]">
-                      Captured Evidence ({combinedPhotos.length})
+                      Your Photos ({combinedPhotos.length})
                     </label>
                     <button
                       type="button"
@@ -1880,7 +1880,7 @@ export default function AgentTaskExecutionPage({
                   </div>
                   {combinedPhotos.length === 0 ? (
                     <p className="text-xs text-[var(--text-muted)] bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-sm p-3">
-                      No evidence photos captured yet. Click &ldquo;Edit / Add Photos&rdquo; to attach site photos.
+                      No photos added yet. Tap &ldquo;Edit / Add Photos&rdquo; to upload your site photos.
                     </p>
                   ) : (
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -1911,7 +1911,7 @@ export default function AgentTaskExecutionPage({
             {isMultiMilestoneTask && (
               <div className="space-y-2 pt-1">
                 <label className="block text-xs font-semibold text-[var(--text-heading)]">
-                  Compiled Milestone Data
+                  Your Milestone Answers
                 </label>
                 <div className="space-y-2">
                   {milestones.map((m) => {
@@ -1969,10 +1969,10 @@ export default function AgentTaskExecutionPage({
               </div>
             )}
 
-            {/* Inspection Verdict */}
+            {/* Overall Outcome */}
             <div>
               <label className="block text-xs font-semibold text-[var(--text-heading)] mb-1.5">
-                Inspection Verdict
+                Overall Outcome
               </label>
               <ResponsiveSelect
                 value={verificationVerdict}
@@ -1980,7 +1980,7 @@ export default function AgentTaskExecutionPage({
                   setVerificationVerdict(val);
                   persistDraftToStorage({ verificationVerdict: val });
                 }}
-                modalTitle="Select Inspection Verdict"
+                modalTitle="Select Overall Outcome"
                 options={[
                   { value: "Verified & Satisfactory", label: "Verified & Satisfactory (Low Risk)" },
                   {
@@ -2040,7 +2040,7 @@ export default function AgentTaskExecutionPage({
               task.executionBlueprint.expectedAgentInputs.length > 0 && (
                 <div className="space-y-3 pt-1">
                   <label className="block text-xs font-semibold text-[var(--text-heading)]">
-                    Field Report Details
+                    Your Findings
                   </label>
                   {task.executionBlueprint.expectedAgentInputs
                     .filter((inp: any) => inp.type !== "media")
@@ -2109,7 +2109,7 @@ export default function AgentTaskExecutionPage({
             {/* Closing Summary Note */}
             <div>
               <label className="block text-xs font-semibold text-[var(--text-heading)] mb-1.5">
-                {isMultiMilestoneTask ? "Final Closing Note (Optional)" : "Summary & Field Observations"}
+                {isMultiMilestoneTask ? "Your Closing Notes (Optional)" : "Your Findings & Notes"}
               </label>
               <textarea
                 value={agentNotes}
@@ -2117,7 +2117,7 @@ export default function AgentTaskExecutionPage({
                   setAgentNotes(e.target.value);
                   persistDraftToStorage({ agentNotes: e.target.value });
                 }}
-                placeholder="Summarize your site findings, boundary status, or notes for QA..."
+                placeholder="Describe what you found on site (e.g. fence condition, building progress, receipt details)..."
                 rows={3}
                 className="w-full bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg p-3 text-xs text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
               />
@@ -2154,7 +2154,7 @@ export default function AgentTaskExecutionPage({
                   <span>Submitting...</span>
                 </>
               ) : (
-                <span>Submit Final Report</span>
+                <span>Submit Report</span>
               )}
             </button>
           </div>
@@ -2171,21 +2171,21 @@ export default function AgentTaskExecutionPage({
           <div>
             <h3 className="text-xl font-bold text-[var(--text-heading)]">Report Submitted!</h3>
             <p className="text-xs text-[var(--text-muted)] mt-2 leading-relaxed">
-              Your field verification for{" "}
+              Your report for{" "}
               <span className="font-semibold text-[var(--text-heading)]">
-                {task?.title || "Field Task"}
+                {task?.title || "this task"}
               </span>{" "}
-              has been submitted to <span className="font-semibold text-[var(--text-heading)]">{clientDisplayName}</span>.
+              has been sent for review.
             </p>
           </div>
 
           <div className="bg-[var(--bg-secondary)] dark:bg-[var(--bg-body)] border border-[var(--border-color)] rounded-2xl p-4 text-xs space-y-2">
             <div className="flex justify-between">
               <span className="text-[var(--text-muted)]">Payout Status</span>
-              <span className="text-[var(--primary)] font-bold">Credited to Pending Clearance</span>
+              <span className="text-[var(--primary)] font-bold">Pending Approval</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">Amount</span>
+              <span className="text-[var(--text-muted)]">Your Payout</span>
               <span className="text-[var(--text-heading)] font-extrabold text-sm">
                 ₦{agentPayoutNgn.toLocaleString()}
               </span>
@@ -2197,13 +2197,13 @@ export default function AgentTaskExecutionPage({
               href="/agent/dashboard"
               className="block w-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold text-sm py-3.5 rounded-2xl transition-colors shadow-sm"
             >
-              Return to Dashboard
+              Back to Home
             </Link>
             <Link
               href="/agent/queue"
               className="block w-full bg-[var(--bg-secondary)] dark:bg-[var(--bg-body)] hover:bg-[var(--border-color)]/40 text-[var(--text-heading)] border border-[var(--border-color)] font-semibold text-xs py-2.5 rounded-2xl transition-colors"
             >
-              Find More Tasks in Queue
+              Browse Available Tasks
             </Link>
           </div>
         </div>
@@ -2240,8 +2240,8 @@ export default function AgentTaskExecutionPage({
                 </h4>
                 <p className="text-[12px] text-[var(--text-muted)] truncate mt-0.5">
                   {isPropertyOversiteTask
-                    ? `Oversite Desk · ${task?.title || "Property Brief"}`
-                    : `Moderator & Client · ${task?.title || "Task Review"}`}
+                    ? `Task Chat · ${task?.title || "Property Oversite"}`
+                    : `Task Chat · ${task?.title || "Task"}`}
                 </p>
               </div>
             </div>
@@ -2254,10 +2254,10 @@ export default function AgentTaskExecutionPage({
                     <MessageSquare className="w-7 h-7 stroke-[2]" />
                   </div>
                   <h3 className="text-[15.5px] font-bold text-[var(--text-heading)]">
-                    Moderator &amp; Task Chat
+                    Task Chat
                   </h3>
                   <p className="text-[12.5px] text-[var(--text-muted)] mt-1.5 max-w-[270px] leading-relaxed">
-                    Direct end-to-end communication with OverSite operations moderators and assigned clients.
+                    Ask questions or share quick updates about this task.
                   </p>
                 </div>
               ) : (
@@ -2285,7 +2285,7 @@ export default function AgentTaskExecutionPage({
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase text-[var(--primary)]">
                               <ListChecks className="w-4 h-4 shrink-0" />
-                              <span>MILESTONE EVENT UPDATE</span>
+                              <span>MILESTONE UPDATE</span>
                             </div>
                             <span className="px-2.5 py-0.5 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] text-[11px] font-semibold">
                               {msg.parsedMilestone.status || "Completed"}

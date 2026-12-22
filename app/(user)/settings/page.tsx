@@ -170,7 +170,7 @@ export default function SettingsPage() {
     if (key === "email") setEmailEnabled(nextVal);
     if (key === "sms") setSmsEnabled(nextVal);
     persistSettings({ notifications: updated });
-    const label = key === "push" ? "Push & in-app notifications" : key === "email" ? "Email notifications" : "SMS notifications";
+    const label = key === "push" ? "Push notifications" : key === "email" ? "Email notifications" : "SMS notifications";
     showToast(`${label} ${nextVal ? "enabled" : "disabled"}`);
   };
 
@@ -219,10 +219,10 @@ export default function SettingsPage() {
           </div>
           <div>
             <h2 className="text-[15px] font-semibold text-[var(--text-heading)] group-hover:text-[var(--primary)] transition-colors">
-              My Profile
+              Profile
             </h2>
             <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
-              Personal info and preferences
+              Name, phone number, and address
             </p>
           </div>
         </div>
@@ -320,7 +320,7 @@ export default function SettingsPage() {
                         Push Notifications
                       </p>
                       <p className="text-[12px] text-[var(--text-muted)]">
-                        Receive push alerts
+                        Task updates and message alerts on your device
                       </p>
                     </div>
                   </div>
@@ -339,7 +339,7 @@ export default function SettingsPage() {
                         Email Notifications
                       </p>
                       <p className="text-[12px] text-[var(--text-muted)]">
-                        Receive email alerts
+                        Reports, receipts, and important account updates
                       </p>
                     </div>
                   </div>
@@ -358,7 +358,7 @@ export default function SettingsPage() {
                         SMS Notifications
                       </p>
                       <p className="text-[12px] text-[var(--text-muted)]">
-                        Receive text message alerts
+                        Urgent alerts via text message
                       </p>
                     </div>
                   </div>

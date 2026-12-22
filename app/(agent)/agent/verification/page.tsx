@@ -54,42 +54,42 @@ const INITIAL_VERIFICATION_ITEMS: VerificationItem[] = [
     id: "nin-slip",
     docType: "GOVERNMENT_ID",
     title: "NIN Verification",
-    subtitle: "Awaiting submission",
+    subtitle: "Not submitted yet",
     status: "awaiting",
   },
   {
     id: "passport-photo",
     docType: "PASSPORT_PHOTO",
     title: "Passport photograph",
-    subtitle: "Awaiting submission",
+    subtitle: "Not submitted yet",
     status: "awaiting",
   },
   {
     id: "proof-of-address",
     docType: "PROOF_OF_ADDRESS",
     title: "Proof of address",
-    subtitle: "Awaiting submission",
+    subtitle: "Not submitted yet",
     status: "awaiting",
   },
   {
     id: "guarantor-form",
     docType: "GUARANTOR_FORM",
     title: "Guarantor form",
-    subtitle: "Awaiting submission",
+    subtitle: "Not submitted yet",
     status: "awaiting",
   },
   {
     id: "investigation-cert",
     docType: "INVESTIGATION_CERTIFICATE",
     title: "Investigation certificate",
-    subtitle: "Awaiting submission",
+    subtitle: "Not submitted yet",
     status: "awaiting",
   },
   {
     id: "background-check",
     docType: "BACKGROUND_CHECK",
     title: "Background check",
-    subtitle: "Awaiting submission",
+    subtitle: "Not submitted yet",
     status: "awaiting",
   },
 ];
@@ -272,13 +272,13 @@ export default function AgentVerificationPage() {
           if (item.id === "nin-slip") {
             docEntry = docs.government_id;
             if (steps.step2IdentityNIN?.completed) {
-              return { ...item, status: "verified", subtitle: "Verified via NIMC" };
+              return { ...item, status: "verified", subtitle: "Verified" };
             }
             if (!docEntry && existingNin) {
               return {
                 ...item,
                 status: "awaiting",
-                subtitle: `NIN ${existingNin} saved · Upload slip to complete`,
+                subtitle: `NIN ${existingNin} saved · Upload your slip to finish`,
               };
             }
           } else if (item.id === "passport-photo") {
@@ -331,7 +331,7 @@ export default function AgentVerificationPage() {
             return {
               ...item,
               status: "reviewing",
-              subtitle: `Submitted ${dateLabel} · Pending Admin review`,
+              subtitle: `Submitted ${dateLabel} · Under review`,
               rejectionReason: null,
             };
           }
@@ -625,7 +625,7 @@ export default function AgentVerificationPage() {
 
   const handleDownloadBlankForm = () => {
     const element = document.createElement("a");
-    const content = `OVERSITE FIELD OPERATIVE GUARANTOR VERIFICATION FORM\n\nGuarantor Name: ___________________________\nGuarantor Phone: +234 _____________________\nGuarantor Occupation: _____________________\nGuarantor Address: ________________________\nRelationship to Agent: _____________________\n\nDeclaration: I confirm the applicant is known to me and of good character.\nSignature & Date: _________________________`;
+    const content = `OVERSITE GUARANTOR VERIFICATION FORM\n\nGuarantor Name: ___________________________\nGuarantor Phone: +234 _____________________\nGuarantor Occupation: _____________________\nGuarantor Address: ________________________\nRelationship to Applicant: _________________\n\nDeclaration: I confirm the applicant is known to me and of good character.\nSignature & Date: _________________________`;
     const file = new Blob([content], { type: "text/plain" });
     element.href = URL.createObjectURL(file);
     element.download = "Oversite_Guarantor_Form.txt";
@@ -696,7 +696,7 @@ export default function AgentVerificationPage() {
       }
     } else if (activeItem.id === "background-check") {
       if (!backgroundConsent) {
-        setFormError("You must permit OverSite to conduct background checks to continue.");
+        setFormError("Check the box above to give consent before submitting.");
         return;
       }
     }
@@ -970,7 +970,7 @@ export default function AgentVerificationPage() {
                   {fileName}
                 </p>
                 <p className="text-[10.5px] text-[var(--primary)] font-medium">
-                  {file ? formatFileSize(file.size) : "Saved in your accreditation file"}
+                  {file ? formatFileSize(file.size) : "Uploaded"}
                 </p>
               </div>
 
@@ -1076,7 +1076,7 @@ export default function AgentVerificationPage() {
             </div>
 
             <div className="space-y-2.5 pt-2">
-              <h3 className="text-xs font-bold text-[var(--text-heading)]">We accept any of these document</h3>
+              <h3 className="text-xs font-bold text-[var(--text-heading)]">Accepted documents (dated within the last 3 months)</h3>
               <div className="space-y-2 text-xs text-[var(--text-heading)]">
                 <div className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-[var(--text-heading)] shrink-0 stroke-[2.5]" />
@@ -1092,12 +1092,9 @@ export default function AgentVerificationPage() {
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-[var(--text-heading)] shrink-0 stroke-[2.5]" />
-                  <span>Tenancy agreement signed with your name on it</span>
+                  <span>Signed tenancy agreement in your name</span>
                 </div>
               </div>
-              <p className="text-[11px] text-[var(--text-muted)] pt-1">
-                Note: Document must be dated within the last 3 months.
-              </p>
             </div>
 
             {/* Front & Optional Back Upload + Proper Document Preview */}
@@ -1150,19 +1147,19 @@ export default function AgentVerificationPage() {
 
           <form onSubmit={handleSubmitFlow} className="space-y-6">
             <div className="space-y-2.5">
-              <h3 className="text-xs font-bold text-[var(--text-heading)]">What we check</h3>
+              <h3 className="text-xs font-bold text-[var(--text-heading)]">What we verify</h3>
               <div className="space-y-2 text-xs text-[var(--text-heading)]">
                 <div className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-[var(--text-heading)] shrink-0 stroke-[2.5]" />
-                  <span>Criminal record with the Nigeria Police Force</span>
+                  <span>Criminal record check (Nigeria Police Force)</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-[var(--text-heading)] shrink-0 stroke-[2.5]" />
-                  <span>That your NIN and address is genuine</span>
+                  <span>Your NIN and residential address</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-[var(--text-heading)] shrink-0 stroke-[2.5]" />
-                  <span>Socials</span>
+                  <span>Public profile check</span>
                 </div>
               </div>
             </div>
@@ -1179,7 +1176,7 @@ export default function AgentVerificationPage() {
                 {backgroundConsent && <Check className="w-3.5 h-3.5 stroke-[3]" />}
               </div>
               <p className="text-xs font-semibold text-[var(--text-heading)] leading-relaxed">
-                I permit OverSite to run the checks described above, and confirm the information I&apos;ve given is true.
+                I authorize Oversite to run these checks and confirm my details are accurate.
               </p>
             </div>
 
@@ -1333,7 +1330,7 @@ export default function AgentVerificationPage() {
             </div>
 
             <div className="space-y-2.5 pt-1">
-              <h3 className="text-xs font-bold text-[var(--text-heading)]">For the passport to be accepted</h3>
+              <h3 className="text-xs font-bold text-[var(--text-heading)]">Photo guidelines</h3>
               <div className="space-y-2 text-xs text-[var(--text-heading)]">
                 <div className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-[var(--text-heading)] shrink-0 stroke-[2.5]" />
@@ -1446,14 +1443,14 @@ export default function AgentVerificationPage() {
             <div>
               <h1 className="text-base font-bold text-[var(--text-heading)]">{cred.title}</h1>
               <p className="text-[11px] text-[var(--text-muted)]">
-                Required for {agentTypeOpt.label} — Submit professional license OR B.Sc / HND / Equivalent
+                Upload your professional license or degree certificate (B.Sc, HND, or equivalent)
               </p>
             </div>
           </div>
 
           {activeItem.rejectionReason && (
             <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-600 dark:text-red-400">
-              <strong className="font-bold">Admin Review Note:</strong> {activeItem.rejectionReason}
+              <strong className="font-bold">Review feedback:</strong> {activeItem.rejectionReason}
             </div>
           )}
 
@@ -1476,8 +1473,8 @@ export default function AgentVerificationPage() {
                   label: q.label,
                   description:
                     q.value === "BSC_HND_EQUIVALENT"
-                      ? "For recent graduates or operatives verifying with an academic degree (B.Sc, HND, B.Eng, LL.B, ND)"
-                      : `Role-specific professional accreditation for ${agentTypeOpt.label}`,
+                      ? "Verify with an academic degree (B.Sc, HND, B.Eng, LL.B, or ND)"
+                      : "Verify with your professional license or registration",
                 }))}
               />
             </div>
@@ -1656,7 +1653,7 @@ export default function AgentVerificationPage() {
             </div>
 
             <div className="space-y-2.5 pt-2">
-              <h3 className="text-xs font-bold text-[var(--text-heading)]">Upload Certificate</h3>
+              <h3 className="text-xs font-bold text-[var(--text-heading)]">Guarantor requirements</h3>
               <div className="space-y-2 text-xs text-[var(--text-heading)]">
                 <div className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-[var(--text-heading)] shrink-0 stroke-[2.5]" />
@@ -1668,7 +1665,7 @@ export default function AgentVerificationPage() {
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-[var(--text-heading)] shrink-0 stroke-[2.5]" />
-                  <span>Reachable on the phone number they give</span>
+                  <span>Reachable on the phone number provided</span>
                 </div>
               </div>
             </div>
@@ -1745,12 +1742,12 @@ export default function AgentVerificationPage() {
 
           <p className="text-xs text-[var(--text-muted)] leading-relaxed pt-0.5">
             {verifiedCount === totalCount
-              ? "All six verification items are approved. You are cleared for task offers."
-              : `${submittedOrVerifiedCount}/${totalCount} submitted · Complete and get all six items approved to receive task offers.`}
+              ? "All 6 steps are approved. You now get priority access to tasks."
+              : `${submittedOrVerifiedCount} of ${totalCount} submitted. Complete all 6 verification steps to get priority access to higher-paying tasks.`}
           </p>
         </div>
 
-        {/* Admin Review Feedback / Note Banner */}
+        {/* Review Feedback Banner */}
         {kycReviewNote && (
           <div
             className={`rounded-xl p-4 border text-xs space-y-1 ${
@@ -1763,7 +1760,7 @@ export default function AgentVerificationPage() {
           >
             <div className="font-bold flex items-center gap-1.5">
               <Shield className="w-4 h-4 shrink-0" />
-              <span>Central Operations KYC Review Note</span>
+              <span>Verification Feedback</span>
             </div>
             <p className="leading-relaxed">{kycReviewNote}</p>
           </div>

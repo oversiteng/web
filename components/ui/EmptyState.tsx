@@ -81,9 +81,9 @@ export function EmptyState({
   // Preset defaults
   const presetConfigs: Record<EmptyStatePreset, PresetConfig> = {
     tasks: {
-      title: "No active tasks right now",
+      title: "No tasks yet",
       description:
-        "Your oversight queue is clear. Request a field inspection, due diligence check, or document retrieval to receive real-time verified reports.",
+        "Request an inspection, title check, legal review, or errand to get started.",
       icon: <ClipboardList className="w-8 h-8 text-[var(--primary)] stroke-[1.8]" />,
       action: {
         label: "Request a Service",
@@ -98,12 +98,12 @@ export function EmptyState({
       ],
     },
     properties: {
-      title: "Your portfolio is awaiting its first plot",
+      title: "No properties added yet",
       description:
-        "Register your land, residential build, or commercial property to unlock satellite GPS mapping, boundary protection, and accredited field oversight.",
+        "Add your land or building to track site visits, documents, and local updates in one place.",
       icon: <MapPin className="w-8 h-8 text-emerald-500 stroke-[1.8]" />,
       action: {
-        label: "Register Property Plot",
+        label: "Add a Property",
         href: "/properties/new",
         icon: Plus,
       },
@@ -114,12 +114,12 @@ export function EmptyState({
       ],
     },
     vault: {
-      title: "Document vault is all clear",
+      title: "No documents yet",
       description:
-        "Verified land titles, survey plans, and CAC certifications generated from your completed tasks are automatically encrypted and archived here.",
+        "Reports, certificates, and documents from your completed tasks will appear here.",
       icon: <FolderLock className="w-8 h-8 text-sky-500 stroke-[1.8]" />,
       action: {
-        label: "Process New Document",
+        label: "Request a Service",
         href: "/dashboard",
         icon: Plus,
       },
@@ -129,12 +129,12 @@ export function EmptyState({
       ],
     },
     documents: {
-      title: "Document vault is all clear",
+      title: "No documents yet",
       description:
-        "Verified land titles, survey plans, and CAC certifications generated from your completed tasks are automatically encrypted and archived here.",
+        "Reports, certificates, and documents from your completed tasks will appear here.",
       icon: <FolderLock className="w-8 h-8 text-sky-500 stroke-[1.8]" />,
       action: {
-        label: "Process New Document",
+        label: "Request a Service",
         href: "/dashboard",
         icon: Plus,
       },
@@ -144,23 +144,23 @@ export function EmptyState({
       ],
     },
     messages: {
-      title: "No active conversations",
+      title: "No messages yet",
       description:
-        "Direct communication channels with your assigned on-site field agents and legal advisors will open here once an assignment is underway.",
+        "Chats with your assigned agent open automatically once work begins on a task.",
       icon: <MessageSquare className="w-8 h-8 text-amber-500 stroke-[1.8]" />,
       action: {
-        label: "View Tasks to Chat",
+        label: "View Tasks",
         href: "/dashboard/tasks",
         icon: ArrowRight,
       },
     },
     chat: {
-      title: "No active conversations",
+      title: "No messages yet",
       description:
-        "Direct communication channels with your assigned on-site field agents and legal advisors will open here once an assignment is underway.",
+        "Chats with your assigned agent open automatically once work begins on a task.",
       icon: <MessageSquare className="w-8 h-8 text-amber-500 stroke-[1.8]" />,
       action: {
-        label: "View Tasks to Chat",
+        label: "View Tasks",
         href: "/dashboard/tasks",
         icon: ArrowRight,
       },
@@ -168,7 +168,7 @@ export function EmptyState({
     notifications: {
       title: "You're all caught up",
       description:
-        "Your notifications are empty.",
+        "No new notifications right now.",
       icon: <Sparkles className="w-8 h-8 text-[var(--primary)] stroke-[1.8]" />,
       action: {
         label: "Back to Dashboard",
@@ -178,7 +178,7 @@ export function EmptyState({
     search: {
       title: query ? `No results for "${query}"` : "No matches found",
       description:
-        "We couldn't find any records matching your search. Try checking for typos or searching for a broader keyword.",
+        "Try a different keyword or check your spelling.",
       icon: <SearchX className="w-8 h-8 text-slate-400 stroke-[1.8]" />,
       action: {
         label: "Clear Search",
@@ -186,9 +186,9 @@ export function EmptyState({
       },
     },
     filter: {
-      title: "No results for this filter",
+      title: "No matching results",
       description:
-        "There are no items matching your selected criteria. Try adjusting or clearing your filters to see more results.",
+        "Try changing or clearing your filters.",
       icon: <FilterX className="w-8 h-8 text-slate-400 stroke-[1.8]" />,
       action: {
         label: "Reset All Filters",
@@ -196,9 +196,9 @@ export function EmptyState({
       },
     },
     billing: {
-      title: "No payment history yet",
+      title: "No payments yet",
       description:
-        "Invoices, receipts, and statement summaries for completed field assignments will appear here automatically.",
+        "Your receipts and credit purchases will appear here.",
       icon: <CreditCard className="w-8 h-8 text-slate-400 stroke-[1.8]" />,
       action: {
         label: "Browse Services",
@@ -207,8 +207,8 @@ export function EmptyState({
       },
     },
     payouts: {
-      title: "No payout history yet",
-      description: "Completed task earnings and bank disbursements will be recorded here automatically.",
+      title: "No payouts yet",
+      description: "Your task earnings and bank withdrawals will appear here.",
       icon: <CreditCard className="w-8 h-8 text-[var(--primary)] stroke-[1.8]" />,
       action: {
         label: "View Available Tasks",
@@ -217,8 +217,8 @@ export function EmptyState({
       },
     },
     custom: {
-      title: title || "No data available",
-      description: description || "There are no records to display at this moment.",
+      title: title || "Nothing here yet",
+      description: description || "No items to show right now.",
       icon: icon || <ClipboardList className="w-8 h-8 text-[var(--text-muted)] stroke-[1.8]" />,
       action,
       suggestions,
@@ -351,7 +351,7 @@ export function EmptyState({
         {finalSuggestions && finalSuggestions.length > 0 && (
           <div className="pt-3 border-t border-[var(--border-color)]/60">
             <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-2">
-              Popular services & shortcuts
+              Popular services
             </p>
             <div className="flex flex-wrap items-center justify-center gap-1.5">
               {finalSuggestions.map((sug, idx) =>

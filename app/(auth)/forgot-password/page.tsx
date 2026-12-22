@@ -133,7 +133,7 @@ export default function ForgotPasswordPage() {
             Forgot Password?
           </h1>
           <p className="text-[13px] font-medium text-[var(--text-muted)] leading-relaxed mb-6">
-            Enter your registered email address to receive a 6-digit password reset code.
+            Enter your email address and we&apos;ll send you a 6-digit reset code.
           </p>
 
           {error && (
@@ -152,7 +152,7 @@ export default function ForgotPasswordPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email address"
+                  placeholder="you@example.com"
                   className="w-full py-2.5 px-3.5 bg-transparent text-[var(--text-heading)] placeholder:text-[#a0aab4] focus:outline-none text-xs font-medium"
                   required
                 />
@@ -207,7 +207,7 @@ export default function ForgotPasswordPage() {
             Verify Reset Code
           </h1>
           <p className="text-[13px] font-medium text-[var(--text-muted)] leading-relaxed mb-6">
-            Enter the 6-digit verification code sent to{" "}
+            Enter the 6-digit code we sent to{" "}
             <strong className="text-[var(--text-heading)]">{email}</strong>.
           </p>
 

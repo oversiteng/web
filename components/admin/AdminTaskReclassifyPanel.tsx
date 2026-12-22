@@ -234,7 +234,7 @@ export function AdminTaskReclassifyPanel({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
-              Service Module
+              Service
             </label>
             <select
               value={selectedModule}
@@ -254,7 +254,7 @@ export function AdminTaskReclassifyPanel({
 
           <div>
             <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
-              Client Credits
+              Customer Credits
             </label>
             <input
               type="number"
@@ -266,10 +266,10 @@ export function AdminTaskReclassifyPanel({
           </div>
         </div>
 
-        {/* Row 2: Note to Client */}
+        {/* Row 2: Note to Customer */}
         <div>
           <label className="block text-[10px] font-semibold uppercase text-[var(--text-muted)] mb-1">
-            Note to Client
+            Note to Customer
           </label>
           <textarea
             rows={2}
@@ -325,7 +325,7 @@ export function AdminTaskReclassifyPanel({
                 Value: ₦{impliedNgn.toLocaleString()}
               </p>
               <p className="font-bold text-[var(--text-heading)]">
-                Agent Pay: ₦{effectiveAgentPay.toLocaleString()} ({agentPayPct}%)
+                Agent Payout: ₦{effectiveAgentPay.toLocaleString()} ({agentPayPct}%)
               </p>
               <p
                 className={`text-[10.5px] font-bold ${
@@ -357,7 +357,7 @@ export function AdminTaskReclassifyPanel({
               onChange={(e) => setRequireClientApproval(e.target.checked)}
               className="accent-[var(--primary)]"
             />
-            <span>Send to client for approval</span>
+            <span>Ask customer to approve changes</span>
           </label>
 
           <button
@@ -370,7 +370,7 @@ export function AdminTaskReclassifyPanel({
             ) : (
               <Send className="w-3.5 h-3.5" />
             )}
-            <span>{requireClientApproval ? "Save & Send to Client" : "Save Changes"}</span>
+            <span>{requireClientApproval ? "Save & Send to Customer" : "Save Changes"}</span>
           </button>
         </div>
 

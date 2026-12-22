@@ -162,7 +162,7 @@ export default function PropertyDetailPage() {
           Property Not Found
         </h2>
         <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
-          {errorMsg || "We could not find the requested property asset."}
+          {errorMsg || "We couldn't find this property in your account."}
         </p>
         <Link
           href="/properties"
@@ -285,16 +285,16 @@ export default function PropertyDetailPage() {
           <Clock className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
           <div className="space-y-0.5">
             <p className="font-bold text-[var(--text-heading)]">
-              Pending Central Operations Verification
+              Verification in Progress
             </p>
             <p className="text-[var(--text-muted)] leading-relaxed">
-              Your property submission is currently being verified by Oversite Operations. Once approved, your Personal Property Manager will activate baseline monitoring on your{" "}
+              Our team is reviewing your property details. Once verified, your property manager will begin monitoring on your{" "}
               <span className="font-semibold text-[var(--text-heading)]">
                 {(property.scheduleConfig?.cadence || "SEMI_ANNUALLY")
                   .replace(/_/g, " ")
                   .toLowerCase()}
               </span>{" "}
-              cadence.
+              schedule.
             </p>
           </div>
         </div>
@@ -309,8 +309,8 @@ export default function PropertyDetailPage() {
               </p>
               <p className="text-[11px] text-[var(--text-muted)] truncate">
                 {property.assignedManager
-                  ? `Personal Property Manager: ${property.assignedManager.name || property.assignedManager.email}`
-                  : "Managed by Oversite Property Desk"}
+                  ? `Your Property Manager: ${property.assignedManager.name || property.assignedManager.email}`
+                  : "Managed by your Oversite property team"}
               </p>
             </div>
           </div>
@@ -343,7 +343,7 @@ export default function PropertyDetailPage() {
             const label = isOther
               ? "Encroachment Watch"
               : isVerifiedOwner
-                ? "Verified Owner"
+                ? "Ownership Verified"
                 : isRejected
                   ? "Verification Rejected"
                   : property.proofOfOwnershipUrl
@@ -375,7 +375,7 @@ export default function PropertyDetailPage() {
           ) : (
             <>
               <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span>Awaiting Baseline Field Verification</span>
+              <span>Awaiting First Site Visit</span>
             </>
           )}
         </div>
@@ -474,7 +474,7 @@ export default function PropertyDetailPage() {
               Awaiting First Site Inspection
             </p>
             <p className="text-[12.5px] text-[var(--text-muted)] leading-relaxed max-w-md mx-auto">
-              Once an accredited field operative completes your baseline site inspection and QA approves the report, your geo-tagged summary, occupancy, and fence status will appear here.
+              Once a field agent completes your first site visit and our team reviews the report, your geo-tagged photos, occupancy details, and fence status will appear here.
             </p>
           </div>
         )}
@@ -529,7 +529,7 @@ export default function PropertyDetailPage() {
                   className="w-full flex items-center justify-between text-[11.5px] font-bold text-[#22b14c] cursor-pointer"
                 >
                   <span>
-                    Previous Community Intel ({wordOnStreetList.length - 1})
+                    Previous Local Updates ({wordOnStreetList.length - 1})
                   </span>
                   {streetHistoryExpanded ? (
                     <ChevronUp className="w-3.5 h-3.5" />
@@ -564,10 +564,10 @@ export default function PropertyDetailPage() {
         ) : (
           <div className="rounded-[24px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs space-y-1.5 text-center">
             <p className="text-[13.5px] font-bold text-[var(--text-heading)]">
-              No Community Intel Logged Yet
+              No Local Updates Yet
             </p>
             <p className="text-[12.5px] text-[var(--text-muted)] leading-relaxed max-w-md mx-auto">
-              Neighbor, caretaker, and street-level inquiries gathered during field oversight will appear here once verified.
+              Feedback from neighbors, caretakers, and nearby residents gathered during site visits will appear here.
             </p>
           </div>
         )}
@@ -656,7 +656,7 @@ export default function PropertyDetailPage() {
               Awaiting Expert Review Report
             </p>
             <p className="text-[12.5px] text-[var(--text-muted)] leading-relaxed max-w-md mx-auto">
-              Technical and legal review recommendations will be published here once your baseline field inspection is compiled.
+              Technical and legal recommendations for your property will appear here after your first site inspection.
             </p>
           </div>
         )}
@@ -706,7 +706,7 @@ export default function PropertyDetailPage() {
             <div className="mt-5 space-y-0 animate-in fade-in duration-150">
               {policyUpdates.length === 0 ? (
                 <p className="text-[12.5px] text-[var(--text-muted)] text-center py-2">
-                  No statutory policy updates logged for this property yet.
+                  No state or local policy updates affect this property yet.
                 </p>
               ) : (
                 policyUpdates.map((item, idx) => {
@@ -790,7 +790,7 @@ export default function PropertyDetailPage() {
             <div className="mt-5 divide-y divide-[var(--border-color)]/60 animate-in fade-in duration-150">
               {landmarks.length === 0 ? (
                 <p className="text-[12.5px] text-[var(--text-muted)] text-center py-2">
-                  No vicinity landmarks logged yet.
+                  No nearby landmarks recorded yet.
                 </p>
               ) : (
                 landmarks.map((lm, idx) => (
@@ -872,8 +872,8 @@ export default function PropertyDetailPage() {
           </div>
 
           <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
-            Perform certified title search, surveyor general chart check &amp;
-            digital registry scan from Lands Bureau.
+            Run a certified title search, Surveyor-General charting check, and
+            Lands Bureau registry verification for this property.
           </p>
         </div>
 
@@ -973,7 +973,7 @@ export default function PropertyDetailPage() {
                 <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-start gap-2 text-xs text-amber-700 dark:text-amber-300">
                   <Lock className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
-                    Physical site address and ownership classification are locked once verification or field tasks have commenced. You can still update your property nickname and landmark instructions.
+                    Your property address and ownership type can&apos;t be changed after verification or site visits begin. You can still update your property nickname and access notes.
                   </span>
                 </div>
               )}
@@ -1080,7 +1080,7 @@ export default function PropertyDetailPage() {
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               Are you sure you want to remove{" "}
               <strong className="text-[var(--text-heading)]">{property.title}</strong>?
-              Note: Properties removed after listing still count toward your 30-day subscription quota cycle to prevent slot rotation abuse, and properties with active in-field tasks cannot be deleted until completion.
+              Removed properties still count toward your current 30-day plan limit, and you can&apos;t remove a property while a site task is in progress.
             </p>
 
             {deleteError && (

@@ -35,7 +35,7 @@ export default function AboutPage() {
         {/* ── Task Description matching Screenshot 3 ── */}
         <div className="px-4 text-center max-w-lg mx-auto">
           <p className="text-[14px] sm:text-[15px] text-zinc-600 dark:text-zinc-300 leading-relaxed font-medium">
-            Oversite is your trusted platform for construction and real estate project monitoring. We provide reliable milestone inspections, professional legal advisory, and secure service payments to give you complete peace of mind on every project.
+            Oversite helps you verify and monitor your properties and construction projects from anywhere—with geo-tagged site inspections, title due diligence, legal support, and on-demand errands.
           </p>
         </div>
       </div>

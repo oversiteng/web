@@ -77,10 +77,10 @@ export default function ErrandCheckoutPage() {
           <>
             <AlertCircle className="w-10 h-10 text-red-500" />
             <p className="text-[15px] font-semibold text-[var(--text-heading)]">
-              Checkout session expired
+              Your draft expired
             </p>
             <p className="text-[13px] text-[var(--text-muted)]">
-              Please go back and fill in the errand details again.
+              Please go back and enter your errand details again.
             </p>
             <button
               type="button"
@@ -116,14 +116,14 @@ export default function ErrandCheckoutPage() {
   } = data;
 
   const evidenceLabel = needsPhotos
-    ? "Geo-tagged photo & video verification"
-    : "No evidence required";
+    ? "Geo-tagged photos & video"
+    : "Not requested";
 
-  const receiptLabel = collectReceipt ? "Required" : "Not required";
+  const receiptLabel = collectReceipt ? "Yes, collect receipt/quote" : "Not needed";
 
   const slaLabel = isExpress
-    ? `Express SLA (under 2 hours) +₦${expressFee.toLocaleString()}`
-    : "Standard SLA (2–4 hours)";
+    ? `Express (within 2 hours) +₦${expressFee.toLocaleString()}`
+    : "Standard (2–4 hours)";
 
   const locationLabel =
     deliveryAddress
@@ -211,10 +211,10 @@ export default function ErrandCheckoutPage() {
             <CheckCircle2 className="w-9 h-9 text-[var(--primary)]" />
           </div>
           <h2 className="text-[20px] font-bold text-[var(--text-heading)]">
-            Order Submitted
+            Errand Request Sent
           </h2>
           <p className="text-[13px] text-[var(--text-muted)] mt-3 leading-relaxed">
-            Your task has been queued for operative assignment. You will be notified once an agent is matched.
+            We&apos;re matching your request with a nearby field agent. We&apos;ll notify you as soon as your agent is assigned.
           </p>
           <div className="mt-6 space-y-2">
             <button
@@ -226,7 +226,7 @@ export default function ErrandCheckoutPage() {
               }}
               className="w-full py-3 rounded-full bg-[var(--primary)] hover:bg-[#23993e] text-white font-bold text-[14px] flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer active:scale-95"
             >
-              <span>Go to Tasks</span>
+              <span>View Your Tasks</span>
               <ChevronRight className="w-4 h-4" />
             </button>
             <button
@@ -260,20 +260,20 @@ export default function ErrandCheckoutPage() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h1 className="text-[17px] sm:text-[19px] font-bold text-[var(--text-heading)] tracking-tight">
-            Order review
+            Review your request
           </h1>
         </div>
 
         {/* ── Order Summary Table ── */}
         <div className="rounded-2xl bg-[#F4F6F4] dark:bg-[var(--bg-card)] border border-[var(--border-color)]/60 px-4 py-1 mb-4 shadow-xs">
-          <ReviewRow label="Task" value={errandTitle} />
-          <ReviewRow label="Property" value={propertyLabel} />
-          <ReviewRow label="Details" value={data.description ? "yes" : "—"} />
+          <ReviewRow label="Errand" value={errandTitle} />
+          <ReviewRow label="Linked property" value={propertyLabel} />
+          <ReviewRow label="Instructions" value={data.description || "—"} />
           <ReviewRow label="Location" value={locationLabel} />
-          <ReviewRow label="Delivery window" value={timeWindow} />
-          <ReviewRow label="Urgent SLA" value={slaLabel} />
-          <ReviewRow label="Evidence" value={evidenceLabel} />
-          <ReviewRow label="Receipt" value={receiptLabel} />
+          <ReviewRow label="Preferred time" value={timeWindow} />
+          <ReviewRow label="Speed" value={slaLabel} />
+          <ReviewRow label="Photo/video proof" value={evidenceLabel} />
+          <ReviewRow label="Receipt / quote" value={receiptLabel} />
         </div>
 
         {/* ── Credit Cost Summary ── */}
@@ -301,10 +301,9 @@ export default function ErrandCheckoutPage() {
           </div>
         )}
 
-        {/* ── Draft notice ── */}
+        {/* ── Credit reservation notice ── */}
         <p className="mt-4 text-[11.5px] text-[var(--text-muted)] text-center px-2 leading-relaxed">
-          Your task will only be submitted once payment is completed successfully.
-          Incomplete payments are saved as drafts.
+          Credits are reserved when you confirm below and only deducted once your errand is completed.
         </p>
       </div>
 

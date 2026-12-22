@@ -324,7 +324,7 @@ export default function LawEnforcementPage() {
               </div>
 
               <p className="text-[13px] text-zinc-300 leading-relaxed mb-4">
-                Your personal safety is the priority. Please do not proceed with this intake form right now. Immediately dial the emergency line for your region:
+                Your safety comes first. Do not fill out this form right now—call the emergency number for your location immediately:
               </p>
 
               <div className="space-y-2.5">
@@ -404,16 +404,16 @@ export default function LawEnforcementPage() {
           ) : (
             <>
 
-          {/* ── Section 1: Requester Identity & Verification ── */}
+          {/* ── Section 1: Your Details & ID ── */}
           <div className="space-y-4 mb-7">
             <h2 className="text-[15px] sm:text-[16px] font-bold text-[var(--text-heading)]">
-              1. Requester Identity &amp; Verification
+              1. Your Details &amp; ID
             </h2>
 
             {/* Full legal name */}
             <div>
               <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
-                Full legal name*
+                Your full legal name*
               </label>
               <input
                 type="text"
@@ -427,7 +427,7 @@ export default function LawEnforcementPage() {
             {/* Relationship to incident */}
             <div>
               <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
-                Relationship to incident*
+                Your connection to this incident*
               </label>
               <button
                 type="button"
@@ -444,10 +444,11 @@ export default function LawEnforcementPage() {
             {/* Identity verification upload */}
             <div>
               <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-0.5">
-                Identity verification <span className="text-[12px] font-normal text-[var(--text-muted)]">(Optional at intake)</span>
+                Your ID document <span className="text-[12px] font-normal text-[var(--text-muted)]">(optional)</span>
               </label>
               <p className="text-[12px] text-[var(--text-muted)] mb-2.5">
-                Government ID upload (NIN Slip, Passport, or Driver&apos;s License) </p>
+                Upload your NIN slip, international passport, or driver&apos;s license
+              </p>
 
               <input
                 ref={fileInputRef}
@@ -499,10 +500,10 @@ export default function LawEnforcementPage() {
             </div>
           </div>
 
-          {/* ── Section 2: Report the Incident ── */}
+          {/* ── Section 2: What Happened ── */}
           <div className="space-y-4 mb-7">
             <h2 className="text-[15px] sm:text-[16px] font-bold text-[var(--text-heading)]">
-              2. Report the Incident
+              2. What Happened
             </h2>
 
             {/* Incident type */}
@@ -525,7 +526,7 @@ export default function LawEnforcementPage() {
             {/* Date and time first noticed */}
             <div>
               <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
-                Date and time first noticed*
+                When did you first notice it?*
               </label>
               <div
                 onClick={() => {
@@ -568,7 +569,7 @@ export default function LawEnforcementPage() {
                 {occurredSameTime && <Check className="w-3.5 h-3.5 stroke-[3]" />}
               </div>
               <span className="text-[13px] text-[var(--text-heading)] font-medium">
-                Incident occurred at the same time it was noticed
+                It happened at the same time I noticed it
               </span>
             </div>
 
@@ -576,7 +577,7 @@ export default function LawEnforcementPage() {
             {!occurredSameTime && (
               <div className="space-y-2 pt-1 animate-in fade-in duration-150">
                 <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
-                  Date and time incident occurred
+                  When did the incident happen?
                 </label>
                 <div
                   onClick={() => {
@@ -615,7 +616,7 @@ export default function LawEnforcementPage() {
             {/* Is it ongoing? */}
             <div>
               <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
-                Is it ongoing?*
+                Is it still happening?*
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <button
@@ -628,7 +629,7 @@ export default function LawEnforcementPage() {
                   }`}
                 >
                   {isOngoing && <Check className="w-4 h-4 stroke-[2.5]" />}
-                  <span>Ongoing</span>
+                  <span>Yes, still happening</span>
                 </button>
 
                 <button
@@ -641,7 +642,7 @@ export default function LawEnforcementPage() {
                   }`}
                 >
                   {!isOngoing && <Check className="w-4 h-4 stroke-[2.5]" />}
-                  <span>Concluded / Stopped</span>
+                  <span>No, it has stopped</span>
                 </button>
               </div>
             </div>
@@ -649,13 +650,13 @@ export default function LawEnforcementPage() {
             {/* Description of what happened */}
             <div>
               <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
-                Description of what happened* (Chronological details)
+                Describe what happened*
               </label>
               <textarea
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe events in order: who was contacted, amounts involved, accounts impacted, threats made..."
+                placeholder="Explain what happened in order—include key dates, people involved, property or money affected, and any threats made..."
                 className="w-full bg-[var(--bg-card)] rounded-[18px] p-4 text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] border border-[var(--border-color)] focus:border-[var(--primary)] focus:outline-none transition-all shadow-xs resize-none min-h-[110px]"
               />
             </div>
@@ -669,7 +670,7 @@ export default function LawEnforcementPage() {
               >
                 <div className="flex items-center gap-2 text-[14px] font-medium text-[var(--text-heading)]">
                   <User className="w-4 h-4 text-[var(--text-muted)]" />
-                  <span>Suspect Information (Optional)</span>
+                  <span>Person or group involved (optional)</span>
                 </div>
                 <ChevronDown
                   className={`w-4 h-4 text-[var(--text-muted)] transition-transform duration-200 ${
@@ -699,13 +700,13 @@ export default function LawEnforcementPage() {
             </div>
           </div>
 
-          {/* ── Section 3: Existing Reports ── */}
+          {/* ── Section 3: Previous Police or Agency Reports ── */}
           <div className="space-y-3 mb-7">
             <h2 className="text-[15px] sm:text-[16px] font-bold text-[var(--text-heading)]">
-              3. Existing Reports
+              3. Previous Police or Agency Reports
             </h2>
             <label className="block text-[13.5px] font-semibold text-[var(--text-heading)]">
-              Have you already reported to any authority?*
+              Have you already reported this to the police or another agency?*
             </label>
             <div className="grid grid-cols-2 gap-3">
               <button
@@ -740,20 +741,20 @@ export default function LawEnforcementPage() {
                 type="text"
                 value={existingReportRef}
                 onChange={(e) => setExistingReportRef(e.target.value)}
-                placeholder="Agency / Station name and CR / Diary reference"
+                placeholder="Police station or agency name and case/diary reference number"
                 className="w-full bg-[var(--bg-card)] rounded-[18px] px-4 py-3 text-[13.5px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] border border-[var(--border-color)] focus:outline-none focus:border-[var(--primary)] mt-2"
               />
             )}
           </div>
 
-          {/* ── Section 4: Liaison Request ── */}
+          {/* ── Section 4: How We Should Help ── */}
           <div className="space-y-4 mb-6">
             <h2 className="text-[15px] sm:text-[16px] font-bold text-[var(--text-heading)]">
-              4. Liaison Request
+              4. How We Should Help
             </h2>
             <div>
               <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2.5">
-                What do you want us to do?* (Multi-select)
+                What do you need us to handle?* (Select all that apply)
               </label>
               <div className="flex flex-wrap gap-2.5">
                 {LIAISON_ACTIONS.map((action) => {
@@ -784,7 +785,7 @@ export default function LawEnforcementPage() {
                   Shield my identity
                 </h3>
                 <p className="text-[12px] text-[var(--text-muted)] mt-1 leading-relaxed">
-                  File through Oversite as the named party. The agency receives OverSite as the petitioning party. Your name stays confidential with us.
+                  We file the petition under Oversite&apos;s name so your identity stays confidential with us.
                 </p>
               </div>
               <button
@@ -807,10 +808,10 @@ export default function LawEnforcementPage() {
             <div className="rounded-[22px] bg-[var(--bg-card)] p-4 sm:p-5 border border-[var(--border-color)] shadow-xs flex items-center justify-between gap-4">
               <div className="flex-1 pr-1">
                 <h3 className="text-[14px] font-bold text-[var(--text-heading)]">
-                  Emergency engagement SLA
+                  Urgent 2-hour response
                 </h3>
                 <p className="text-[12px] text-[var(--text-muted)] mt-1">
-                  2-hour response SLA by on-call security liaison · +₦5,000
+                  Have an on-call liaison officer take your case within 2 hours · +₦5,000
                 </p>
               </div>
               <button
@@ -851,7 +852,7 @@ export default function LawEnforcementPage() {
             onClick={handleReview}
             className="w-full py-4 rounded-full bg-[#85e19e] hover:bg-[#74d38e] active:scale-[0.98] text-zinc-950 font-bold text-[16px] transition-all shadow-md cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Review Report
+            Review request
           </button>
         </div>
       )}
@@ -870,7 +871,7 @@ export default function LawEnforcementPage() {
           >
             <div className="w-12 h-1 bg-[var(--border-color)] rounded-full mx-auto mb-5 shrink-0" />
             <h3 className="text-[18px] font-bold text-[var(--text-heading)] text-center mb-6 shrink-0">
-              Relationship to Incident
+              Your Connection to This Incident
             </h3>
 
             <div className="divide-y divide-[var(--border-color)]">
