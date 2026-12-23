@@ -1,60 +1,60 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/middleware";
 import { ApiResponse } from "@/lib/types/api";
+import {
+  getOrCreateCreditWallet,
+  normalizeTierKey,
+} from "@/lib/services/creditLedgerService";
+import {
+  getPlatformPricingConfig,
+  computeDerivedPricing,
+} from "@/lib/services/pricingConfigService";
 
 export interface SubscriptionPlan {
   id: string;
+  tier: string;
   name: string;
   priceNgn: number;
-  billingCycle: "monthly" | "annually";
+  billingCycle: "yearly";
+  includedCredits: number;
   features: string[];
   isCurrentPlan: boolean;
 }
 
-export const GET = withAuth(async (req: NextRequest, { user }) => {
-  const plans: SubscriptionPlan[] = [
-    {
-      id: "plan-starter",
-      name: "Starter Oversight",
-      priceNgn: 0,
-      billingCycle: "monthly",
-      features: [
-        "Pay-as-you-go task requests",
-        "Standard diligence turnaround (72h)",
-        "Direct chat with admin dispatch",
-      ],
-      isCurrentPlan: true,
-    },
-    {
-      id: "plan-pro",
-      name: "Professional Portfolio",
-      priceNgn: 45000,
-      billingCycle: "monthly",
-      features: [
-        "Up to 5 properties monitored simultaneously",
-        "Priority 24h report turnaround",
-        "Dedicated accredited project supervisor",
-        "Automated monthly milestone audits",
-      ],
-      isCurrentPlan: false,
-    },
-    {
-      id: "plan-enterprise",
-      name: "Enterprise Developer",
-      priceNgn: 150000,
-      billingCycle: "monthly",
-      features: [
-        "Unlimited properties & site watches",
-        "Dedicated legal counsel retainer access",
-        "Drone mapping & 4K evidence vaulting",
-        "Direct API integration & multi-user team seats",
-      ],
-      isCurrentPlan: false,
-    },
-  ];
+export const GET = withAuth(async (_req: NextRequest, { user }) => {
+  try {
+    const [wallet, config] = await Promise.all([
+      getOrCreateCreditWallet(user.sub),
+      getPlatformPricingConfig(),
+    ]);
+    const derived = computeDerivedPricing(config);
+    const currentTier = normalizeTierKey(wallet.tier);
 
-  return NextResponse.json<ApiResponse<SubscriptionPlan[]>>({
-    success: true,
-    data: plans,
-  });
+    const plans: SubscriptionPlan[] = derived.tiers.map((t) => ({
+      id: `plan-${t.tier.toLowerCase()}`,
+      tier: t.tier,
+      name: `${t.label} Plan`,
+      priceNgn: t.yearlyPriceNgn,
+      billingCycle: "yearly",
+      includedCredits: t.includedCredits,
+      features: [
+        `${t.includedCredits} included annual credits`,
+        `Up to ${t.maxListedProperties} listed ${t.maxListedProperties === 1 ? "property" : "properties"}`,
+        `${t.topUpDiscountPct}% off Credit Pack top-ups`,
+        t.reportingSummary,
+        t.accountManagerLabel,
+      ],
+      isCurrentPlan: currentTier === t.tier,
+    }));
+
+    return NextResponse.json<ApiResponse<SubscriptionPlan[]>>({
+      success: true,
+      data: plans,
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { success: false, error: { code: "INTERNAL_ERROR", message: (error as Error).message } },
+      { status: 500 }
+    );
+  }
 });

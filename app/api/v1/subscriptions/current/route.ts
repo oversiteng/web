@@ -1,58 +1,65 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/middleware";
 import { ApiResponse } from "@/lib/types/api";
-import { getDbReady } from "@/lib/db/client";
-import { users } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import {
+  getOrCreateCreditWallet,
+  normalizeTierKey,
+} from "@/lib/services/creditLedgerService";
+import {
+  getPlatformPricingConfig,
+  computeDerivedPricing,
+} from "@/lib/services/pricingConfigService";
 
 export interface CurrentSubscriptionResponse {
   planId: string;
   name: string;
-  tier: "STARTER" | "PRO" | "ENTERPRISE";
+  tier: "FREE" | "BASIC" | "STANDARD" | "PREMIUM";
   priceNgn: number;
-  billingCycle: "monthly" | "annually";
+  billingCycle: "yearly";
   status: "ACTIVE" | "EXPIRED" | "CANCELLED";
+  includedCredits: number;
+  creditsRemaining: number;
+  topUpCreditsBalance: number;
   features: string[];
   startDate: string;
   renewalDate: string;
 }
 
-// GET /api/v1/subscriptions/current — Get current user subscription
-export const GET = withAuth(async (req: NextRequest, { user }) => {
+// GET /api/v1/subscriptions/current - Get current user's live yearly subscription
+export const GET = withAuth(async (_req: NextRequest, { user }) => {
   try {
-    const db = await getDbReady();
-    const foundUsers = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, user.sub))
-      .limit(1);
-
-    if (foundUsers.length === 0) {
-      return NextResponse.json(
-        { success: false, error: { code: "NOT_FOUND", message: "User not found" } },
-        { status: 404 }
-      );
-    }
-
-    const dbUser = foundUsers[0];
-    const joinedDate = dbUser.createdAt;
-    const oneMonthFromNow = new Date();
-    oneMonthFromNow.setMonth(oneMonthFromNow.getMonth() + 1);
+    const [wallet, config] = await Promise.all([
+      getOrCreateCreditWallet(user.sub),
+      getPlatformPricingConfig(),
+    ]);
+    const derived = computeDerivedPricing(config);
+    const tierKey = normalizeTierKey(wallet.tier);
+    const tierInfo = derived.tiers.find((t) => t.tier === tierKey);
 
     const subscription: CurrentSubscriptionResponse = {
-      planId: "plan-starter",
-      name: "Starter Oversight",
-      tier: "STARTER",
-      priceNgn: 5000,
-      billingCycle: "monthly",
-      status: "ACTIVE",
-      features: [
-        "Access to all 7 service oversite modules",
-        "Standard dispatch, 24-48 hours",
-        "Message your agent directly",
-      ],
-      startDate: joinedDate.toISOString(),
-      renewalDate: oneMonthFromNow.toISOString(),
+      planId: `plan-${tierKey.toLowerCase()}`,
+      name: tierInfo ? `${tierInfo.label} Plan` : `${tierKey} Plan`,
+      tier: tierKey,
+      priceNgn: tierInfo?.yearlyPriceNgn ?? 0,
+      billingCycle: "yearly",
+      status: (wallet.status as any) || "ACTIVE",
+      includedCredits: tierInfo?.includedCredits ?? wallet.monthlyCreditsAllowance ?? 0,
+      creditsRemaining: wallet.monthlyCreditsRemaining ?? 0,
+      topUpCreditsBalance: wallet.topUpCreditsBalance ?? 0,
+      features: tierInfo
+        ? [
+            `${tierInfo.includedCredits} included annual credits`,
+            `Up to ${tierInfo.maxListedProperties} listed ${tierInfo.maxListedProperties === 1 ? "property" : "properties"}`,
+            `${tierInfo.topUpDiscountPct}% off Credit Pack top-ups`,
+            tierInfo.accountManagerLabel,
+          ]
+        : ["Pay-as-you-go with Credit Packs"],
+      startDate: wallet.currentPeriodStart
+        ? new Date(wallet.currentPeriodStart).toISOString()
+        : new Date().toISOString(),
+      renewalDate: wallet.currentPeriodEnd
+        ? new Date(wallet.currentPeriodEnd).toISOString()
+        : new Date().toISOString(),
     };
 
     return NextResponse.json<ApiResponse<CurrentSubscriptionResponse>>({
@@ -67,4 +74,3 @@ export const GET = withAuth(async (req: NextRequest, { user }) => {
     );
   }
 });
-

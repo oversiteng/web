@@ -122,7 +122,7 @@ function HeroParallax({ theme }: { theme: "light" | "dark" }) {
 }
 
 /* ================================================================
-   DATA — Exact arrays from landing-Index.html
+   DATA - Exact arrays from landing-Index.html
    ================================================================ */
 
 const featuresData = [
@@ -161,23 +161,23 @@ const featuresData = [
 const plansData = [
   {
     name: "Basic",
-    price: "₦0",
-    period: "per month",
-    details: "1 Listing | Bi-Monthly Reports | 0 Vulnerability Tests",
+    price: "₦40K",
+    period: "per year",
+    details: "60 Annual Credits | 1 Listing | Top-Up Discounts",
     featured: false,
   },
   {
-    name: "Premium",
-    price: "₦25K",
-    period: "per month",
-    details: "5 Listings | Monthly Reports | 2 Vulnerability Tests",
+    name: "Standard",
+    price: "₦105K",
+    period: "per year",
+    details: "150 Annual Credits | 2 Listings | Priority Dispatch",
     featured: true,
   },
   {
-    name: "Standard",
-    price: "₦",
-    period: "per month",
-    details: "2 Listings | Monthly Reports | 0 Vulnerability Tests",
+    name: "Premium",
+    price: "₦260K",
+    period: "per year",
+    details: "340 Annual Credits | 3 Listings | Dedicated Manager",
     featured: false,
   },
 ];
@@ -251,7 +251,7 @@ const resourcesData = [
   },
   {
     title: "Property Landscape in 2025; A Data Driven Research",
-    text: "Times are changing fast—and so is the way we build, buy, and sell. Government reforms and new tools are reshaping property ownership...",
+    text: "Times are changing fast, and so is the way we build, buy, and sell. Government reforms and new tools are reshaping property ownership...",
     image: "/assets/img/landing/saas-2/resources/03.jpg",
     shares: 21,
     comments: 37,
