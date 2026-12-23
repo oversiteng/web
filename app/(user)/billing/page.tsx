@@ -3,11 +3,44 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, X, CreditCard } from "lucide-react";
+import { Check, X, CreditCard, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DynamicLoadingState } from "@/components/ui/DynamicLoadingState";
 
 function PaystackIcon({ className }: { className?: string }) {
+  const handleDeleteCard = async (cardId: string) => {
+    setDeletingCardId(cardId);
+    try {
+      const token =
+        typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+      const headers: Record<string, string> = {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch(
+        `/api/v1/billing/cards?cardId=${encodeURIComponent(cardId)}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+          headers,
+        }
+      );
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setMethods((prev) => prev.filter((m) => m.id !== cardId));
+        showToast(json.message || "Card removed.");
+      } else {
+        showToast(json?.error?.message || "Could not remove card.");
+      }
+    } catch {
+      showToast("Network error. Please try again.");
+    } finally {
+      setDeletingCardId(null);
+    }
+  };
+
+  const activeTierKey = String(creditWallet?.tier || "FREE").toUpperCase();
+  const activeYearlyPrice = tierPrices[activeTierKey] ?? 0;
+
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none">
       <rect width="24" height="24" rx="6" fill="#0BA4DB" />
@@ -50,6 +83,8 @@ export default function BillingPage() {
   const [methods, setMethods] = useState<SavedPaymentMethod[]>([]);
   const [history, setHistory] = useState<PaymentHistoryItem[]>([]);
   const [creditWallet, setCreditWallet] = useState<any>(null);
+  const [tierPrices, setTierPrices] = useState<Record<string, number>>({});
+  const [deletingCardId, setDeletingCardId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -68,10 +103,11 @@ export default function BillingPage() {
         const headers: Record<string, string> = {};
         if (token) headers["Authorization"] = `Bearer ${token}`;
 
-        const [methodsRes, historyRes, creditsRes] = await Promise.all([
+        const [methodsRes, historyRes, creditsRes, pricingRes] = await Promise.all([
           fetch("/api/v1/payments/methods", { credentials: "include", headers }),
           fetch("/api/v1/payments/history?limit=3", { credentials: "include", headers }),
           fetch("/api/v1/credits", { credentials: "include", headers }),
+          fetch("/api/v1/pricing/config"),
         ]);
 
         const methodsJson = await methodsRes.json();
@@ -88,6 +124,15 @@ export default function BillingPage() {
         if (creditsJson.success && creditsJson.data) {
           setCreditWallet(creditsJson.data);
         }
+
+        const pricingJson = await pricingRes.json().catch(() => ({}));
+        if (pricingJson.success && Array.isArray(pricingJson.data?.tiers)) {
+          const map: Record<string, number> = {};
+          pricingJson.data.tiers.forEach((t: any) => {
+            map[String(t.tier).toUpperCase()] = Number(t.yearlyPriceNgn || 0);
+          });
+          setTierPrices(map);
+        }
       } catch (err) {
         console.error("Failed to load billing data:", err);
       } finally {
@@ -97,6 +142,39 @@ export default function BillingPage() {
 
     loadBillingData();
   }, []);
+
+  const handleDeleteCard = async (cardId: string) => {
+    setDeletingCardId(cardId);
+    try {
+      const token =
+        typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+      const headers: Record<string, string> = {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch(
+        `/api/v1/billing/cards?cardId=${encodeURIComponent(cardId)}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+          headers,
+        }
+      );
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setMethods((prev) => prev.filter((m) => m.id !== cardId));
+        showToast(json.message || "Card removed.");
+      } else {
+        showToast(json?.error?.message || "Could not remove card.");
+      }
+    } catch {
+      showToast("Network error. Please try again.");
+    } finally {
+      setDeletingCardId(null);
+    }
+  };
+
+  const activeTierKey = String(creditWallet?.tier || "FREE").toUpperCase();
+  const activeYearlyPrice = tierPrices[activeTierKey] ?? 0;
 
   return (
     <div className="relative w-full text-[var(--text-heading)] pb-16 select-none">
@@ -210,10 +288,10 @@ export default function BillingPage() {
 
         <div className="flex items-baseline mb-2">
           <span className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-heading)]">
-            ₦0
+            ₦{activeYearlyPrice.toLocaleString()}
           </span>
           <span className="text-[13px] text-[var(--text-muted)] ml-1 font-normal">
-            /month
+            /year
           </span>
         </div>
 
@@ -292,9 +370,21 @@ export default function BillingPage() {
                     </p>
                   </div>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-muted)] text-[11px] font-medium">
-                  {method.isDefault ? "Default" : "Backup"}
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="px-3 py-1 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-muted)] text-[11px] font-medium">
+                    {method.isDefault ? "Default" : "Backup"}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={deletingCardId === method.id}
+                    onClick={() => handleDeleteCard(method.id)}
+                    title="Remove card"
+                    aria-label={`Remove card ending in ${method.last4}`}
+                    className="p-2 rounded-full bg-red-500/10 hover:bg-red-500/20 text-red-500 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -330,7 +420,40 @@ export default function BillingPage() {
               });
               const formattedAmount = `₦${tx.amount.toLocaleString()}`;
 
-              return (
+              const handleDeleteCard = async (cardId: string) => {
+    setDeletingCardId(cardId);
+    try {
+      const token =
+        typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+      const headers: Record<string, string> = {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch(
+        `/api/v1/billing/cards?cardId=${encodeURIComponent(cardId)}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+          headers,
+        }
+      );
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setMethods((prev) => prev.filter((m) => m.id !== cardId));
+        showToast(json.message || "Card removed.");
+      } else {
+        showToast(json?.error?.message || "Could not remove card.");
+      }
+    } catch {
+      showToast("Network error. Please try again.");
+    } finally {
+      setDeletingCardId(null);
+    }
+  };
+
+  const activeTierKey = String(creditWallet?.tier || "FREE").toUpperCase();
+  const activeYearlyPrice = tierPrices[activeTierKey] ?? 0;
+
+  return (
                 <Link
                   key={tx.id}
                   href={`/billing/receipt?service=${encodeURIComponent(
