@@ -38,6 +38,8 @@ jobs:
           AWS_SECRET: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_BUCKET: ${{ secrets.AWS_S3_MEDIA_BUCKET }}
           AWS_REG: ${{ secrets.AWS_REGION }}
+          PAYSTACK_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
+          PAYSTACK_CB: ${{ secrets.PAYSTACK_CALLBACK_URL }}
         run: |
           if [ -n "$DEV_ENV" ]; then
             printf "%s\n" "$DEV_ENV" > .env.local
@@ -56,6 +58,12 @@ jobs:
           fi
           if [ -n "$AWS_REG" ]; then
             echo "AWS_REGION=$AWS_REG" >> .env.local
+          fi
+          if [ -n "$PAYSTACK_KEY" ]; then
+            echo "PAYSTACK_SECRET_KEY=$PAYSTACK_KEY" >> .env.local
+          fi
+          if [ -n "$PAYSTACK_CB" ]; then
+            echo "PAYSTACK_CALLBACK_URL=$PAYSTACK_CB" >> .env.local
           fi
 
       - name: Copy project files and env to VPS
@@ -77,6 +85,17 @@ jobs:
           script: |
             set -e
             cd /home/ubuntu/oversite-dev
+
+            # Preserve persistent host-side Paystack & AWS overrides across SCP deploys
+            if [ -f /home/ubuntu/.oversite-overrides.env ]; then
+              while IFS= read -r line; do
+                [ -z "$line" ] && continue
+                key="${line%%=*}"
+                if ! grep -q "^${key}=" .env.local 2>/dev/null; then
+                  echo "$line" >> .env.local
+                fi
+              done < /home/ubuntu/.oversite-overrides.env
+            fi
 
             COMPOSE_BAKE=false sudo -E docker compose -f docker-compose.dev.yml up -d --build web
 
