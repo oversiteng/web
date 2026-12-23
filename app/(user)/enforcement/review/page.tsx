@@ -8,7 +8,11 @@ import { TaskTurnaroundInput } from "@/components/tasks/TaskTurnaroundInput";
 import { CreditOrderSummaryCard } from "@/components/tasks/CreditOrderSummaryCard";
 
 interface EnforcementDraft {
+  agency?: string;
   fullName?: string;
+  phone?: string;
+  email?: string;
+  cityCountry?: string;
   relationship?: string;
   incidentType?: string;
   firstNoticedDate?: string;
@@ -20,12 +24,17 @@ interface EnforcementDraft {
   description?: string;
   suspectName?: string;
   suspectContact?: string;
+  hasEvidence?: boolean;
+  evidenceFileName?: string | null;
   hasReported?: boolean;
   existingReportRef?: string;
   selectedActions?: string[];
   shieldIdentity?: boolean;
   emergencyEngagement?: boolean;
   fileName?: string | null;
+  consentGranted?: boolean;
+  digitalSignature?: string;
+  consentDate?: string;
   serviceFee?: number;
   emergencyFee?: number;
   totalFee?: number;
@@ -77,10 +86,10 @@ export default function LawEnforcementReviewPage() {
   }, [searchParams]);
 
   const taskTitle = `Law Enforcement Liaison · ${draft?.incidentType || "Incident Report"}`;
-  const locationWhere = "Lagos";
+  const locationWhere = draft?.cityCountry?.trim() || "Nigeria";
   const timeWindow = draft?.emergencyEngagement
     ? "Urgent (within 2 hours)"
-    : "Standard (24–48 hrs)";
+    : "Standard (24 to 48 hrs)";
   const reportDelivery = "Your Document Vault & email";
 
   const serviceFee = draft?.serviceFee ?? 15000;
@@ -111,7 +120,11 @@ export default function LawEnforcementReviewPage() {
           requestedHours: turnaround.mode === "hours" ? turnaround.hours : undefined,
           requestedDeliveryDate: turnaround.mode === "date" && turnaround.targetDate ? turnaround.targetDate : undefined,
           formData: {
+            agency: draft?.agency,
             fullName: draft?.fullName,
+            phone: draft?.phone,
+            email: draft?.email,
+            cityCountry: draft?.cityCountry,
             relationship: draft?.relationship,
             incidentType: draft?.incidentType,
             firstNoticedDate: draft?.firstNoticedDate,
@@ -123,12 +136,17 @@ export default function LawEnforcementReviewPage() {
             description: draft?.description,
             suspectName: draft?.suspectName,
             suspectContact: draft?.suspectContact,
+            hasEvidence: draft?.hasEvidence,
+            evidenceFileName: draft?.evidenceFileName,
             hasReported: draft?.hasReported,
             existingReportRef: draft?.existingReportRef,
             selectedActions: draft?.selectedActions,
             shieldIdentity: draft?.shieldIdentity,
             emergencyEngagement: draft?.emergencyEngagement,
             fileName: draft?.fileName,
+            consentGranted: draft?.consentGranted,
+            digitalSignature: draft?.digitalSignature,
+            consentDate: draft?.consentDate,
             serviceFee,
             emergencyFee,
             totalFee,
@@ -157,7 +175,7 @@ export default function LawEnforcementReviewPage() {
     <div className="bg-[var(--bg-body)] min-h-[calc(100dvh-150px)] md:min-h-[calc(100vh-80px)] text-[var(--text-heading)] transition-colors duration-150 animate-in fade-in duration-200">
       <div className="max-w-xl mx-auto min-h-[calc(100dvh-150px)] md:min-h-[calc(100vh-80px)] flex flex-col justify-between px-4 sm:px-6 py-4">
         <div>
-          {/* ── Top Header ── */}
+          {/* -- Top Header -- */}
           <div className="relative flex items-center justify-center py-3 mb-4">
             <button
               type="button"
@@ -172,7 +190,7 @@ export default function LawEnforcementReviewPage() {
             </h1>
           </div>
 
-          {/* ── Card 1: Case Details Card ── */}
+          {/* -- Card 1: Case Details Card -- */}
           <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 shadow-xs">
             {/* Row 1: Service */}
             <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
@@ -333,14 +351,14 @@ export default function LawEnforcementReviewPage() {
             </div>
           </div>
 
-          {/* ── Card 2: Credit Cost Summary ── */}
+          {/* -- Card 2: Credit Cost Summary -- */}
           <CreditOrderSummaryCard
             moduleType="LAW_ENFORCEMENT"
             fallbackCredits={60}
             onCreditsLoaded={({ creditsRequired: cr }) => setCreditsRequired(cr)}
           />
 
-          {/* ── Card 3: Expected Delivery Turnaround ── */}
+          {/* -- Card 3: Expected Delivery Turnaround -- */}
           <div className="rounded-[22px] bg-[var(--bg-card)] border border-[var(--border-color)] p-5 mt-4 shadow-xs">
             <TaskTurnaroundInput
               defaultHours={48}
@@ -351,7 +369,7 @@ export default function LawEnforcementReviewPage() {
           </div>
         </div>
 
-        {/* ── Bottom Sticky Action Button ── */}
+        {/* -- Bottom Sticky Action Button -- */}
         <div className="sticky bottom-[68px] md:bottom-0 z-40 bg-[var(--bg-body)]/95 backdrop-blur-md pt-4 pb-4 -mx-4 sm:-mx-6 px-4 sm:px-6 mt-6 border-t border-[var(--border-color)]">
           <button
             type="button"
@@ -364,7 +382,7 @@ export default function LawEnforcementReviewPage() {
         </div>
       </div>
 
-      {/* ── Success Confirmation Modal ── */}
+      {/* -- Success Confirmation Modal -- */}
       {isSuccessModalOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
           <div

@@ -29,7 +29,7 @@ const DUE_DILIGENCE_TIERS: DueDiligenceTier[] = [
     title: "Tier 1 • Basic Identity",
     price: 8000,
     priceFormatted: "20 Credits",
-    turnaround: "12 – 24 hrs",
+    turnaround: "12 to 24 hrs",
     scope: "Identity & record check, address visit, public profile review",
   },
   {
@@ -38,7 +38,7 @@ const DUE_DILIGENCE_TIERS: DueDiligenceTier[] = [
     title: "Tier 2 • Business & Vendor",
     price: 15000,
     priceFormatted: "40 Credits",
-    turnaround: "24 – 48 hrs",
+    turnaround: "24 to 48 hrs",
     scope: "CAC registration, office visit, directors & trade references",
   },
   {
@@ -47,7 +47,7 @@ const DUE_DILIGENCE_TIERS: DueDiligenceTier[] = [
     title: "Tier 3 • Deep Background",
     price: 30000,
     priceFormatted: "60 Credits",
-    turnaround: "48 – 72 hrs",
+    turnaround: "48 to 72 hrs",
     scope: "Court records, EFCC/ICPC watchlists, compliance clearance",
   },
   {
@@ -68,6 +68,7 @@ export default function DueDiligenceFormPage() {
   const [subjectType, setSubjectType] = useState<"individual" | "business">("individual");
   const [targetName, setTargetName] = useState("");
   const [rcNin, setRcNin] = useState("");
+  const [subjectAddress, setSubjectAddress] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [specificNotes, setSpecificNotes] = useState("");
   const [selectedTierId, setSelectedTierId] = useState<string>("tier-2");
@@ -100,6 +101,7 @@ export default function DueDiligenceFormPage() {
       subjectType,
       targetName: targetName.trim(),
       rcNin: subjectType === "business" ? rcNin.trim() : "",
+      address: subjectAddress.trim(),
       phoneNumber: phoneNumber.trim(),
       specificNotes: specificNotes.trim(),
       tierId: selectedTier.id,
@@ -126,7 +128,7 @@ export default function DueDiligenceFormPage() {
     <div className="bg-(--bg-body) min-h-[calc(100dvh-150px)] md:min-h-[calc(100vh-80px)] text-(--text-heading) transition-colors duration-150">
       <div className="max-w-xl mx-auto min-h-[calc(100dvh-150px)] md:min-h-[calc(100vh-80px)] flex flex-col justify-between px-4 sm:px-6 py-4">
         <div>
-          {/* ── Top Header ── */}
+          {/* -- Top Header -- */}
           <div className="relative flex items-center justify-center py-3 mb-4">
             <button
               type="button"
@@ -176,40 +178,54 @@ export default function DueDiligenceFormPage() {
               </div>
             </div>
 
-            {/* Field 2: Business name / Individual Name */}
+            {/* Field 2: Company / Business Name or Full Name of Individual */}
             <div>
               <label className="block text-[13.5px] font-semibold text-(--text-heading) mb-2">
-                {subjectType === "business" ? "Business name" : "Full name"}
+                {subjectType === "business" ? "Company / Business Name" : "Full Name of Individual"}
               </label>
               <input
                 type="text"
                 value={targetName}
                 onChange={(e) => setTargetName(e.target.value)}
-                placeholder={subjectType === "business" ? "e.g. Primecrest Homes Ltd" : "e.g. Adewale Ogunleye"}
+                placeholder={subjectType === "business" ? "e.g. Primewater Holdings Ltd" : "e.g. Chinedu Okafor"}
                 className="w-full bg-(--bg-card) rounded-[20px] px-4 py-3.5 text-[14px] text-(--text-heading) placeholder:text-(--text-muted) border border-(--border-color) focus:border-(--primary) focus:outline-none transition-all shadow-xs"
               />
             </div>
 
-            {/* Field 3: CAC RC / BN Number (Business only — never collect NIN/BVN) */}
+            {/* Field 3: RC / BN Number (Business only - never collect NIN/BVN) */}
             {subjectType === "business" && (
               <div>
                 <label className="block text-[13.5px] font-semibold text-(--text-heading) mb-2">
-                  CAC RC / BN Number (optional)
+                  RC / BN Number
                 </label>
                 <input
                   type="text"
                   value={rcNin}
                   onChange={(e) => setRcNin(e.target.value)}
-                  placeholder="e.g. RC 1482910"
+                  placeholder="e.g. RC-998811"
                   className="w-full bg-(--bg-card) rounded-[20px] px-4 py-3.5 text-[14px] text-(--text-heading) placeholder:text-(--text-muted) border border-(--border-color) focus:border-(--primary) focus:outline-none transition-all shadow-xs"
                 />
               </div>
             )}
 
+            {/* Field 3b: Registered Office / Residential Address */}
+            <div>
+              <label className="block text-[13.5px] font-semibold text-(--text-heading) mb-2">
+                {subjectType === "business" ? "Registered Office Address" : "Residential / Known Address"}
+              </label>
+              <input
+                type="text"
+                value={subjectAddress}
+                onChange={(e) => setSubjectAddress(e.target.value)}
+                placeholder="e.g. Plot 12, Admiralty Way, Lekki Phase 1"
+                className="w-full bg-(--bg-card) rounded-[20px] px-4 py-3.5 text-[14px] text-(--text-heading) placeholder:text-(--text-muted) border border-(--border-color) focus:border-(--primary) focus:outline-none transition-all shadow-xs"
+              />
+            </div>
+
             {/* Field 4: Phone Number */}
             <div>
               <label className="block text-[13.5px] font-semibold text-(--text-heading) mb-2">
-                Their phone number (optional)
+                Phone Number
               </label>
               <div className="w-full bg-(--bg-card) rounded-[20px] px-4 py-2.5 flex items-center shadow-xs border border-(--border-color) focus-within:border-(--primary) transition-all">
                 <span className="text-[14px] font-semibold text-(--text-heading) pr-3 select-none">
@@ -231,13 +247,13 @@ export default function DueDiligenceFormPage() {
             {/* Field 5: Anything specific we should look into? */}
             <div>
               <label className="block text-[13.5px] font-semibold text-(--text-heading) mb-2">
-                Anything specific you want us to check?
+                Anything specific we should look into?
               </label>
               <textarea
                 rows={4}
                 value={specificNotes}
                 onChange={(e) => setSpecificNotes(e.target.value)}
-                placeholder="e.g. Confirm their office exists at the stated address and check for any pending land or contract disputes..."
+                placeholder="Share specific concerns, references, or history to verify..."
                 className="w-full bg-(--bg-card) rounded-[22px] p-4 text-[14px] text-(--text-heading) placeholder:text-(--text-muted) border border-(--border-color) focus:border-(--primary) focus:outline-none transition-all shadow-xs resize-none"
               />
             </div>
@@ -352,7 +368,7 @@ export default function DueDiligenceFormPage() {
           </div>
         </div>
 
-        {/* ── Bottom Sticky Bar ── */}
+        {/* -- Bottom Sticky Bar -- */}
         <div className="sticky bottom-[68px] md:bottom-0 z-40 bg-(--bg-body)/95 backdrop-blur-md pt-4 pb-4 -mx-4 sm:-mx-6 px-4 sm:px-6 mt-6 border-t border-(--border-color)">
           <div className="flex items-center justify-between mb-3 px-1">
             <span className="text-[14px] font-medium text-(--text-muted)">
@@ -369,7 +385,7 @@ export default function DueDiligenceFormPage() {
             onClick={handleReview}
             className="w-full py-3.5 sm:py-4 rounded-full bg-(--primary) hover:bg-(--primary-hover) active:scale-[0.98] text-white font-bold text-[16px] transition-all shadow-md cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Review request
+            Review
           </button>
         </div>
       </div>

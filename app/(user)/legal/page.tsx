@@ -256,7 +256,7 @@ export default function LegalAdvisoryPage() {
 
   return (
     <div className="max-w-xl mx-auto min-h-[calc(100dvh-150px)] md:min-h-[calc(100vh-80px)] flex flex-col justify-between relative px-2 sm:px-4">
-      {/* ── Top Header ── */}
+      {/* -- Top Header -- */}
       <div>
         <div className="relative flex items-center justify-center py-4 mb-3 border-b border-[var(--border-color)]">
           <button
@@ -271,13 +271,10 @@ export default function LegalAdvisoryPage() {
             <h1 className="text-[17px] sm:text-[19px] font-bold text-[var(--text-heading)] tracking-tight">
               Legal Advisory
             </h1>
-            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-              Consult a verified Nigerian Bar Association (NBA) lawyer
-            </p>
           </div>
         </div>
 
-        {/* ── Optional Property Link Indicator ── */}
+        {/* -- Optional Property Link Indicator -- */}
         {selectedPropertyId && (
           <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] flex items-center justify-between text-[12.5px]">
             <span className="text-[var(--text-muted)]">Linked property:</span>
@@ -287,12 +284,12 @@ export default function LegalAdvisoryPage() {
           </div>
         )}
 
-        {/* ── Form Fields ── */}
+        {/* -- Form Fields -- */}
         <div className="space-y-4 pt-1">
-          {/* Field 1: Choose Type */}
+          {/* Field 1: Select type */}
           <div>
             <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
-              Who is this consultation for?
+              Select type
             </label>
             <button
               id="legal-type-trigger"
@@ -307,16 +304,16 @@ export default function LegalAdvisoryPage() {
                     : "text-[var(--text-muted)]"
                 }`}
               >
-                {legalType || "Select option"}
+                {legalType || "Choose type"}
               </span>
               <ChevronDown className="w-4 h-4 text-[var(--text-muted)] shrink-0 ml-2" />
             </button>
           </div>
 
-          {/* Field 2: Legal Domain */}
+          {/* Field 2: Legal domain */}
           <div>
             <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
-              Area of law
+              Legal domain
             </label>
             <button
               id="legal-domain-trigger"
@@ -331,16 +328,16 @@ export default function LegalAdvisoryPage() {
                     : "text-[var(--text-muted)]"
                 }`}
               >
-                {legalDomain || "Select area of law"}
+                {legalDomain || "Choose legal domain"}
               </span>
               <ChevronDown className="w-4 h-4 text-[var(--text-muted)] shrink-0 ml-2" />
             </button>
           </div>
 
-          {/* Field 3: Service Type */}
+          {/* Field 3: Service type */}
           <div>
             <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
-              What help do you need?
+              Service type
             </label>
             <button
               id="service-type-trigger"
@@ -355,7 +352,7 @@ export default function LegalAdvisoryPage() {
                     : "text-[var(--text-muted)]"
                 }`}
               >
-                {serviceType || "Select service"}
+                {serviceType || "Choose service type"}
               </span>
               <ChevronDown className="w-4 h-4 text-[var(--text-muted)] shrink-0 ml-2" />
             </button>
@@ -364,14 +361,14 @@ export default function LegalAdvisoryPage() {
           {/* Field 4: Summary of the matter */}
           <div>
             <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
-              Tell us about your legal matter
+              Summary of the matter
             </label>
             <textarea
               id="summary-matter-input"
               rows={4}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              placeholder="Briefly explain the background, key dates, and questions you want the lawyer to address..."
+              placeholder="Provide a brief summary of your legal matter..."
               className="w-full bg-[var(--bg-card)] rounded-2xl p-4 text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] border border-[var(--border-color)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] focus:outline-none transition-colors shadow-xs resize-none"
             />
           </div>
@@ -379,7 +376,7 @@ export default function LegalAdvisoryPage() {
           {/* Field 5: Consultation date */}
           <div>
             <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
-              Preferred consultation date &amp; time*
+              Consultation date
             </label>
             <div
               onClick={() => {
@@ -423,7 +420,7 @@ export default function LegalAdvisoryPage() {
           {/* Field 6: Add a file */}
           <div>
             <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
-              Supporting document (optional)
+              Add a file
             </label>
             <input
               type="file"
@@ -442,7 +439,7 @@ export default function LegalAdvisoryPage() {
                   <Upload className="w-5 h-5" />
                 </div>
                 <p className="text-[14px] font-semibold text-[var(--primary)]">
-                  Tap to upload contract, deed, or notice
+                  Tap to upload file
                 </p>
                 <p className="text-[11.5px] text-[var(--text-muted)] mt-1">
                   Supported formats: PDF, JPG, PNG (Max 5MB)
@@ -475,22 +472,22 @@ export default function LegalAdvisoryPage() {
             )}
           </div>
 
-          {/* ── Verified Lawyer Information Card ── */}
+          {/* -- Verified Lawyer Information Card -- */}
           <div className="rounded-2xl bg-[var(--primary)]/10 border border-[var(--primary)]/20 p-4 flex items-start gap-3 mt-4">
             <Info className="w-5 h-5 text-[var(--primary)] shrink-0 mt-0.5" />
             <p className="text-[12px] text-[var(--text-heading)] leading-relaxed font-medium">
-              We verify every lawyer&apos;s NBA enrollment before matching you. After your session, your written legal summary is saved to your Document Vault.
+              Every lawyer&apos;s NBA number is verified before matching. Additional information may be requested during follow-up. The advisory is saved to your Document Vault after the session.
             </p>
           </div>
 
-          {/* ── Declarations & Consent Section ── */}
+          {/* -- Declaration & Consent Section -- */}
           <div className="pt-6 border-t border-[var(--border-color)] space-y-4">
             <div>
               <h2 className="text-[17px] sm:text-[18px] font-bold text-[var(--text-heading)] tracking-tight">
-                Declarations &amp; Consent
+                Declaration &amp; Consent
               </h2>
               <p className="text-[12.5px] sm:text-[13px] text-[var(--text-muted)] mt-1">
-                Please review and confirm each statement below before continuing.
+                Please confirm each of the statutory and professional acknowledgments below.
               </p>
             </div>
 
@@ -510,7 +507,7 @@ export default function LegalAdvisoryPage() {
                   {confirmAccurate && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
                 </div>
                 <p className="text-[13px] sm:text-[13.5px] text-[var(--text-heading)] leading-snug">
-                  I confirm that the information I&apos;ve provided is accurate to the best of my knowledge.*
+                  Confirmation that the information provided is accurate and true to the best of my knowledge.*
                 </p>
               </div>
 
@@ -529,7 +526,7 @@ export default function LegalAdvisoryPage() {
                   {confirmNoRelationship && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
                 </div>
                 <p className="text-[13px] sm:text-[13.5px] text-[var(--text-heading)] leading-snug">
-                  I understand that submitting this request does not create a formal lawyer-client relationship until an engagement letter is signed.*
+                  Acknowledgment that submitting this form does not create a lawyer–client relationship until an engagement letter is signed.*
                 </p>
               </div>
 
@@ -548,7 +545,7 @@ export default function LegalAdvisoryPage() {
                   {confirmConflictCheck && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
                 </div>
                 <p className="text-[13px] sm:text-[13.5px] text-[var(--text-heading)] leading-snug">
-                  I understand that the assigned lawyer must complete a conflict-of-interest check before accepting my matter.*
+                  Acknowledgment that the conflict check must clear before the matter is accepted.*
                 </p>
               </div>
 
@@ -569,7 +566,7 @@ export default function LegalAdvisoryPage() {
                     onClick={() => setConfirmNdpa((prev) => !prev)}
                     className="text-[13px] sm:text-[13.5px] text-[var(--text-heading)] leading-snug cursor-pointer"
                   >
-                    I consent to my data being processed for this consultation under the Nigeria Data Protection Act (NDPA) 2023 (and GDPR if you live in the UK or EU).*
+                    Data processing consent under the Nigeria Data Protection Act (NDPA) 2023, or GDPR if client is in the EU.*
                   </p>
                   <button
                     type="button"
@@ -585,14 +582,14 @@ export default function LegalAdvisoryPage() {
             {/* Signature Input */}
             <div className="pt-2">
               <label className="block text-[13px] font-medium text-[var(--text-heading)] mb-2">
-                Your full legal name (digital signature)*
+                Signature or typed legal name*
               </label>
               <input
                 id="digital-signature-input"
                 type="text"
                 value={signature}
                 onChange={(e) => setSignature(e.target.value)}
-                placeholder="Type your full legal name"
+                placeholder="Type your full legal name as digital signature"
                 className="w-full bg-[var(--bg-card)] rounded-2xl px-4 py-3.5 text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] border border-[var(--border-color)] focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] focus:outline-none transition-colors shadow-xs"
               />
             </div>
@@ -634,7 +631,7 @@ export default function LegalAdvisoryPage() {
         </div>
       </div>
 
-      {/* ── Bottom Sticky Bar ── */}
+      {/* -- Bottom Sticky Bar -- */}
       <div className="pt-5 pb-4 sticky bottom-[68px] md:bottom-0 bg-[var(--bg-body)]/95 backdrop-blur-md z-40 mt-6 border-t border-[var(--border-color)] -mx-2 sm:-mx-4 px-2 sm:px-4">
         <div className="flex items-center justify-between mb-3.5 px-1">
           <div>
@@ -661,7 +658,7 @@ export default function LegalAdvisoryPage() {
         </button>
       </div>
 
-      {/* ── Choose Type Drawer ── */}
+      {/* -- Choose Type Drawer -- */}
       {isTypeDrawerOpen && (
         <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none">
           <div
@@ -675,7 +672,7 @@ export default function LegalAdvisoryPage() {
             <div className="w-12 h-1 rounded-full bg-[var(--border-color)] mx-auto mb-4 sm:hidden shrink-0" />
             <div className="flex items-center justify-between pb-3">
               <h2 className="text-[17px] font-bold text-[var(--text-heading)]">
-                Who is this for?
+                Select type
               </h2>
               <button
                 type="button"
@@ -723,7 +720,7 @@ export default function LegalAdvisoryPage() {
         </div>
       )}
 
-      {/* ── Choose Legal Domain Drawer ── */}
+      {/* -- Choose Legal Domain Drawer -- */}
       {isDomainDrawerOpen && (
         <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none">
           <div
@@ -737,7 +734,7 @@ export default function LegalAdvisoryPage() {
             <div className="w-12 h-1 rounded-full bg-[var(--border-color)] mx-auto mb-4 sm:hidden shrink-0" />
             <div className="flex items-center justify-between pb-3">
               <h2 className="text-[17px] font-bold text-[var(--text-heading)]">
-                Select Area of Law
+                Legal domain
               </h2>
               <button
                 type="button"
@@ -785,7 +782,7 @@ export default function LegalAdvisoryPage() {
         </div>
       )}
 
-      {/* ── Choose Service Type Drawer ── */}
+      {/* -- Choose Service Type Drawer -- */}
       {isServiceTypeDrawerOpen && (
         <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none">
           <div
@@ -799,7 +796,7 @@ export default function LegalAdvisoryPage() {
             <div className="w-12 h-1 rounded-full bg-[var(--border-color)] mx-auto mb-4 sm:hidden shrink-0" />
             <div className="flex items-center justify-between pb-3">
               <h2 className="text-[17px] font-bold text-[var(--text-heading)]">
-                What help do you need?
+                Service type
               </h2>
               <button
                 type="button"
@@ -847,7 +844,7 @@ export default function LegalAdvisoryPage() {
         </div>
       )}
 
-      {/* ── Privacy Notice Modal ── */}
+      {/* -- Privacy Notice Modal -- */}
       {isPrivacyModalOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
           <div

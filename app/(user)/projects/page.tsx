@@ -176,7 +176,7 @@ export default function ProjectReviewFormPage() {
     <div className="bg-[var(--bg-body)] min-h-[calc(100dvh-150px)] md:min-h-[calc(100vh-80px)] text-[var(--text-heading)] transition-colors duration-150">
       <div className="max-w-xl mx-auto min-h-[calc(100dvh-150px)] md:min-h-[calc(100vh-80px)] flex flex-col justify-between px-4 sm:px-6 py-4">
         <div>
-          {/* ── Top Header ── */}
+          {/* -- Top Header -- */}
           <div className="relative flex items-center justify-center py-3 mb-4">
             <button
               type="button"
@@ -191,18 +191,18 @@ export default function ProjectReviewFormPage() {
             </h1>
           </div>
 
-          {/* ── Form Fields ── */}
+          {/* -- Form Fields -- */}
           <div className="space-y-4">
             {/* Field 1: Project Title */}
             <div>
               <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
-                Project title
+                Project Title
               </label>
               <input
                 type="text"
                 value={projectTitle}
                 onChange={(e) => setProjectTitle(e.target.value)}
-                placeholder="e.g. 4-Bedroom Duplex Construction"
+                placeholder="e.g. Lekki Phase 1 Residential Development"
                 className="w-full bg-[var(--bg-card)] rounded-[18px] px-4 py-3.5 text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] border border-[var(--border-color)] focus:border-[var(--primary)] focus:outline-none transition-all shadow-xs"
               />
             </div>
@@ -224,13 +224,13 @@ export default function ProjectReviewFormPage() {
             {/* Field 2: Describe Project */}
             <div>
               <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
-                Project overview
+                Describe Project
               </label>
               <textarea
                 rows={3}
                 value={describeProject}
                 onChange={(e) => setDescribeProject(e.target.value)}
-                placeholder="Tell us what you're building and what stage the work is currently at..."
+                placeholder="Provide overview of the project, site location, and current progress..."
                 className="w-full bg-[var(--bg-card)] rounded-[18px] p-4 text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] border border-[var(--border-color)] focus:border-[var(--primary)] focus:outline-none transition-all shadow-xs resize-none"
               />
             </div>
@@ -238,18 +238,18 @@ export default function ProjectReviewFormPage() {
             {/* Field 3: Key Outcomes of interest */}
             <div>
               <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
-                What do you want us to focus on?
+                Key Outcomes of interest
               </label>
               <textarea
                 rows={3}
                 value={keyOutcomes}
                 onChange={(e) => setKeyOutcomes(e.target.value)}
-                placeholder="e.g. Concrete strength, iron rod spacing, block quality, plumbing and electrical work..."
+                placeholder="e.g. Structural stability, quality of materials, plumbing/electrical compliance..."
                 className="w-full bg-[var(--bg-card)] rounded-[18px] p-4 text-[14px] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] border border-[var(--border-color)] focus:border-[var(--primary)] focus:outline-none transition-all shadow-xs resize-none"
               />
             </div>
 
-            {/* Field 1c: Target Completion Date (Turnaround) — moved from review page (#5 & #12) */}
+            {/* Field 1c: Target Completion Date (Turnaround) - moved from review page (#5 & #12) */}
             <div>
               <label className="block text-[13.5px] font-semibold text-[var(--text-heading)] mb-2">
                 Target completion date
@@ -275,7 +275,7 @@ export default function ProjectReviewFormPage() {
                   Milestones
                 </h2>
                 <p className="text-[12px] text-[var(--text-muted)] mt-0.5">
-                  Add key build stages and target dates you want your supervisor to verify
+                  Project Milestone vs Target date
                 </p>
               </div>
 
@@ -343,7 +343,7 @@ export default function ProjectReviewFormPage() {
                       : "text-[var(--text-muted)]"
                   }
                 >
-                  {reviewScope || "Select review scope"}
+                  {reviewScope || "Select"}
                 </span>
                 <ChevronDown className="w-5 h-5 text-[var(--text-muted)] shrink-0" />
               </button>
@@ -374,7 +374,7 @@ export default function ProjectReviewFormPage() {
           </div>
         </div>
 
-        {/* ── Bottom Sticky Bar: Review ── */}
+        {/* -- Bottom Sticky Bar: Review -- */}
         <div className="sticky bottom-[68px] md:bottom-0 z-40 bg-[var(--bg-body)]/95 backdrop-blur-md pt-4 pb-4 -mx-4 sm:-mx-6 px-4 sm:px-6 mt-6 border-t border-[var(--border-color)]">
           <div className="flex items-center justify-between mb-3 px-1">
             <span className="text-[14px] font-medium text-[var(--text-muted)]">
@@ -391,14 +391,14 @@ export default function ProjectReviewFormPage() {
             onClick={handleReview}
             className="w-full py-3.5 sm:py-4 rounded-full bg-[#85e19e] hover:bg-[#74d38e] active:scale-[0.98] text-zinc-950 font-bold text-[16px] transition-all shadow-md cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Review request
+            Review
           </button>
         </div>
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────
+      {/* --
           BOTTOM DRAWERS / MODALS (z-[80] to sit cleanly ABOVE bottom nav)
-         ───────────────────────────────────────────────────────────── */}
+         -- */}
 
       {/* 1. Drawer: Add a Milestone */}
       {activeDrawer === "milestone" && (

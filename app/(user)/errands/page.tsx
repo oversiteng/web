@@ -3,15 +3,35 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import {
+  ArrowLeft,
+  Calculator,
+  Check,
+  FileBadge,
+  FileText,
+  Files,
+  Package,
+  UserCheck,
+  Zap,
+} from "lucide-react";
 import { ERRAND_OPTIONS } from "./errands-data";
 import { PropertySelectDrawer, PropertyOption } from "@/components/PropertySelectDrawer";
+
+const ERRAND_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  "document-delivery": FileText,
+  "building-material": Calculator,
+  "utility-payment": Zap,
+  "tenant-verification": UserCheck,
+  "government-registry": FileBadge,
+  "parcel-pickup": Package,
+  "something-else": Files,
+};
 
 export default function QuickErrandsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedPropertyId = searchParams.get("propertyId") || "";
-  const preselectedType = searchParams.get("type") || "building-material";
+  const preselectedType = searchParams.get("type") || "document-delivery";
 
   const [selectedId, setSelectedId] = useState<string>(preselectedType);
   const [selectedPropertyId, setSelectedPropertyId] = useState<string>(preselectedPropertyId);
@@ -59,7 +79,7 @@ export default function QuickErrandsPage() {
   return (
     <div className="max-w-xl mx-auto min-h-[calc(100dvh-150px)] md:min-h-[calc(100vh-80px)] flex flex-col justify-between relative px-2 sm:px-4 animate-in fade-in duration-200">
       <div>
-        {/* ── Top Header ── */}
+        {/* -- Top Header -- */}
         <div className="relative flex items-center justify-center py-4 mb-4">
           <button
             type="button"
@@ -74,7 +94,7 @@ export default function QuickErrandsPage() {
           </h1>
         </div>
 
-        {/* ── Optional Property Link Selector ── */}
+        {/* -- Optional Property Link Selector -- */}
         <div className="mb-4">
           <PropertySelectDrawer
             label="Link to a property (optional)"
@@ -91,29 +111,46 @@ export default function QuickErrandsPage() {
         <div className="space-y-3.5">
           {ERRAND_OPTIONS.map((option) => {
             const isSelected = selectedId === option.id;
+            const Icon = ERRAND_ICONS[option.id] || Files;
             return (
               <div
                 key={option.id}
                 onClick={() => setSelectedId(option.id)}
-                className={`rounded-md p-5 cursor-pointer transition-all duration-150 ${
+                className={`rounded-2xl p-4 sm:p-5 cursor-pointer transition-all duration-150 flex items-center gap-4 ${
                   isSelected
-                    ? "bg-[#F4F6F4] dark: bg-[var(--bg-card)] border-2 border-[var(--primary)] shadow-sm"
-                    : "bg-[#F4F6F4] dark: bg-[var(--bg-card)] border border-transparent hover:border-[var(--border-color)]"
+                    ? "bg-[var(--bg-card)] border-2 border-[var(--primary)] shadow-sm"
+                    : "bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-[var(--primary)]/40"
                 }`}
               >
-                <h3 className="text-[16px] font-bold text-[var(--text-heading)] leading-snug">
-                  {option.title}
-                </h3>
-                <p className="text-[13px] text-[var(--text-muted)] mt-1 leading-normal">
-                  {option.subtitle}
-                </p>
+                <div
+                  className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                    isSelected
+                      ? "bg-[var(--primary)]/15 text-[var(--primary)]"
+                      : "bg-[var(--bg-secondary)] text-[var(--text-muted)]"
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-[15.5px] font-bold text-[var(--text-heading)] leading-snug">
+                    {option.title}
+                  </h3>
+                  <p className="text-[13px] text-[var(--text-muted)] mt-0.5 leading-normal">
+                    {option.subtitle}
+                  </p>
+                </div>
+                {isSelected && (
+                  <div className="w-6 h-6 rounded-full bg-[var(--primary)] text-white flex items-center justify-center shrink-0">
+                    <Check className="w-3.5 h-3.5 stroke-[3]" />
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
       </div>
 
-      {/* ── Bottom Sticky Bar: Next / Continue ── */}
+      {/* -- Bottom Sticky Bar: Next / Continue -- */}
       <div className="pt-6 pb-4 sticky bottom-[68px] md:bottom-0 bg-[var(--bg-body)]/95 backdrop-blur-md z-40 mt-6 border-t border-[var(--border-color)] -mx-2 sm:-mx-4 px-2 sm:px-4">
         <div className="flex items-center justify-between mb-3 px-1">
           <span className="text-[14px] font-medium text-[var(--text-muted)]">

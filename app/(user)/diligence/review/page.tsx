@@ -11,6 +11,7 @@ interface DiligenceDraft {
   subjectType?: "individual" | "business";
   targetName?: string;
   rcNin?: string;
+  address?: string;
   phoneNumber?: string;
   specificNotes?: string;
   tierId?: string;
@@ -57,7 +58,7 @@ export default function DueDiligenceOrderReviewPage() {
       targetName: name,
       tierId: tier,
       tierTitle: "Due Diligence Verification",
-      tierTurnaround: "24–48 hrs",
+      tierTurnaround: "24 to 48 hrs",
       location: name,
     });
   }, [searchParams]);
@@ -70,7 +71,7 @@ export default function DueDiligenceOrderReviewPage() {
       ? draft.targetName
       : "Not specified";
 
-  const timeWindow = draft?.tierTurnaround || "24–48 hrs";
+  const timeWindow = draft?.tierTurnaround || "24 to 48 hrs";
   const reportDelivery = "Your Document Vault & email";
 
   // Exact fee calculation matching Figma screenshot (Service: ₦22,000, Database: ₦4,000, Charge: ₦100 -> Total: ₦26,100)
@@ -110,10 +111,19 @@ export default function DueDiligenceOrderReviewPage() {
         body: JSON.stringify({
           moduleType: "DUE_DILIGENCE",
           title: `Due Diligence: ${taskTitle}`,
-          description: `Subject/Location: ${locationWhere}\nTime Window: ${timeWindow}\nReport: ${reportDelivery}\nRC/NIN: ${draft?.rcNin || "N/A"}\nPhone: ${draft?.phoneNumber || "N/A"}\nNotes: ${draft?.specificNotes || "None"}`,
+          description: `Subject: ${locationWhere}\nAddress: ${draft?.address || "N/A"}\nTime Window: ${timeWindow}\nReport: ${reportDelivery}\nRC/BN: ${draft?.rcNin || "N/A"}\nPhone: ${draft?.phoneNumber || "N/A"}\nNotes: ${draft?.specificNotes || "None"}`,
+          locationAddress: draft?.address || undefined,
           priceNgn: pricing.total,
           requestedHours: turnaround.mode === "hours" ? turnaround.hours : undefined,
           requestedDeliveryDate: turnaround.mode === "date" && turnaround.targetDate ? turnaround.targetDate : undefined,
+          formData: {
+            subjectType: draft?.subjectType,
+            targetName: draft?.targetName,
+            rcNumber: draft?.rcNin || undefined,
+            address: draft?.address || undefined,
+            phoneNumber: draft?.phoneNumber || undefined,
+            specificNotes: draft?.specificNotes || undefined,
+          },
         }),
       });
 
@@ -137,7 +147,7 @@ export default function DueDiligenceOrderReviewPage() {
   return (
     <div className="max-w-xl mx-auto min-h-[calc(100dvh-150px)] md:min-h-[calc(100vh-80px)] flex flex-col justify-between relative px-2 sm:px-4 animate-in fade-in duration-200">
       <div>
-        {/* ── Top Header ── */}
+        {/* -- Top Header -- */}
         <div className="relative flex items-center justify-center py-4 mb-4">
           <button
             type="button"
@@ -152,7 +162,7 @@ export default function DueDiligenceOrderReviewPage() {
           </h1>
         </div>
 
-        {/* ── Card 1: Verification Details Card ── */}
+        {/* -- Card 1: Verification Details Card -- */}
         <div className="rounded-[22px] bg-(--bg-card) border border-(--border-color) p-5 shadow-xs">
           {/* Row 1: Check level */}
           <div className="flex items-center justify-between text-[13.5px] sm:text-[14px]">
@@ -193,14 +203,14 @@ export default function DueDiligenceOrderReviewPage() {
           </div>
         </div>
 
-        {/* ── Card 2: Credit Cost Summary (100% Credit-Only Client UX) ── */}
+        {/* -- Card 2: Credit Cost Summary (100% Credit-Only Client UX) -- */}
         <CreditOrderSummaryCard
           moduleType="DUE_DILIGENCE"
           fallbackCredits={100}
           onCreditsLoaded={({ creditsRequired: cr }) => setCreditsRequired(cr)}
         />
 
-        {/* ── Card 3: Expected Delivery Turnaround ── */}
+        {/* -- Card 3: Expected Delivery Turnaround -- */}
         <div className="rounded-[22px] bg-(--bg-card) border border-(--border-color) p-5 mt-4 shadow-xs">
           <TaskTurnaroundInput
             defaultHours={48}
@@ -211,7 +221,7 @@ export default function DueDiligenceOrderReviewPage() {
         </div>
       </div>
 
-      {/* ── Bottom Sticky Action Button ── */}
+      {/* -- Bottom Sticky Action Button -- */}
       <div className="pt-6 pb-4 sticky bottom-[68px] md:bottom-0 bg-(--bg-body)/95 backdrop-blur-md z-40 mt-6 border-t border-(--border-color) -mx-2 sm:-mx-4 px-2 sm:px-4">
         <button
           type="button"
@@ -223,7 +233,7 @@ export default function DueDiligenceOrderReviewPage() {
         </button>
       </div>
 
-      {/* ── Success Confirmation Modal ── */}
+      {/* -- Success Confirmation Modal -- */}
       {isSuccessModalOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
           <div
