@@ -194,6 +194,39 @@ function PlansPageContent() {
     }
   };
 
+  const handleFirstTimeCheckout = async () => {
+    if (!pendingPurchase) return;
+    setAddingCard(true);
+    try {
+      const token =
+        typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch("/api/v1/billing/checkout", {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({
+          kind: pendingPurchase.kind,
+          tier: pendingPurchase.tier,
+          packId: pendingPurchase.packId,
+        }),
+      });
+
+      const json = await res.json();
+      if (res.ok && json.success && json.data?.authorizationUrl) {
+        window.location.href = json.data.authorizationUrl;
+        return;
+      }
+      showToast(json?.error?.message || "Could not start Paystack checkout.");
+    } catch {
+      showToast("Network error. Please try again.");
+    } finally {
+      setAddingCard(false);
+    }
+  };
+
   const handleConfirmChargeCard = async () => {
     if (!pendingPurchase || !selectedCardId) return;
     setChargingCard(true);
@@ -507,7 +540,7 @@ function PlansPageContent() {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-[var(--text-heading)]">
-                {savedCards.length > 0 ? "Confirm Card Payment" : "Add a Card First"}
+                {savedCards.length > 0 ? "Confirm Card Payment" : "Pay & Save Card"}
               </h3>
               <button
                 type="button"
@@ -530,15 +563,17 @@ function PlansPageContent() {
             {savedCards.length === 0 ? (
               <div className="space-y-4">
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  You need a saved card on your Oversite account to process plan and Credit Pack payments. Tap below to securely link a card via Paystack (₦50 verification check).
+                  Enter your card once on Paystack to complete this payment. Your card will be saved securely for faster one-tap renewals and top-ups.
                 </p>
                 <button
                   type="button"
                   disabled={addingCard}
-                  onClick={handleAddCard}
+                  onClick={handleFirstTimeCheckout}
                   className="w-full py-3.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
                 >
-                  {addingCard ? "Redirecting to Paystack..." : "Add Card via Paystack"}
+                  {addingCard
+                    ? "Redirecting to Paystack..."
+                    : `Pay ₦${pendingPurchase.amountNgn.toLocaleString()} with Paystack`}
                 </button>
               </div>
             ) : (
