@@ -106,6 +106,14 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
         credits: pack.credits,
         userTier,
       };
+    } else if (kind === "ADD_CARD") {
+      // Paystack tokenization charge (₦50 verification hold, credited as 0 plan charge)
+      amountNgn = 50;
+      label = "Save Card Verification";
+      metadata = {
+        ...metadata,
+        kind: "ADD_CARD",
+      };
     } else {
       return NextResponse.json(
         {

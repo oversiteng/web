@@ -202,6 +202,16 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       });
     }
 
+    if (kind === "ADD_CARD") {
+      return NextResponse.json({
+        success: true,
+        data: { kind: "ADD_CARD", savedLast4: auth?.last4 || null, brand: auth?.brand || null },
+        message: auth?.last4
+          ? `${auth.brand || "Card"} •••• ${auth.last4} saved to your account!`
+          : "Card verified and saved successfully.",
+      });
+    }
+
     return NextResponse.json({
       success: true,
       message: "Payment verified successfully.",

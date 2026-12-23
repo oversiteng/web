@@ -2,7 +2,26 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, BadgeCheck, Check, Loader2, Sparkles, Package } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Check, Loader2, Sparkles, Package, CreditCard, Plus, X } from "lucide-react";
+
+interface SavedCard {
+  id: string;
+  brand: string;
+  last4: string;
+  expiryMonth: string;
+  expiryYear: string;
+  bank?: string | null;
+  cardType?: string;
+  isDefault: boolean;
+}
+
+interface PendingPurchase {
+  kind: "SUBSCRIPTION" | "CREDIT_PACK";
+  tier?: string;
+  packId?: string;
+  label: string;
+  amountNgn: number;
+}
 
 interface TierPlan {
   tier: "FREE" | "BASIC" | "STANDARD" | "PREMIUM";
@@ -37,6 +56,11 @@ function PlansPageContent() {
   const [currentTier, setCurrentTier] = useState<string>("FREE");
   const [tiers, setTiers] = useState<TierPlan[]>([]);
   const [packs, setPacks] = useState<CreditPack[]>([]);
+  const [savedCards, setSavedCards] = useState<SavedCard[]>([]);
+  const [selectedCardId, setSelectedCardId] = useState<string>("");
+  const [pendingPurchase, setPendingPurchase] = useState<PendingPurchase | null>(null);
+  const [chargingCard, setChargingCard] = useState(false);
+  const [addingCard, setAddingCard] = useState(false);
   const [creditValueNgn, setCreditValueNgn] = useState<number>(500);
   const [loading, setLoading] = useState(true);
   const [upgradingTier, setUpgradingTier] = useState<string | null>(null);
@@ -56,9 +80,10 @@ function PlansPageContent() {
       const headers: Record<string, string> = {};
       if (token) headers["Authorization"] = `Bearer ${token}`;
 
-      const [pricingRes, creditsRes] = await Promise.all([
+      const [pricingRes, creditsRes, cardsRes] = await Promise.all([
         fetch("/api/v1/pricing/config"),
         fetch("/api/v1/credits", { credentials: "include", headers }),
+        fetch("/api/v1/billing/cards", { credentials: "include", headers }),
       ]);
 
       if (pricingRes.ok) {
@@ -74,6 +99,16 @@ function PlansPageContent() {
         const cJson = await creditsRes.json();
         if (cJson.success && cJson.data?.tier) {
           setCurrentTier(String(cJson.data.tier).toUpperCase());
+        }
+      }
+
+      if (cardsRes.ok) {
+        const kJson = await cardsRes.json();
+        if (kJson.success && Array.isArray(kJson.data)) {
+          setSavedCards(kJson.data);
+          if (kJson.data.length > 0) {
+            setSelectedCardId((prev) => prev || kJson.data[0].id);
+          }
         }
       }
     } catch (err) {
@@ -131,8 +166,8 @@ function PlansPageContent() {
     };
   }, [searchParams]);
 
-  const handleUpgrade = async (tier: string) => {
-    setUpgradingTier(tier);
+  const handleAddCard = async () => {
+    setAddingCard(true);
     try {
       const token =
         typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
@@ -143,7 +178,7 @@ function PlansPageContent() {
         method: "POST",
         credentials: "include",
         headers,
-        body: JSON.stringify({ kind: "SUBSCRIPTION", tier }),
+        body: JSON.stringify({ kind: "ADD_CARD" }),
       });
 
       const json = await res.json();
@@ -151,40 +186,74 @@ function PlansPageContent() {
         window.location.href = json.data.authorizationUrl;
         return;
       }
-      showToast(json?.error?.message || "Could not start Paystack checkout.");
+      showToast(json?.error?.message || "Could not start card verification.");
     } catch {
       showToast("Network error. Please try again.");
     } finally {
-      setUpgradingTier(null);
+      setAddingCard(false);
     }
   };
 
-  const handleBuyPack = async (packId: string) => {
-    setBuyingPackId(packId);
+  const handleConfirmChargeCard = async () => {
+    if (!pendingPurchase || !selectedCardId) return;
+    setChargingCard(true);
     try {
       const token =
         typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (token) headers["Authorization"] = `Bearer ${token}`;
 
-      const res = await fetch("/api/v1/billing/checkout", {
+      const res = await fetch("/api/v1/billing/charge-card", {
         method: "POST",
         credentials: "include",
         headers,
-        body: JSON.stringify({ kind: "CREDIT_PACK", packId }),
+        body: JSON.stringify({
+          cardId: selectedCardId,
+          kind: pendingPurchase.kind,
+          tier: pendingPurchase.tier,
+          packId: pendingPurchase.packId,
+        }),
       });
-
       const json = await res.json();
-      if (res.ok && json.success && json.data?.authorizationUrl) {
-        window.location.href = json.data.authorizationUrl;
-        return;
+      if (res.ok && json.success) {
+        showToast(json.message || "Payment successful!");
+        setPendingPurchase(null);
+        await loadPlansAndWallet();
+      } else {
+        showToast(json?.error?.message || "Card charge failed. Please try another card.");
       }
-      showToast(json?.error?.message || "Could not start Paystack checkout.");
     } catch {
       showToast("Network error. Please try again.");
     } finally {
-      setBuyingPackId(null);
+      setChargingCard(false);
     }
+  };
+
+  const handleUpgrade = async (tier: string) => {
+    const plan = tiers.find((t) => t.tier === tier);
+    if (!plan) return;
+    setUpgradingTier(tier);
+    setPendingPurchase({
+      kind: "SUBSCRIPTION",
+      tier,
+      label: `${plan.label} Yearly Plan`,
+      amountNgn: plan.yearlyPriceNgn,
+    });
+    setUpgradingTier(null);
+  };
+
+  const handleBuyPack = async (packId: string) => {
+    const pack = packs.find((p) => p.id === packId);
+    if (!pack) return;
+    setBuyingPackId(packId);
+    const userPrice = pack.pricesByTier?.[currentTier] ?? pack.basePriceNgn;
+    setPendingPurchase({
+      kind: "CREDIT_PACK",
+      packId,
+      label: `${pack.label} (${pack.credits} Credits)`,
+      amountNgn: userPrice,
+    });
+    setBuyingPackId(null);
   };
 
   return (
@@ -225,6 +294,45 @@ function PlansPageContent() {
         </div>
       ) : (
         <div className="space-y-8">
+          {/* Saved Card Bar */}
+          <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
+                <CreditCard className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                {savedCards.length > 0 ? (
+                  <>
+                    <p className="text-xs font-bold text-[var(--text-heading)] truncate">
+                      {savedCards[0].brand} •••• {savedCards[0].last4}
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Saved card · Exp {savedCards[0].expiryMonth}/{savedCards[0].expiryYear}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-xs font-bold text-[var(--text-heading)]">
+                      No payment card saved yet
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Add a card once to subscribe or buy Credit Packs in one tap.
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={addingCard}
+              onClick={handleAddCard}
+              className="px-3.5 py-2 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{addingCard ? "Opening Paystack..." : savedCards.length > 0 ? "Add Card" : "Add Card Now"}</span>
+            </button>
+          </div>
+
           {/* Yearly Subscription Plans */}
           <div className="space-y-4">
             <div>
@@ -384,6 +492,114 @@ function PlansPageContent() {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Confirm Payment / Add Card Required Modal */}
+      {pendingPurchase && (
+        <div
+          className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => !chargingCard && !addingCard && setPendingPurchase(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[var(--bg-card)] border border-[var(--border-color)] p-6 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-[var(--text-heading)]">
+                {savedCards.length > 0 ? "Confirm Card Payment" : "Add a Card First"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPendingPurchase(null)}
+                className="w-8 h-8 rounded-full bg-[var(--bg-secondary)] flex items-center justify-center text-[var(--text-muted)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-color)] p-4 flex items-center justify-between text-xs">
+              <span className="font-semibold text-[var(--text-heading)]">
+                {pendingPurchase.label}
+              </span>
+              <span className="text-base font-bold text-[var(--primary)]">
+                ₦{pendingPurchase.amountNgn.toLocaleString()}
+              </span>
+            </div>
+
+            {savedCards.length === 0 ? (
+              <div className="space-y-4">
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                  You need a saved card on your Oversite account to process plan and Credit Pack payments. Tap below to securely link a card via Paystack (₦50 verification check).
+                </p>
+                <button
+                  type="button"
+                  disabled={addingCard}
+                  onClick={handleAddCard}
+                  className="w-full py-3.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {addingCard ? "Redirecting to Paystack..." : "Add Card via Paystack"}
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Select Saved Card
+                </p>
+                <div className="space-y-2">
+                  {savedCards.map((c) => {
+                    const selected = selectedCardId === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setSelectedCardId(c.id)}
+                        className={`w-full p-3.5 rounded-xl border flex items-center justify-between text-left text-xs cursor-pointer transition-all ${
+                          selected
+                            ? "border-[var(--primary)] bg-[var(--primary)]/10"
+                            : "border-[var(--border-color)] bg-[var(--bg-secondary)]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <CreditCard className="w-4 h-4 text-[var(--primary)]" />
+                          <div>
+                            <p className="font-bold text-[var(--text-heading)]">
+                              {c.brand} •••• {c.last4}
+                            </p>
+                            <p className="text-[10.5px] text-[var(--text-muted)]">
+                              Exp {c.expiryMonth}/{c.expiryYear}
+                            </p>
+                          </div>
+                        </div>
+                        {selected && <Check className="w-4 h-4 text-[var(--primary)]" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAddCard}
+                  disabled={addingCard}
+                  className="text-xs font-semibold text-[var(--primary)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{addingCard ? "Opening Paystack..." : "Use a different card"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={chargingCard || !selectedCardId}
+                  onClick={handleConfirmChargeCard}
+                  className="w-full py-3.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {chargingCard
+                    ? "Charging saved card..."
+                    : `Pay ₦${pendingPurchase.amountNgn.toLocaleString()} Now`}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
