@@ -2,20 +2,35 @@ import { NextRequest, NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth/middleware";
 import { PaginatedResponse } from "@/lib/types/api";
 import { getDb } from "@/lib/db/client";
-import { tasks, taskReports, reportMedia, dueDiligenceDossiers } from "@/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { tasks, taskReports, dueDiligenceDossiers, mediaAssets } from "@/db/schema";
+import { eq } from "drizzle-orm";
 
 const db = getDb();
 
 export interface VaultDocItem {
   id: string;
   name: string;
-  category: "property" | "documents" | "diligence";
-  type: "PDF" | "IMAGE" | "DOCUMENT";
+  category: "reports" | "documents" | "diligence";
+  type: "PDF" | "DOCUMENT";
+  source: "Received" | "Submitted";
   fileUrl: string;
   taskId?: string;
   taskTitle?: string;
   createdAt: string;
+}
+
+function isDocumentMimeOrUrl(mime?: string | null, url?: string | null): boolean {
+  const m = String(mime || "").toLowerCase();
+  const u = String(url || "").toLowerCase();
+  if (m.startsWith("image/") || m.startsWith("video/") || m.startsWith("audio/")) return false;
+  if (/\.(jpg|jpeg|png|gif|webp|svg|bmp|mp4|mov|webm|ogg|mp3)(\?|$)/i.test(u)) return false;
+  return (
+    m.includes("pdf") ||
+    m.includes("document") ||
+    m.includes("word") ||
+    m.includes("text") ||
+    /\.(pdf|doc|docx|xls|xlsx|txt)(\?|$)/i.test(u)
+  );
 }
 
 export const GET = withAuth(async (req: NextRequest, { user }) => {
@@ -32,71 +47,96 @@ export const GET = withAuth(async (req: NextRequest, { user }) => {
       .from(tasks)
       .where(eq(tasks.userId, user.sub));
 
-    const taskIds = userTasks.map((t) => t.id);
-    const taskMap = new Map(userTasks.map((t) => [t.id, t]));
+    for (const task of userTasks) {
+      // 2. Generated / Received Final Report PDFs (no inspection images/videos)
+      const reports = await db
+        .select()
+        .from(taskReports)
+        .where(eq(taskReports.taskId, task.id));
 
-    if (taskIds.length > 0) {
-      // 2. Fetch task reports & report media
-      for (const taskId of taskIds) {
-        const task = taskMap.get(taskId)!;
-        const reports = await db
-          .select()
-          .from(taskReports)
-          .where(eq(taskReports.taskId, taskId));
+      for (const r of reports) {
+        vaultDocs.push({
+          id: `rpt-${r.id}`,
+          name: `${task.title} - Final Report.pdf`,
+          category: task.moduleType === "DUE_DILIGENCE" ? "diligence" : "reports",
+          type: "PDF",
+          source: "Received",
+          fileUrl: `/api/v1/reports/${r.id}/pdf`,
+          taskId: task.id,
+          taskTitle: task.title,
+          createdAt: r.createdAt.toISOString(),
+        });
+      }
 
-        for (const r of reports) {
+      // 3. Due Diligence Dossier PDFs
+      const dossiers = await db
+        .select()
+        .from(dueDiligenceDossiers)
+        .where(eq(dueDiligenceDossiers.taskId, task.id));
+
+      for (const d of dossiers) {
+        if (d.dossierPdfS3Key) {
           vaultDocs.push({
-            id: `rpt-${r.id}`,
-            name: `${task.title} - Final Report.pdf`,
-            category: task.moduleType === "DUE_DILIGENCE" ? "diligence" : "property",
+            id: `dos-${d.id}`,
+            name: `${task.title} - Due Diligence Report.pdf`,
+            category: "diligence",
             type: "PDF",
-            fileUrl: `/api/v1/reports/${r.id}/pdf`,
+            source: "Received",
+            fileUrl: `/api/v1/diligence/${d.id}/dossier`,
             taskId: task.id,
             taskTitle: task.title,
-            createdAt: r.createdAt.toISOString(),
+            createdAt: d.createdAt.toISOString(),
           });
-
-          // Report Media
-          const media = await db
-            .select()
-            .from(reportMedia)
-            .where(eq(reportMedia.reportId, r.id));
-
-          for (const m of media) {
-            vaultDocs.push({
-              id: `med-${m.id}`,
-              name: `Inspection Media (${m.mediaType})`,
-              category: "property",
-              type: m.mediaType === "video" ? "DOCUMENT" : "IMAGE",
-              fileUrl: m.mediaUrl,
-              taskId: task.id,
-              taskTitle: task.title,
-              createdAt: m.createdAt.toISOString(),
-            });
-          }
-        }
-
-        // 3. Due Diligence Dossiers
-        const dossiers = await db
-          .select()
-          .from(dueDiligenceDossiers)
-          .where(eq(dueDiligenceDossiers.taskId, taskId));
-
-        for (const d of dossiers) {
-          if (d.dossierPdfS3Key) {
-            vaultDocs.push({
-              id: `dos-${d.id}`,
-              name: `${task.title} - Confidential Dossier.pdf`,
-              category: "diligence",
-              type: "PDF",
-              fileUrl: `/api/v1/diligence/${d.id}/dossier`,
-              taskId: task.id,
-              taskTitle: task.title,
-              createdAt: d.createdAt.toISOString(),
-            });
-          }
         }
       }
+
+      // 4. User-submitted documents attached in task formData (PDF/doc URLs only)
+      const fd = (task.formData && typeof task.formData === "object"
+        ? task.formData
+        : {}) as Record<string, any>;
+      const attachedUrls: string[] = [];
+      if (Array.isArray(fd.documentUrls)) {
+        fd.documentUrls.forEach((u: any) => typeof u === "string" && attachedUrls.push(u));
+      }
+      if (typeof fd.documentUrl === "string" && fd.documentUrl) {
+        attachedUrls.push(fd.documentUrl);
+      }
+      attachedUrls.forEach((url, idx) => {
+        if (!isDocumentMimeOrUrl(null, url)) return;
+        const isPdf = /\.pdf(\?|$)/i.test(url);
+        vaultDocs.push({
+          id: `sub-${task.id}-${idx}`,
+          name: fd.fileName || `${task.title} - Document ${idx + 1}${isPdf ? ".pdf" : ""}`,
+          category: "documents",
+          type: isPdf ? "PDF" : "DOCUMENT",
+          source: "Submitted",
+          fileUrl: url,
+          taskId: task.id,
+          taskTitle: task.title,
+          createdAt: task.createdAt.toISOString(),
+        });
+      });
+    }
+
+    // 5. User-uploaded non-image document files from media_assets
+    const uploadedAssets = await db
+      .select()
+      .from(mediaAssets)
+      .where(eq(mediaAssets.ownerId, user.sub));
+
+    for (const asset of uploadedAssets) {
+      if (!isDocumentMimeOrUrl(null, asset.objectKey)) continue;
+      const fileName = asset.objectKey.split("/").pop() || "Uploaded Document.pdf";
+      const isPdf = fileName.toLowerCase().endsWith(".pdf");
+      vaultDocs.push({
+        id: `ast-${asset.id}`,
+        name: fileName,
+        category: "documents",
+        type: isPdf ? "PDF" : "DOCUMENT",
+        source: "Submitted",
+        fileUrl: `/api/v1/media/file?key=${encodeURIComponent(asset.objectKey)}`,
+        createdAt: asset.createdAt.toISOString(),
+      });
     }
 
     // Sort descending by date
@@ -104,7 +144,7 @@ export const GET = withAuth(async (req: NextRequest, { user }) => {
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
 
-    const filtered = category
+    const filtered = category && category !== "all"
       ? vaultDocs.filter((d) => d.category === category)
       : vaultDocs;
 

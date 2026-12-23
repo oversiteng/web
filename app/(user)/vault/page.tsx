@@ -9,13 +9,14 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { formatTimeAgo } from "@/lib/utils";
 import { resolveMediaUrl } from "@/lib/storage/mediaUrl";
 
-type DocCategory = "all" | "property" | "documents" | "diligence";
+type DocCategory = "all" | "reports" | "documents" | "diligence";
 
 interface VaultDocItem {
   id: string;
   name: string;
-  category: "property" | "documents" | "diligence";
-  type: "PDF" | "IMAGE" | "DOCUMENT";
+  category: "reports" | "documents" | "diligence";
+  type: "PDF" | "DOCUMENT";
+  source?: "Received" | "Submitted";
   fileUrl: string;
   taskId?: string;
   taskTitle?: string;
@@ -24,13 +25,13 @@ interface VaultDocItem {
 
 const CATEGORIES: { id: DocCategory; label: string }[] = [
   { id: "all", label: "All files" },
-  { id: "property", label: "Property" },
+  { id: "reports", label: "Reports" },
   { id: "documents", label: "Documents" },
   { id: "diligence", label: "Due Diligence" },
 ];
 
 function DocFileIcon({ type }: { type: string }) {
-  const displayType = type === "IMAGE" ? "IMG" : type === "DOCUMENT" ? "DOC" : "PDF";
+  const displayType = type === "DOCUMENT" ? "DOC" : "PDF";
   return (
     <div className="relative w-7 h-9 flex items-center justify-center shrink-0">
       <svg
@@ -121,7 +122,7 @@ export default function DocumentVaultPage() {
 
   return (
     <div className="relative w-full text-[var(--text-heading)] pb-16 select-none">
-      {/* ── Toast Notification Banner ── */}
+      {/* -- Toast Notification Banner -- */}
       {toastMessage && (
         <div className="fixed top-4 left-4 right-4 z-50 flex justify-center pointer-events-none transition-all duration-300">
           <div className="w-full max-w-sm bg-[var(--bg-card)] text-[var(--text-heading)] px-4 py-3 rounded-2xl shadow-2xl border border-[var(--border-color)] flex items-center gap-3 backdrop-blur-md animate-in fade-in slide-in-from-top-4">
@@ -135,7 +136,7 @@ export default function DocumentVaultPage() {
         </div>
       )}
 
-      {/* ── Unified Page Header ── */}
+      {/* -- Unified Page Header -- */}
       <PageHeader
         title="Document Vault"
         showBack={true}
@@ -165,7 +166,7 @@ export default function DocumentVaultPage() {
         }
       />
 
-      {/* ── Category Filter Tabs ── */}
+      {/* -- Category Filter Tabs -- */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-6 pt-1">
         {CATEGORIES.map((cat) => {
           const isActive = activeCategory === cat.id;
@@ -186,7 +187,7 @@ export default function DocumentVaultPage() {
         })}
       </div>
 
-      {/* ── Document List ── */}
+      {/* -- Document List -- */}
       <div className="space-y-4">
         {isLoading ? (
           <DynamicLoadingState variant="documents" count={4} />
@@ -231,6 +232,7 @@ export default function DocumentVaultPage() {
                     {doc.name}
                   </p>
                   <p className="text-[12px] text-[var(--text-muted)] truncate mt-0.5">
+                    {doc.source ? `${doc.source} · ` : ""}
                     {doc.taskTitle ? `${doc.taskTitle} · ` : ""}
                     {formatTimeAgo(doc.createdAt)}
                   </p>
@@ -266,7 +268,7 @@ export default function DocumentVaultPage() {
         )}
       </div>
 
-      {/* ── In-App Document Viewer Modal (#38) ── */}
+      {/* -- In-App Document Viewer Modal (#38) -- */}
       {previewDoc && (
         <div
           className="fixed inset-0 z-[90] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
@@ -307,19 +309,11 @@ export default function DocumentVaultPage() {
               </div>
             </div>
             <div className="flex-1 bg-zinc-900/90 flex items-center justify-center overflow-auto min-h-[360px] p-2 sm:p-4">
-              {previewDoc.type === "IMAGE" ? (
-                <img
-                  src={resolveMediaUrl(previewDoc.fileUrl)}
-                  alt={previewDoc.name}
-                  className="max-h-[75vh] w-auto object-contain rounded-lg"
-                />
-              ) : (
-                <iframe
-                  src={`${resolveMediaUrl(previewDoc.fileUrl)}#toolbar=1`}
-                  title={previewDoc.name}
-                  className="w-full h-[75vh] rounded-lg bg-white border-0"
-                />
-              )}
+              <iframe
+                src={`${resolveMediaUrl(previewDoc.fileUrl)}#toolbar=1`}
+                title={previewDoc.name}
+                className="w-full h-[75vh] rounded-lg bg-white border-0"
+              />
             </div>
           </div>
         </div>
