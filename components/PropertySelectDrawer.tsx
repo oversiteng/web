@@ -34,7 +34,7 @@ export function PropertySelectDrawer({
   selectedPropertyId,
   onSelect,
   allowNone = true,
-  noneLabel = "Don't link to a property",
+  noneLabel = "No property — continue without linking",
   placeholder = "Select property",
   returnUrl,
   loading = false,
@@ -44,21 +44,32 @@ export function PropertySelectDrawer({
 
   const selectedProperty = properties.find((p) => p.id === selectedPropertyId);
 
+  const cleanLabel = allowNone && label
+    ? label.replace(/\s*\(optional\)\s*$/i, "").trim()
+    : label;
+
   // Display text in button trigger
   const displayText = selectedProperty
     ? selectedProperty.address
     : allowNone && !selectedPropertyId
-    ? noneLabel
+    ? (placeholder === "Select property" ? "Select property (optional)" : placeholder)
     : placeholder;
 
   const hasSelection = Boolean(selectedProperty);
 
   return (
     <div className={className}>
-      {label && (
-        <label className="block text-[13.5px] font-semibold text-zinc-800 dark:text-zinc-200 mb-2">
-          {label}
-        </label>
+      {cleanLabel && (
+        <div className="flex items-baseline justify-between gap-2 mb-2">
+          <label className="block text-[13.5px] font-semibold text-zinc-800 dark:text-zinc-200">
+            {cleanLabel}
+          </label>
+          {allowNone && (
+            <span className="text-[11.5px] font-medium text-zinc-500 dark:text-zinc-400">
+              Optional
+            </span>
+          )}
+        </div>
       )}
 
       {/* Trigger Button - Exactly matching property-oversite/details/page.tsx:L122-L140 */}
