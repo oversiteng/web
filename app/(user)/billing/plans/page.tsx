@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, BadgeCheck, Check, Loader2, Sparkles, Package, CreditCard, Plus, X } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Check, Loader2, Sparkles, Package, CreditCard, Plus, X, Trash2 } from "lucide-react";
 
 interface SavedCard {
   id: string;
@@ -61,6 +61,7 @@ function PlansPageContent() {
   const [pendingPurchase, setPendingPurchase] = useState<PendingPurchase | null>(null);
   const [chargingCard, setChargingCard] = useState(false);
   const [addingCard, setAddingCard] = useState(false);
+  const [deletingCardId, setDeletingCardId] = useState<string | null>(null);
   const [creditValueNgn, setCreditValueNgn] = useState<number>(500);
   const [loading, setLoading] = useState(true);
   const [upgradingTier, setUpgradingTier] = useState<string | null>(null);
@@ -227,6 +228,40 @@ function PlansPageContent() {
     }
   };
 
+  const handleDeleteCard = async (cardId: string) => {
+    setDeletingCardId(cardId);
+    try {
+      const token =
+        typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
+      const headers: Record<string, string> = {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch(
+        `/api/v1/billing/cards?cardId=${encodeURIComponent(cardId)}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+          headers,
+        }
+      );
+      const json = await res.json();
+      if (res.ok && json.success) {
+        const nextCards = savedCards.filter((c) => c.id !== cardId);
+        setSavedCards(nextCards);
+        if (selectedCardId === cardId) {
+          setSelectedCardId(nextCards[0]?.id || "");
+        }
+        showToast(json.message || "Card removed.");
+      } else {
+        showToast(json?.error?.message || "Could not remove card.");
+      }
+    } catch {
+      showToast("Network error. Please try again.");
+    } finally {
+      setDeletingCardId(null);
+    }
+  };
+
   const handleConfirmChargeCard = async () => {
     if (!pendingPurchase || !selectedCardId) return;
     setChargingCard(true);
@@ -355,15 +390,29 @@ function PlansPageContent() {
                 )}
               </div>
             </div>
-            <button
-              type="button"
-              disabled={addingCard}
-              onClick={handleAddCard}
-              className="px-3.5 py-2 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{addingCard ? "Opening Paystack..." : savedCards.length > 0 ? "Add Card" : "Add Card Now"}</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {savedCards.length > 0 && (
+                <button
+                  type="button"
+                  disabled={deletingCardId === savedCards[0].id}
+                  onClick={() => handleDeleteCard(savedCards[0].id)}
+                  title="Remove saved card"
+                  aria-label="Remove saved card"
+                  className="p-2 rounded-full bg-red-500/10 hover:bg-red-500/20 text-red-500 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={addingCard}
+                onClick={handleAddCard}
+                className="px-3.5 py-2 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{addingCard ? "Opening Paystack..." : savedCards.length > 0 ? "Add Card" : "Add Card Now"}</span>
+              </button>
+            </div>
           </div>
 
           {/* Yearly Subscription Plans */}
@@ -606,7 +655,27 @@ function PlansPageContent() {
                             </p>
                           </div>
                         </div>
-                        {selected && <Check className="w-4 h-4 text-[var(--primary)]" />}
+                        <div className="flex items-center gap-2">
+                          {selected && <Check className="w-4 h-4 text-[var(--primary)]" />}
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteCard(c.id);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.stopPropagation();
+                                handleDeleteCard(c.id);
+                              }
+                            }}
+                            title="Remove card"
+                            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </span>
+                        </div>
                       </button>
                     );
                   })}
