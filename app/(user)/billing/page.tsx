@@ -8,39 +8,6 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { DynamicLoadingState } from "@/components/ui/DynamicLoadingState";
 
 function PaystackIcon({ className }: { className?: string }) {
-  const handleDeleteCard = async (cardId: string) => {
-    setDeletingCardId(cardId);
-    try {
-      const token =
-        typeof window !== "undefined" ? localStorage.getItem("oversite_token") : null;
-      const headers: Record<string, string> = {};
-      if (token) headers["Authorization"] = `Bearer ${token}`;
-
-      const res = await fetch(
-        `/api/v1/billing/cards?cardId=${encodeURIComponent(cardId)}`,
-        {
-          method: "DELETE",
-          credentials: "include",
-          headers,
-        }
-      );
-      const json = await res.json();
-      if (res.ok && json.success) {
-        setMethods((prev) => prev.filter((m) => m.id !== cardId));
-        showToast(json.message || "Card removed.");
-      } else {
-        showToast(json?.error?.message || "Could not remove card.");
-      }
-    } catch {
-      showToast("Network error. Please try again.");
-    } finally {
-      setDeletingCardId(null);
-    }
-  };
-
-  const activeTierKey = String(creditWallet?.tier || "FREE").toUpperCase();
-  const activeYearlyPrice = tierPrices[activeTierKey] ?? 0;
-
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none">
       <rect width="24" height="24" rx="6" fill="#0BA4DB" />
