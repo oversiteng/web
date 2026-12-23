@@ -60,10 +60,13 @@ export const POST = withAuth(async (req: NextRequest, { user }) => {
       );
     }
 
+    const fwdHost = req.headers.get("x-forwarded-host") || req.headers.get("host");
+    const fwdProto = req.headers.get("x-forwarded-proto") || "https";
+    const isInternalHost =
+      !fwdHost || fwdHost.startsWith("0.0.0.0") || fwdHost.startsWith("127.0.0.1");
     const origin =
       process.env.NEXT_PUBLIC_APP_URL ||
-      req.nextUrl?.origin ||
-      "https://dev.oversite.ng";
+      (!isInternalHost ? `${fwdProto}://${fwdHost}` : "https://dev.oversite.ng");
     const callbackUrl =
       typeof body.callbackUrl === "string" && body.callbackUrl.startsWith("http")
         ? body.callbackUrl
